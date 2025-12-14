@@ -1,11 +1,11 @@
 package net.wisienek.bellamod.client.gui;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.wisienek.bellamod.client.ClientCharacterDataCache;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.UpdateProfilePacket;
@@ -15,202 +15,292 @@ import java.util.List;
 
 public class ProfileTabContent {
 
-	private final TabbedCharacterScreen parent;
+	private final TabbedCharacterScreen screen;
+	private final int leftPos;
+	private final int topPos;
+	private final int width;
+	private final int height;
+
 	private final List<AbstractWidget> widgets = new ArrayList<>();
+	private final List<AbstractWidget> scrollableWidgets = new ArrayList<>();
+	private final java.util.Map<AbstractWidget, Integer> widgetOriginalY = new java.util.HashMap<>();
+
+	private boolean editMode = false;
+	private int scrollOffset = 0;
+	private static final int BUTTON_AREA_HEIGHT = 30;
 
 	private EditBox nameField;
 	private EditBox ageField;
-	private EditBox dobField;
+	private EditBox dateOfBirthField;
 	private EditBox personalityField;
 	private EditBox appearanceField;
-	private EditBox oocField;
+	private EditBox oocNotesField;
 
 	private Button editButton;
 	private Button saveButton;
 	private Button cancelButton;
 
-	private boolean editMode = false;
-
-	private int leftPos;
-	private int topPos;
-
-	public ProfileTabContent (TabbedCharacterScreen parent) {
-		this.parent = parent;
-	}
-
-	public void init (int leftPos, int topPos, int width, int height) {
+	public ProfileTabContent(TabbedCharacterScreen screen, int leftPos, int topPos, int width, int height) {
+		this.screen = screen;
 		this.leftPos = leftPos;
 		this.topPos = topPos;
-
-		int fieldX = leftPos + 10;
-		int fieldWidth = width - 20;
-		int y = topPos + 20;
-		int spacing = 25;
-
-		// Character Name
-		nameField = new EditBox(parent.getMinecraft().font, fieldX, y, fieldWidth, 18,
-		                        Component.translatable("bellamod.profile.name"));
-		nameField.setMaxLength(50);
-		addWidget(nameField);
-		y += spacing;
-
-		// Age
-		ageField = new EditBox(parent.getMinecraft().font, fieldX, y, 60, 18,
-		                       Component.translatable("bellamod.profile.age"));
-		ageField.setMaxLength(3);
-		addWidget(ageField);
-		y += spacing;
-
-		// Date of Birth
-		dobField = new EditBox(parent.getMinecraft().font, fieldX, y, fieldWidth, 18,
-		                       Component.translatable("bellamod.profile.dob"));
-		dobField.setMaxLength(50);
-		addWidget(dobField);
-		y += spacing;
-
-		// Personality
-		personalityField = new EditBox(parent.getMinecraft().font, fieldX, y, fieldWidth, 18,
-		                               Component.translatable("bellamod.profile.personality"));
-		personalityField.setMaxLength(200);
-		addWidget(personalityField);
-		y += spacing;
-
-		// Appearance
-		appearanceField = new EditBox(parent.getMinecraft().font, fieldX, y, fieldWidth, 18,
-		                              Component.translatable("bellamod.profile.appearance"));
-		appearanceField.setMaxLength(200);
-		addWidget(appearanceField);
-		y += spacing;
-
-		// OOC Notes
-		oocField = new EditBox(parent.getMinecraft().font, fieldX, y, fieldWidth, 18,
-		                       Component.translatable("bellamod.profile.ooc"));
-		oocField.setMaxLength(200);
-		addWidget(oocField);
-
-		// Buttons at bottom
-		int buttonY = topPos + height - 25;
-
-		editButton = Button.builder(Component.translatable("bellamod.profile.edit"), btn -> setEditMode(true))
-		                   .bounds(leftPos + 10, buttonY, 50, 20)
-		                   .build();
-		addWidget(editButton);
-
-		saveButton = Button.builder(Component.translatable("bellamod.profile.save"), btn -> saveProfile())
-		                   .bounds(leftPos + 65, buttonY, 50, 20)
-		                   .build();
-		addWidget(saveButton);
-
-		cancelButton = Button.builder(Component.translatable("bellamod.profile.cancel"), btn -> cancelEdit())
-		                     .bounds(leftPos + 120, buttonY, 50, 20)
-		                     .build();
-		addWidget(cancelButton);
-
-		loadFromData();
-		setEditMode(false);
+		this.width = width;
+		this.height = height;
 	}
 
-	public void render (GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+	public void init() {
+		clearWidgets();
+
+		editButton = Button.builder(Component.translatable("bellamod.character.profile.edit"), b -> setEditMode(true))
+				.bounds(leftPos + width - 70, topPos + 6, 60, 18)
+				.build();
+		addWidget(editButton);
+
+		if (editMode)
+			initEditFields();
+	}
+
+	private void initEditFields() {
+		scrollableWidgets.clear();
+		scrollOffset = 0;
+
 		int x = leftPos + 10;
-		int y = topPos + 20;
-		int spacing = 25;
+		int startY = topPos + 24;
+		int y = startY;
 
-		// Draw labels
-		drawLabel(graphics, "bellamod.profile.name", x, y - 10);
-		y += spacing;
+		int fieldW = width - 20;
+		int fieldH = 18;
+		int labelGap = 10;
+		int groupGap = 16;
 
-		drawLabel(graphics, "bellamod.profile.age", x, y - 10);
-		y += spacing;
+		nameField = new EditBox(Minecraft.getInstance().font, x, y + labelGap, fieldW, fieldH,
+				Component.translatable("bellamod.character.profile.label.name"));
+		nameField.setMaxLength(32);
+		addScrollableWidget(nameField);
+		y += fieldH + groupGap + labelGap;
 
-		drawLabel(graphics, "bellamod.profile.dob", x, y - 10);
-		y += spacing;
+		ageField = new EditBox(Minecraft.getInstance().font, x, y + labelGap, 60, fieldH,
+				Component.translatable("bellamod.character.profile.label.age"));
+		ageField.setMaxLength(3);
+		addScrollableWidget(ageField);
+		y += fieldH + groupGap + labelGap;
 
-		drawLabel(graphics, "bellamod.profile.personality", x, y - 10);
-		y += spacing;
+		dateOfBirthField = new EditBox(Minecraft.getInstance().font, x, y + labelGap, fieldW, fieldH,
+				Component.translatable("bellamod.character.profile.label.date_of_birth"));
+		dateOfBirthField.setMaxLength(32);
+		addScrollableWidget(dateOfBirthField);
+		y += fieldH + groupGap + labelGap;
 
-		drawLabel(graphics, "bellamod.profile.appearance", x, y - 10);
-		y += spacing;
+		personalityField = new EditBox(Minecraft.getInstance().font, x, y + labelGap, fieldW, fieldH,
+				Component.translatable("bellamod.character.profile.label.personality"));
+		personalityField.setMaxLength(256);
+		addScrollableWidget(personalityField);
+		y += fieldH + groupGap + labelGap;
 
-		drawLabel(graphics, "bellamod.profile.ooc", x, y - 10);
+		appearanceField = new EditBox(Minecraft.getInstance().font, x, y + labelGap, fieldW, fieldH,
+				Component.translatable("bellamod.character.profile.label.appearance"));
+		appearanceField.setMaxLength(256);
+		addScrollableWidget(appearanceField);
+		y += fieldH + groupGap + labelGap;
 
-		// Draw status message
-		if ( !ClientCharacterDataCache.hasData() ) {
-			graphics.drawCenteredString(parent.getMinecraft().font, Component.translatable("bellamod.loading"), leftPos + 88,
-			                            topPos + 10, 0x404040);
+		oocNotesField = new EditBox(Minecraft.getInstance().font, x, y + labelGap, fieldW, fieldH,
+				Component.translatable("bellamod.character.profile.label.ooc_notes"));
+		oocNotesField.setMaxLength(256);
+		addScrollableWidget(oocNotesField);
+
+		loadFromData();
+		updateScrollableWidgetPositions();
+
+		int btnY = topPos + height - 26;
+
+		saveButton = Button.builder(Component.translatable("bellamod.character.profile.save"), b -> save())
+				.bounds(leftPos + 10, btnY, 70, 18)
+				.build();
+		addWidget(saveButton);
+
+		cancelButton = Button.builder(Component.translatable("bellamod.character.profile.cancel"), b -> {
+			setEditMode(false);
+			init();
+		}).bounds(leftPos + 90, btnY, 70, 18).build();
+		addWidget(cancelButton);
+	}
+
+	private void setEditMode(boolean value) {
+		this.editMode = value;
+		init();
+	}
+
+	private void loadFromData() {
+		PlayerCharacterData data = screen.getData();
+		if (data == null)
+			return;
+
+		nameField.setValue(nullToEmpty(data.getName()));
+		ageField.setValue(Integer.toString(data.getAge()));
+		dateOfBirthField.setValue(nullToEmpty(data.getDateOfBirth()));
+		personalityField.setValue(nullToEmpty(data.getPersonality()));
+		appearanceField.setValue(nullToEmpty(data.getAppearance()));
+		oocNotesField.setValue(nullToEmpty(data.getOocNotes()));
+	}
+
+	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		int x = leftPos + 10;
+		int y = topPos + 24;
+
+		g.drawString(Minecraft.getInstance().font, Component.translatable("bellamod.character.profile.title"), x,
+				topPos + 6, 0xFFFFFF, false);
+
+		PlayerCharacterData data = screen.getData();
+		if (data == null) {
+			g.drawString(Minecraft.getInstance().font, Component.translatable("bellamod.character.stats.loading"), x, y,
+					0xAAAAAA, false);
+			return;
+		}
+
+		if (!editMode) {
+			drawReadGroup(g, x, y, Component.translatable("bellamod.character.profile.label.name"), data.getName());
+			y += 26;
+			drawReadGroup(g, x, y, Component.translatable("bellamod.character.profile.label.age"),
+					Integer.toString(data.getAge()));
+			y += 26;
+			drawReadGroup(g, x, y, Component.translatable("bellamod.character.profile.label.date_of_birth"),
+					data.getDateOfBirth());
+			y += 26;
+			drawReadGroup(g, x, y, Component.translatable("bellamod.character.profile.label.personality"),
+					data.getPersonality());
+			y += 26;
+			drawReadGroup(g, x, y, Component.translatable("bellamod.character.profile.label.appearance"),
+					data.getAppearance());
+			y += 26;
+			drawReadGroup(g, x, y, Component.translatable("bellamod.character.profile.label.ooc_notes"),
+					data.getOocNotes());
+		} else {
+			int labelGap = 10;
+			int groupGap = 16;
+			int fieldH = 18;
+
+			drawLabel(g, x, y, Component.translatable("bellamod.character.profile.label.name"));
+			y += fieldH + groupGap + labelGap;
+
+			drawLabel(g, x, y, Component.translatable("bellamod.character.profile.label.age"));
+			y += fieldH + groupGap + labelGap;
+
+			drawLabel(g, x, y, Component.translatable("bellamod.character.profile.label.date_of_birth"));
+			y += fieldH + groupGap + labelGap;
+
+			drawLabel(g, x, y, Component.translatable("bellamod.character.profile.label.personality"));
+			y += fieldH + groupGap + labelGap;
+
+			drawLabel(g, x, y, Component.translatable("bellamod.character.profile.label.appearance"));
+			y += fieldH + groupGap + labelGap;
+
+			drawLabel(g, x, y, Component.translatable("bellamod.character.profile.label.ooc_notes"));
 		}
 	}
 
-	private void drawLabel (GuiGraphics graphics, String translationKey, int x, int y) {
-		graphics.drawString(parent.getMinecraft().font, Component.translatable(translationKey), x, y, 0x404040);
+	private void drawLabel(GuiGraphics g, int x, int y, Component label) {
+		g.drawString(Minecraft.getInstance().font, label, x, y, 0xA0A0A0, false);
 	}
 
-	private void setEditMode (boolean enabled) {
-		editMode = enabled;
-
-		nameField.setEditable(enabled);
-		ageField.setEditable(enabled);
-		dobField.setEditable(enabled);
-		personalityField.setEditable(enabled);
-		appearanceField.setEditable(enabled);
-		oocField.setEditable(enabled);
-
-		editButton.visible = !enabled;
-		saveButton.visible = enabled;
-		cancelButton.visible = enabled;
+	private void drawReadGroup(GuiGraphics g, int x, int y, Component label, String value) {
+		drawLabel(g, x, y, label);
+		g.drawString(Minecraft.getInstance().font, Component.literal(nullToEmpty(value)), x, y + 10, 0xFFFFFF, false);
 	}
 
-	private void loadFromData () {
-		PlayerCharacterData data = ClientCharacterDataCache.get();
-		if ( data == null ) return;
+	private void save() {
+		PlayerCharacterData data = screen.getData();
+		if (data == null)
+			return;
 
-		nameField.setValue(data.getName() != null ? data.getName() : "");
-		ageField.setValue(String.valueOf(data.getAge()));
-		dobField.setValue(data.getDateOfBirth() != null ? data.getDateOfBirth() : "");
-		personalityField.setValue(data.getPersonality() != null ? data.getPersonality() : "");
-		appearanceField.setValue(data.getAppearance() != null ? data.getAppearance() : "");
-		oocField.setValue(data.getOocNotes() != null ? data.getOocNotes() : "");
-	}
+		String name = nameField.getValue();
 
-	private void saveProfile () {
 		int age;
 		try {
-			age = Integer.parseInt(ageField.getValue());
-		} catch ( NumberFormatException e ) {
+			age = Integer.parseInt(ageField.getValue().isBlank() ? "0" : ageField.getValue());
+		} catch (NumberFormatException e) {
 			age = 0;
 		}
 
-		NetworkHandler.INSTANCE.sendToServer(
-				new UpdateProfilePacket(nameField.getValue(), age, dobField.getValue(), personalityField.getValue(),
-				                        appearanceField.getValue(), oocField.getValue()));
+		String dob = dateOfBirthField.getValue();
+		String personality = personalityField.getValue();
+		String appearance = appearanceField.getValue();
+		String ooc = oocNotesField.getValue();
 
-		setEditMode(false);
+		NetworkHandler.INSTANCE.sendToServer(new UpdateProfilePacket(name, age, dob, personality, appearance, ooc));
 
-		// Visual feedback
-		saveButton.setMessage(Component.translatable("bellamod.profile.saved"));
-		parent.getMinecraft().execute(() -> {
-			try {
-				Thread.sleep(1500);
-				saveButton.setMessage(Component.translatable("bellamod.profile.save"));
-			} catch ( InterruptedException e ) {
-				Thread.currentThread().interrupt();
-			}
-		});
-	}
-
-	private void cancelEdit () {
-		loadFromData();
 		setEditMode(false);
 	}
 
-	public void clearWidgets () {
-		for ( AbstractWidget widget : widgets ) {
-			parent.removeContentWidget(widget);
+	private void addWidget(AbstractWidget w) {
+		widgets.add(w);
+		screen.addPublicWidget(w);
+	}
+
+	private void addScrollableWidget(AbstractWidget w) {
+		widgets.add(w);
+		scrollableWidgets.add(w);
+		widgetOriginalY.put(w, w.getY());
+		screen.addPublicWidget(w);
+	}
+
+	private void clearWidgets() {
+		for (AbstractWidget w : widgets) {
+			screen.removePublicWidget(w);
 		}
 		widgets.clear();
+		scrollableWidgets.clear();
+		widgetOriginalY.clear();
 	}
 
-	private void addWidget (AbstractWidget widget) {
-		widgets.add(widget);
-		parent.addContentWidget(widget);
+	private void updateScrollableWidgetPositions() {
+		for (AbstractWidget widget : scrollableWidgets) {
+			Integer originalY = widgetOriginalY.get(widget);
+			if (originalY != null) {
+				widget.setY(originalY - scrollOffset);
+			}
+		}
+	}
+
+	public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+		if (!editMode)
+			return false;
+
+		int contentAreaTop = topPos + 24;
+		int contentAreaBottom = topPos + height - BUTTON_AREA_HEIGHT;
+
+		if (mouseX >= leftPos && mouseX <= leftPos + width &&
+				mouseY >= contentAreaTop && mouseY <= contentAreaBottom) {
+
+			int maxScroll = calculateMaxScroll();
+			int newScroll = (int) (scrollOffset - delta * 5);
+			scrollOffset = Math.max(0, Math.min(maxScroll, newScroll));
+			updateScrollableWidgetPositions();
+			return true;
+		}
+		return false;
+	}
+
+	private int calculateMaxScroll() {
+		if (scrollableWidgets.isEmpty())
+			return 0;
+
+		int bottomY = 0;
+		for (AbstractWidget widget : scrollableWidgets) {
+			Integer originalY = widgetOriginalY.get(widget);
+			if (originalY != null) {
+				bottomY = Math.max(bottomY, originalY + widget.getHeight());
+			}
+		}
+
+		int contentAreaTop = topPos + 24;
+		int contentAreaBottom = topPos + height - BUTTON_AREA_HEIGHT;
+		int contentAreaHeight = contentAreaBottom - contentAreaTop;
+
+		int totalContentHeight = bottomY - contentAreaTop;
+		return Math.max(0, totalContentHeight - contentAreaHeight);
+	}
+
+	private static String nullToEmpty(String s) {
+		return s == null ? "" : s;
 	}
 }

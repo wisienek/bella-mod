@@ -33,7 +33,7 @@ public class PlayerCharacterData {
 	// =========================
 
 	private int baseStrength = 10;
-	private int baseConstitution = 10;
+	private int baseAgility = 10;
 	private int baseIntelligence = 10;
 
 	// =========================
@@ -41,7 +41,7 @@ public class PlayerCharacterData {
 	// =========================
 
 	private int totalStrength = 10;
-	private int totalConstitution = 10;
+	private int totalAgility = 10;
 	private int totalIntelligence = 10;
 
 	// =========================
@@ -59,7 +59,7 @@ public class PlayerCharacterData {
 
 	private UUID playerUUID;
 
-	public PlayerCharacterData (UUID playerUUID) {
+	public PlayerCharacterData(UUID playerUUID) {
 		this.playerUUID = playerUUID;
 	}
 
@@ -67,11 +67,11 @@ public class PlayerCharacterData {
 	// UI aliases (used by screens)
 	// =========================
 
-	public String getName () {
+	public String getName() {
 		return characterName;
 	}
 
-	public void setName (String name) {
+	public void setName(String name) {
 		this.characterName = name;
 	}
 
@@ -79,43 +79,43 @@ public class PlayerCharacterData {
 	// Profile getters/setters
 	// =========================
 
-	public int getAge () {
+	public int getAge() {
 		return age;
 	}
 
-	public void setAge (int age) {
+	public void setAge(int age) {
 		this.age = age;
 	}
 
-	public String getDateOfBirth () {
+	public String getDateOfBirth() {
 		return dateOfBirth;
 	}
 
-	public void setDateOfBirth (String dob) {
+	public void setDateOfBirth(String dob) {
 		this.dateOfBirth = dob;
 	}
 
-	public String getPersonality () {
+	public String getPersonality() {
 		return personality;
 	}
 
-	public void setPersonality (String personality) {
+	public void setPersonality(String personality) {
 		this.personality = personality;
 	}
 
-	public String getAppearance () {
+	public String getAppearance() {
 		return appearance;
 	}
 
-	public void setAppearance (String appearance) {
+	public void setAppearance(String appearance) {
 		this.appearance = appearance;
 	}
 
-	public String getOocNotes () {
+	public String getOocNotes() {
 		return oocNotes;
 	}
 
-	public void setOocNotes (String notes) {
+	public void setOocNotes(String notes) {
 		this.oocNotes = notes;
 	}
 
@@ -123,19 +123,19 @@ public class PlayerCharacterData {
 	// Race
 	// =========================
 
-	public String getRaceId () {
+	public String getRaceId() {
 		return raceId;
 	}
 
-	public void setRaceId (String raceId) {
+	public void setRaceId(String raceId) {
 		this.raceId = raceId;
 	}
 
-	public String getRaceSpecialization () {
+	public String getRaceSpecialization() {
 		return raceSpecialization;
 	}
 
-	public void setRaceSpecialization (String raceSpecialization) {
+	public void setRaceSpecialization(String raceSpecialization) {
 		this.raceSpecialization = raceSpecialization;
 	}
 
@@ -143,46 +143,45 @@ public class PlayerCharacterData {
 	// Final stats (READ ONLY)
 	// =========================
 
-	public int getStrength () {
+	public int getStrength() {
 		return totalStrength;
 	}
 
-	public int getConstitution () {
-		return totalConstitution;
+	public int getAgility() {
+		return totalAgility;
 	}
 
-	public int getIntelligence () {
+	public int getIntelligence() {
 		return totalIntelligence;
 	}
 
-	public int getBaseStrength () {
+	public int getBaseStrength() {
 		return baseStrength;
 	}
 
-	public int getBaseConstitution () {
-		return baseConstitution;
+	public int getBaseAgility() {
+		return baseAgility;
 	}
 
-	public int getBaseIntelligence () {
+	public int getBaseIntelligence() {
 		return baseIntelligence;
 	}
-
 
 	// =========================
 	// Base stats setters
 	// =========================
 
-	public void setBaseStrength (int value) {
+	public void setBaseStrength(int value) {
 		this.baseStrength = value;
 		recalculateStats();
 	}
 
-	public void setBaseConstitution (int value) {
-		this.baseConstitution = value;
+	public void setBaseAgility(int value) {
+		this.baseAgility = value;
 		recalculateStats();
 	}
 
-	public void setBaseIntelligence (int value) {
+	public void setBaseIntelligence(int value) {
 		this.baseIntelligence = value;
 		recalculateStats();
 	}
@@ -191,19 +190,19 @@ public class PlayerCharacterData {
 	// Skill Points (PU)
 	// =========================
 
-	public int getTotalSkillPoints () {
+	public int getTotalSkillPoints() {
 		return totalSkillPoints;
 	}
 
-	public void setTotalSkillPoints (int points) {
+	public void setTotalSkillPoints(int points) {
 		this.totalSkillPoints = points;
 	}
 
-	public int getUsedSkillPoints () {
+	public int getUsedSkillPoints() {
 		return usedSkillPoints;
 	}
 
-	public int getAvailableSkillPoints () {
+	public int getAvailableSkillPoints() {
 		return totalSkillPoints - usedSkillPoints;
 	}
 
@@ -211,22 +210,22 @@ public class PlayerCharacterData {
 	// Abilities
 	// =========================
 
-	public List<CharacterAbility> getAbilities () {
+	public List<CharacterAbility> getAbilities() {
 		return new ArrayList<>(abilities);
 	}
 
-	public List<CharacterAbility> getApprovedAbilities () {
+	public List<CharacterAbility> getApprovedAbilities() {
 		return abilities.stream().filter(a -> a.getStatus() == AbilityStatus.APPROVED).toList();
 	}
 
-	public void addAbility (CharacterAbility ability) {
+	public void addAbility(CharacterAbility ability) {
 		abilities.add(ability);
-		if ( ability.getStatus() == AbilityStatus.APPROVED ) {
+		if (ability.getStatus() == AbilityStatus.APPROVED) {
 			recalculateStats();
 		}
 	}
 
-	public void removeAbility (UUID abilityId) {
+	public void removeAbility(UUID abilityId) {
 		abilities.removeIf(a -> a.getId().equals(abilityId));
 		recalculateStats();
 	}
@@ -235,17 +234,17 @@ public class PlayerCharacterData {
 	// Core calculation logic
 	// =========================
 
-	private void recalculateStats () {
+	private void recalculateStats() {
 		totalStrength = baseStrength;
-		totalConstitution = baseConstitution;
+		totalAgility = baseAgility;
 		totalIntelligence = baseIntelligence;
 
 		usedSkillPoints = 0;
 
-		for ( CharacterAbility ability : abilities ) {
-			if ( ability.getStatus() == AbilityStatus.APPROVED ) {
+		for (CharacterAbility ability : abilities) {
+			if (ability.getStatus() == AbilityStatus.APPROVED) {
 				totalStrength += ability.getStrengthModifier();
-				totalConstitution += ability.getConstitutionModifier();
+				totalAgility += ability.getAgilityModifier();
 				totalIntelligence += ability.getIntelligenceModifier();
 				usedSkillPoints += ability.getCost();
 			}
@@ -256,7 +255,7 @@ public class PlayerCharacterData {
 	// NBT
 	// =========================
 
-	public CompoundTag serializeNBT () {
+	public CompoundTag serializeNBT() {
 		CompoundTag tag = new CompoundTag();
 
 		tag.putString("CharacterName", characterName);
@@ -270,13 +269,15 @@ public class PlayerCharacterData {
 		tag.putString("RaceSpecialization", raceSpecialization);
 
 		tag.putInt("BaseStrength", baseStrength);
-		tag.putInt("BaseConstitution", baseConstitution);
+		// Backward compatibility: also write old key
+		tag.putInt("BaseConstitution", baseAgility);
+		tag.putInt("BaseAgility", baseAgility);
 		tag.putInt("BaseIntelligence", baseIntelligence);
 
 		tag.putInt("TotalSkillPoints", totalSkillPoints);
 
 		ListTag abilitiesList = new ListTag();
-		for ( CharacterAbility ability : abilities ) {
+		for (CharacterAbility ability : abilities) {
 			abilitiesList.add(ability.serializeNBT());
 		}
 		tag.put("Abilities", abilitiesList);
@@ -285,7 +286,7 @@ public class PlayerCharacterData {
 		return tag;
 	}
 
-	public void deserializeNBT (CompoundTag tag) {
+	public void deserializeNBT(CompoundTag tag) {
 		characterName = tag.getString("CharacterName");
 		age = tag.getInt("Age");
 		dateOfBirth = tag.getString("DateOfBirth");
@@ -297,14 +298,19 @@ public class PlayerCharacterData {
 		raceSpecialization = tag.getString("RaceSpecialization");
 
 		baseStrength = tag.getInt("BaseStrength");
-		baseConstitution = tag.getInt("BaseConstitution");
+		// Backward compatibility: check for old "BaseConstitution" key
+		if (tag.contains("BaseConstitution") && !tag.contains("BaseAgility")) {
+			baseAgility = tag.getInt("BaseConstitution");
+		} else {
+			baseAgility = tag.contains("BaseAgility") ? tag.getInt("BaseAgility") : 10;
+		}
 		baseIntelligence = tag.getInt("BaseIntelligence");
 
 		totalSkillPoints = tag.getInt("TotalSkillPoints");
 
 		abilities.clear();
 		ListTag abilitiesList = tag.getList("Abilities", Tag.TAG_COMPOUND);
-		for ( int i = 0; i < abilitiesList.size(); i++ ) {
+		for (int i = 0; i < abilitiesList.size(); i++) {
 			CharacterAbility ability = new CharacterAbility();
 			ability.deserializeNBT(abilitiesList.getCompound(i));
 			abilities.add(ability);
@@ -314,7 +320,7 @@ public class PlayerCharacterData {
 		recalculateStats();
 	}
 
-	public UUID getPlayerUUID () {
+	public UUID getPlayerUUID() {
 		return playerUUID;
 	}
 }

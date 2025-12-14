@@ -6,7 +6,10 @@ import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.wisienek.bellamod.BellaMod;
+import net.wisienek.bellamod.client.gui.InventoryTopTab;
 import net.wisienek.bellamod.client.gui.TabbedCharacterScreen;
+import net.wisienek.bellamod.network.NetworkHandler;
+import net.wisienek.bellamod.network.packets.RequestCharacterDataPacket;
 
 @Mod.EventBusSubscriber( modid = BellaMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT )
 public class ClientEvents {
@@ -15,7 +18,11 @@ public class ClientEvents {
 	public static void onKeyInput (InputEvent.Key event) {
 		if ( ModKeyBindings.OPEN_CHARACTER_SCREEN.consumeClick() ) {
 			Minecraft mc = Minecraft.getInstance();
-			mc.setScreen(new TabbedCharacterScreen(mc.player));
+			if ( mc.player == null ) return;
+
+			NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
+
+			mc.setScreen(new TabbedCharacterScreen(InventoryTopTab.PROFILE));
 		}
 	}
 }

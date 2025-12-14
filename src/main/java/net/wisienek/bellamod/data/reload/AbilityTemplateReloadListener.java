@@ -12,18 +12,20 @@ import net.wisienek.bellamod.data.parser.AbilityTemplateParser;
 
 import java.util.Map;
 
+import javax.annotation.Nonnull;
+
 public class AbilityTemplateReloadListener extends SimpleJsonResourceReloadListener {
 
 	private static final Gson GSON = new Gson();
 
-	public AbilityTemplateReloadListener () {
+	public AbilityTemplateReloadListener() {
 		super(GSON, "abilities");
 	}
 
 	@Override
-	protected void apply (
-			Map<ResourceLocation, JsonElement> jsons, ResourceManager resourceManager, ProfilerFiller profiler
-	) {
+	protected void apply(
+			@Nonnull Map<ResourceLocation, JsonElement> jsons, @Nonnull ResourceManager resourceManager,
+			@Nonnull ProfilerFiller profiler) {
 		AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
 
 		manager.clear();
@@ -32,8 +34,7 @@ public class AbilityTemplateReloadListener extends SimpleJsonResourceReloadListe
 			try {
 				AbilityTemplate template = AbilityTemplateParser.parse(id, json.getAsJsonObject());
 				manager.add(template);
-			} catch ( Exception e ) {
-				// Fail soft – one broken JSON should not kill reload
+			} catch (Exception e) {
 				System.err.println("[BellaMod] Failed to load ability template: " + id);
 				e.printStackTrace();
 			}

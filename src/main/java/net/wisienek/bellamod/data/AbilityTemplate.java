@@ -2,7 +2,7 @@ package net.wisienek.bellamod.data;
 
 /**
  * Data-only ability template loaded from datapacks (JSON).
- * Supports only Strength, Constitution and Intelligence.
+ * Supports only Strength, Agility and Intelligence.
  */
 public class AbilityTemplate {
 
@@ -12,13 +12,13 @@ public class AbilityTemplate {
 	private AbilityType type;
 
 	private int strengthPerLevel;
-	private int constitutionPerLevel;
+	private int agilityPerLevel;
 	private int intelligencePerLevel;
 
 	private int baseCost;
 	private int costPerLevel;
 
-	public AbilityTemplate () {
+	public AbilityTemplate() {
 		this.id = "";
 		this.name = "";
 		this.description = "";
@@ -29,75 +29,75 @@ public class AbilityTemplate {
 	// Getters / setters
 	// =========================
 
-	public String getId () {
+	public String getId() {
 		return id;
 	}
 
-	public void setId (String id) {
+	public void setId(String id) {
 		this.id = id == null ? "" : id;
 	}
 
-	public String getName () {
+	public String getName() {
 		return name;
 	}
 
-	public void setName (String name) {
+	public void setName(String name) {
 		this.name = name == null ? "" : name;
 	}
 
-	public String getDescription () {
+	public String getDescription() {
 		return description;
 	}
 
-	public void setDescription (String description) {
+	public void setDescription(String description) {
 		this.description = description == null ? "" : description;
 	}
 
-	public AbilityType getType () {
+	public AbilityType getType() {
 		return type;
 	}
 
-	public void setType (AbilityType type) {
+	public void setType(AbilityType type) {
 		this.type = type == null ? AbilityType.COMBAT : type;
 	}
 
-	public int getStrengthPerLevel () {
+	public int getStrengthPerLevel() {
 		return strengthPerLevel;
 	}
 
-	public void setStrengthPerLevel (int strengthPerLevel) {
+	public void setStrengthPerLevel(int strengthPerLevel) {
 		this.strengthPerLevel = strengthPerLevel;
 	}
 
-	public int getConstitutionPerLevel () {
-		return constitutionPerLevel;
+	public int getAgilityPerLevel() {
+		return agilityPerLevel;
 	}
 
-	public void setConstitutionPerLevel (int constitutionPerLevel) {
-		this.constitutionPerLevel = constitutionPerLevel;
+	public void setAgilityPerLevel(int agilityPerLevel) {
+		this.agilityPerLevel = agilityPerLevel;
 	}
 
-	public int getIntelligencePerLevel () {
+	public int getIntelligencePerLevel() {
 		return intelligencePerLevel;
 	}
 
-	public void setIntelligencePerLevel (int intelligencePerLevel) {
+	public void setIntelligencePerLevel(int intelligencePerLevel) {
 		this.intelligencePerLevel = intelligencePerLevel;
 	}
 
-	public int getBaseCost () {
+	public int getBaseCost() {
 		return baseCost;
 	}
 
-	public void setBaseCost (int baseCost) {
+	public void setBaseCost(int baseCost) {
 		this.baseCost = baseCost;
 	}
 
-	public int getCostPerLevel () {
+	public int getCostPerLevel() {
 		return costPerLevel;
 	}
 
-	public void setCostPerLevel (int costPerLevel) {
+	public void setCostPerLevel(int costPerLevel) {
 		this.costPerLevel = costPerLevel;
 	}
 
@@ -105,20 +105,20 @@ public class AbilityTemplate {
 	// Calculations
 	// =========================
 
-	public int calculateCost (int level) {
+	public int calculateCost(int level) {
 		int l = Math.max(1, level);
-		return baseCost + ( costPerLevel * ( l - 1 ) );
+		return baseCost + (costPerLevel * (l - 1));
 	}
 
-	public int calculateStrength (int level) {
+	public int calculateStrength(int level) {
 		return strengthPerLevel * Math.max(1, level);
 	}
 
-	public int calculateConstitution (int level) {
-		return constitutionPerLevel * Math.max(1, level);
+	public int calculateAgility(int level) {
+		return agilityPerLevel * Math.max(1, level);
 	}
 
-	public int calculateIntelligence (int level) {
+	public int calculateIntelligence(int level) {
 		return intelligencePerLevel * Math.max(1, level);
 	}
 
@@ -126,7 +126,7 @@ public class AbilityTemplate {
 	// Factory
 	// =========================
 
-	public CharacterAbility createAbility (int level) {
+	public CharacterAbility createAbility(int level) {
 		int l = Math.max(1, Math.min(5, level));
 
 		CharacterAbility ability = new CharacterAbility(this.id);
@@ -137,7 +137,7 @@ public class AbilityTemplate {
 		ability.setType(this.type);
 
 		ability.setStrengthModifier(calculateStrength(l));
-		ability.setConstitutionModifier(calculateConstitution(l));
+		ability.setAgilityModifier(calculateAgility(l));
 		ability.setIntelligenceModifier(calculateIntelligence(l));
 
 		ability.setCost(calculateCost(l));
@@ -146,7 +146,7 @@ public class AbilityTemplate {
 	}
 
 	@Override
-	public String toString () {
+	public String toString() {
 		return "AbilityTemplate{" + "id='" + id + '\'' + ", name='" + name + '\'' + ", type=" + type + '}';
 	}
 }

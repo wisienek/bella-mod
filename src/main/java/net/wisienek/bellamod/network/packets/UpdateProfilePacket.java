@@ -47,21 +47,19 @@ public class UpdateProfilePacket {
 	public static void handle (UpdateProfilePacket packet, Supplier<NetworkEvent.Context> ctx) {
 		ctx.get().enqueueWork(() -> {
 			ServerPlayer player = ctx.get().getSender();
-			if ( player != null && PermissionHandler.canEditOwnProfile(player) ) {
-				PlayerCharacterData data = CharacterDataManager.getInstance().getOrCreateData(player.getUUID());
+			if ( player == null ) return;
+			if ( !PermissionHandler.canEditOwnProfile(player) ) return;
 
-				data.setName(packet.characterName);
-				data.setAge(packet.age);
-				data.setDateOfBirth(packet.dateOfBirth);
-				data.setPersonality(packet.personality);
-				data.setAppearance(packet.appearance);
-				data.setOocNotes(packet.oocNotes);
+			PlayerCharacterData data = CharacterDataManager.getInstance().getOrCreateData(player.getUUID());
+			data.setName(packet.characterName);
+			data.setAge(packet.age);
+			data.setDateOfBirth(packet.dateOfBirth);
+			data.setPersonality(packet.personality);
+			data.setAppearance(packet.appearance);
+			data.setOocNotes(packet.oocNotes);
 
-				CharacterDataManager.getInstance().saveData(player.getUUID());
-
-				NetworkHandler.INSTANCE.sendTo(new SyncCharacterDataPacket(data), player.connection.connection,
-				                               net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT);
-			}
+			CharacterDataManager.getInstance().saveData(player.getUUID());
+			NetworkHandler.sendToClient(player, new SyncCharacterDataPacket(data));
 		});
 		ctx.get().setPacketHandled(true);
 	}

@@ -14,7 +14,6 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.CharacterDataManager;
 import net.wisienek.bellamod.data.reload.AbilityTemplateReloadListener;
 import net.wisienek.bellamod.network.NetworkHandler;

@@ -1,220 +1,182 @@
 package net.wisienek.bellamod.client.gui;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
-import net.wisienek.bellamod.network.NetworkHandler;
-import net.wisienek.bellamod.network.packets.RequestCharacterDataPacket;
+import net.wisienek.bellamod.data.PlayerCharacterData;
 
-public class TabbedCharacterScreen extends EffectRenderingInventoryScreen<InventoryMenu> {
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
-	private static final ResourceLocation INVENTORY_LOCATION = new ResourceLocation("minecraft",
-	                                                                                "textures/gui/container/inventory" + ".png");
+import javax.annotation.Nonnull;
 
-	private static final int TAB_WIDTH = 28;
-	private static final int TAB_HEIGHT = 32;
-	private static final int TAB_OVERLAP = 4;
+public class TabbedCharacterScreen extends Screen {
 
-	private CharacterTab currentTab = CharacterTab.INVENTORY;
+	public static final int PANEL_W = 248;
+	public static final int PANEL_H = 198;
 
-	private ProfileTabContent profileContent;
-	private StatsTabContent statsContent;
+	private int leftPos;
+	private int topPos;
 
-	public TabbedCharacterScreen (Player player) {
-		super(player.inventoryMenu, player.getInventory(), Component.translatable("container.inventory"));
-		this.imageWidth = 176;
-		this.imageHeight = 166;
+	private InventoryTopTab activeTab;
+
+	private final List<InventoryTopTabButton> topTabButtons = new ArrayList<>();
+
+	private ProfileTabContent profile;
+	private StatsTabContent stats;
+
+	private List<Component> queuedTooltip;
+	private int queuedTooltipX;
+	private int queuedTooltipY;
+
+	public TabbedCharacterScreen(@Nonnull InventoryTopTab initialTab) {
+		super(Component.translatable("bellamod.character.title"));
+		this.activeTab = initialTab;
 	}
 
 	@Override
-	protected void init () {
-		super.init();
+	protected void init() {
+		leftPos = (width - PANEL_W) / 2;
+		topPos = (height - PANEL_H) / 2;
 
-		if ( !ClientCharacterDataCache.hasData() ) {
-			NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
-		}
+		clearWidgets();
+		topTabButtons.clear();
 
-		profileContent = new ProfileTabContent(this);
-		statsContent = new StatsTabContent(this);
+		profile = null;
+		stats = null;
 
-		switchToTab(CharacterTab.INVENTORY);
+		initTopTabs();
+		initContent();
 	}
 
-	private void switchToTab (CharacterTab tab) {
-		if ( currentTab == tab ) return;
+	private void initTopTabs() {
+		int buttonGap = 2;
+		int totalButtonWidth = (InventoryTopTabButton.SIZE * 3) + (buttonGap * 2);
+		int x = leftPos + PANEL_W - totalButtonWidth;
+		int y = topPos - 22;
 
-		clearTabWidgets();
-		currentTab = tab;
+		InventoryTopTabButton inv = new InventoryTopTabButton(x, y, InventoryTopTab.INVENTORY,
+				Component.translatable("bellamod.character.tab.inventory"),
+				() -> {
+					Minecraft mc = Minecraft.getInstance();
+					if (mc.player != null)
+						mc.setScreen(new InventoryScreen(mc.player));
+				}, new ItemStack(Items.CHEST));
+		inv.setSelected(activeTab == InventoryTopTab.INVENTORY);
+		addRenderableWidget(inv);
+		topTabButtons.add(inv);
 
-		switch ( tab ) {
-			case INVENTORY:
-				// Default inventory, no custom widgets
-				break;
-			case PROFILE:
-				profileContent.init(leftPos, topPos, imageWidth, imageHeight);
-				break;
-			case STATS:
-				statsContent.init(leftPos, topPos, imageWidth, imageHeight);
-				break;
-		}
+		x += InventoryTopTabButton.SIZE + buttonGap;
+
+		InventoryTopTabButton profileBtn = new InventoryTopTabButton(x, y,
+				InventoryTopTab.PROFILE, Component.translatable(
+						"bellamod.character.tab.profile"),
+				() -> switchTab(InventoryTopTab.PROFILE), new ItemStack(Items.BOOK));
+		profileBtn.setSelected(activeTab == InventoryTopTab.PROFILE);
+		addRenderableWidget(profileBtn);
+		topTabButtons.add(profileBtn);
+
+		x += InventoryTopTabButton.SIZE + buttonGap;
+
+		InventoryTopTabButton statsBtn = new InventoryTopTabButton(x, y,
+				InventoryTopTab.STATS,
+				Component.translatable("bellamod.character.tab.stats"),
+				() -> switchTab(InventoryTopTab.STATS), new ItemStack(Items.NETHER_STAR));
+		statsBtn.setSelected(activeTab == InventoryTopTab.STATS);
+		addRenderableWidget(statsBtn);
+		topTabButtons.add(statsBtn);
 	}
 
-	private void clearTabWidgets () {
-		switch ( currentTab ) {
-			case PROFILE:
-				profileContent.clearWidgets();
-				break;
-			case STATS:
-				statsContent.clearWidgets();
-				break;
-		}
-	}
-
-	@Override
-	public void render (GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		if ( currentTab == CharacterTab.INVENTORY ) {
-			this.renderBackground(graphics);
-		}
-
-		super.render(graphics, mouseX, mouseY, partialTick);
-
-		if ( currentTab != CharacterTab.INVENTORY ) {
-			switch ( currentTab ) {
-				case PROFILE:
-					profileContent.render(graphics, mouseX, mouseY, partialTick);
-					break;
-				case STATS:
-					statsContent.render(graphics, mouseX, mouseY, partialTick);
-					break;
-			}
-		}
-
-		this.renderTooltip(graphics, mouseX, mouseY);
-	}
-
-	@Override
-	protected void renderBg (GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-		switch ( currentTab ) {
-			case INVENTORY:
-				renderInventoryBackground(graphics);
-				break;
-			case PROFILE:
-			case STATS:
-				renderCustomTabBackground(graphics);
-				break;
-		}
-
-		renderTabs(graphics, mouseX, mouseY);
-	}
-
-	private void renderInventoryBackground (GuiGraphics graphics) {
-		graphics.blit(INVENTORY_LOCATION, leftPos, topPos, 0, 0, imageWidth, imageHeight);
-	}
-
-	private void renderCustomTabBackground (GuiGraphics graphics) {
-		// Blank background with inventory shape
-		graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFFC6C6C6);
-
-		// Border (dark on left/top, light on right/bottom for 3D effect)
-		graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + 1, 0xFF373737);
-		graphics.fill(leftPos, topPos, leftPos + 1, topPos + imageHeight, 0xFF373737);
-		graphics.fill(leftPos + imageWidth - 1, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFFFFFFFF);
-		graphics.fill(leftPos, topPos + imageHeight - 1, leftPos + imageWidth, topPos + imageHeight, 0xFFFFFFFF);
-	}
-
-	private void renderTabs (GuiGraphics graphics, int mouseX, int mouseY) {
-		for ( CharacterTab tab : CharacterTab.values() ) {
-			renderTab(graphics, tab, mouseX, mouseY);
+	private void initContent() {
+		if (activeTab == InventoryTopTab.PROFILE) {
+			profile = new ProfileTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
+			profile.init();
+		} else if (activeTab == InventoryTopTab.STATS) {
+			stats = new StatsTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
+			stats.init();
 		}
 	}
 
-	private void renderTab (GuiGraphics graphics, CharacterTab tab, int mouseX, int mouseY) {
-		int tabX = leftPos + ( tab.getIndex() * TAB_WIDTH );
-		int tabY = topPos - TAB_HEIGHT + TAB_OVERLAP;
+	private void switchTab(InventoryTopTab tab) {
+		if (this.activeTab == tab)
+			return;
+		this.activeTab = tab;
+		this.init();
+	}
 
-		boolean isSelected = currentTab == tab;
-		boolean isHovered = mouseX >= tabX && mouseX < tabX + TAB_WIDTH && mouseY >= tabY && mouseY < tabY + TAB_HEIGHT;
+	public <T extends AbstractWidget> T addPublicWidget(@Nonnull T widget) {
+		return this.addRenderableWidget(widget);
+	}
 
-		// Tab background
-		int bgColor = isSelected ? 0xFFC6C6C6 : ( isHovered ? 0xFFAAAAAA : 0xFF8B8B8B );
+	public void removePublicWidget(GuiEventListener widget) {
+		this.removeWidget(widget);
+	}
 
-		if ( isSelected ) {
-			// Selected tab is taller and blends with screen
-			graphics.fill(tabX, tabY, tabX + TAB_WIDTH, topPos + 1, bgColor);
-		}
-		else {
-			// Unselected tabs are shorter
-			graphics.fill(tabX, tabY + 3, tabX + TAB_WIDTH, topPos, bgColor);
-		}
+	public void clearQueuedTooltip() {
+		queuedTooltip = null;
+	}
 
-		// Tab borders
-		if ( !isSelected ) {
-			graphics.fill(tabX, tabY + 3, tabX + 1, topPos, 0xFF373737); // Left
-			graphics.fill(tabX + TAB_WIDTH - 1, tabY + 3, tabX + TAB_WIDTH, topPos, 0xFF373737); // Right
-			graphics.fill(tabX, tabY + 3, tabX + TAB_WIDTH, tabY + 4, 0xFF373737); // Top
-		}
-		else {
-			graphics.fill(tabX, tabY, tabX + 1, topPos + 1, 0xFF373737); // Left
-			graphics.fill(tabX + TAB_WIDTH - 1, tabY, tabX + TAB_WIDTH, topPos + 1, 0xFF373737); // Right
-			graphics.fill(tabX, tabY, tabX + TAB_WIDTH, tabY + 1, 0xFF373737); // Top
-		}
-
-		// Render icon
-		int iconX = tabX + 6;
-		int iconY = isSelected ? tabY + 8 : tabY + 11;
-		graphics.renderItem(tab.getIcon(), iconX, iconY);
-
-		// Tooltip on hover
-		if ( isHovered && !isSelected ) {
-			graphics.renderTooltip(font, tab.getName(), mouseX, mouseY);
-		}
+	public void queueTooltip(List<Component> lines, int mouseX, int mouseY) {
+		queuedTooltip = lines;
+		queuedTooltipX = mouseX;
+		queuedTooltipY = mouseY;
 	}
 
 	@Override
-	public boolean mouseClicked (double mouseX, double mouseY, int button) {
-		if ( button == 0 ) {
-			for ( CharacterTab tab : CharacterTab.values() ) {
-				if ( isMouseOverTab(tab, (int) mouseX, (int) mouseY) ) {
-					switchToTab(tab);
-					return true;
-				}
-			}
+	public void render(@Nonnull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		clearQueuedTooltip();
+
+		renderBackground(g);
+		renderPanel(g);
+
+		super.render(g, mouseX, mouseY, partialTick);
+
+		if (activeTab == InventoryTopTab.PROFILE && profile != null) {
+			profile.render(g, mouseX, mouseY, partialTick);
+		} else if (activeTab == InventoryTopTab.STATS && stats != null) {
+			stats.render(g, mouseX, mouseY, partialTick);
 		}
 
-		return super.mouseClicked(mouseX, mouseY, button);
+		if (queuedTooltip != null && !queuedTooltip.isEmpty()) {
+			g.renderTooltip(this.font, queuedTooltip, Optional.empty(), queuedTooltipX, queuedTooltipY);
+		}
+
 	}
 
-	private boolean isMouseOverTab (CharacterTab tab, int mouseX, int mouseY) {
-		int tabX = leftPos + ( tab.getIndex() * TAB_WIDTH );
-		int tabY = topPos - TAB_HEIGHT + TAB_OVERLAP;
+	private void renderPanel(GuiGraphics g) {
+		g.fill(leftPos, topPos, leftPos + PANEL_W, topPos + PANEL_H, 0xFF2B2B2B);
+		g.fill(leftPos + 1, topPos + 1, leftPos + PANEL_W - 1, topPos + PANEL_H - 1, 0xFF3A3A3A);
 
-		return mouseX >= tabX && mouseX < tabX + TAB_WIDTH && mouseY >= tabY && mouseY < tabY + TAB_HEIGHT;
+		g.drawString(font, title, leftPos + 8, topPos + 6, 0xFFFFFF, false);
 	}
 
 	@Override
-	public boolean mouseScrolled (double mouseX, double mouseY, double delta) {
-		if ( currentTab == CharacterTab.STATS ) {
-			return statsContent.mouseScrolled(mouseX, mouseY, delta, delta);
+	public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+		if (activeTab == InventoryTopTab.PROFILE && profile != null) {
+			if (profile.mouseScrolled(mouseX, mouseY, delta))
+				return true;
+		}
+		if (activeTab == InventoryTopTab.STATS && stats != null) {
+			if (stats.mouseScrolled(mouseX, mouseY, delta))
+				return true;
 		}
 		return super.mouseScrolled(mouseX, mouseY, delta);
 	}
 
 	@Override
-	protected void renderLabels (GuiGraphics graphics, int mouseX, int mouseY) {
-		if ( currentTab == CharacterTab.INVENTORY ) {
-			super.renderLabels(graphics, mouseX, mouseY);
-		}
+	public boolean isPauseScreen() {
+		return false;
 	}
 
-	public void addContentWidget (net.minecraft.client.gui.components.AbstractWidget widget) {
-		addRenderableWidget(widget);
-	}
-
-	public void removeContentWidget (net.minecraft.client.gui.components.AbstractWidget widget) {
-		removeWidget(widget);
+	public PlayerCharacterData getData() {
+		return ClientCharacterDataCache.getData();
 	}
 }

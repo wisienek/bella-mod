@@ -7,11 +7,11 @@ import net.wisienek.bellamod.data.AbilityType;
 
 public final class AbilityTemplateParser {
 
-	private AbilityTemplateParser () { }
+	private AbilityTemplateParser() {
+	}
 
-	public static AbilityTemplate parse (
-			ResourceLocation id, JsonObject json
-	) {
+	public static AbilityTemplate parse(
+			ResourceLocation id, JsonObject json) {
 		AbilityTemplate template = new AbilityTemplate();
 
 		template.setId(id.toString());
@@ -22,7 +22,11 @@ public final class AbilityTemplateParser {
 
 		JsonObject modifiers = json.getAsJsonObject("modifiers");
 		template.setStrengthPerLevel(modifiers.get("strength_per_level").getAsInt());
-		template.setConstitutionPerLevel(modifiers.get("constitution_per_level").getAsInt());
+		if (modifiers.has("constitution_per_level") && !modifiers.has("agility_per_level")) {
+			template.setAgilityPerLevel(modifiers.get("constitution_per_level").getAsInt());
+		} else {
+			template.setAgilityPerLevel(modifiers.get("agility_per_level").getAsInt());
+		}
 		template.setIntelligencePerLevel(modifiers.get("intelligence_per_level").getAsInt());
 
 		JsonObject cost = json.getAsJsonObject("cost");

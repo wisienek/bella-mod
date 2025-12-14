@@ -22,6 +22,7 @@ public class CharacterDataManager {
 	private static CharacterDataManager INSTANCE;
 
 	private final Map<UUID, PlayerCharacterData> characterData = new HashMap<>();
+	@SuppressWarnings("unused")
 	private MinecraftServer server;
 	private File dataFolder;
 
