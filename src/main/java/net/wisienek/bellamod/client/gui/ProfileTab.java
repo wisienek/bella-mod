@@ -1,6 +1,8 @@
 package net.wisienek.bellamod.client.gui;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
@@ -8,121 +10,165 @@ import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.UpdateProfilePacket;
 
-public class ProfileTab {
+import java.util.ArrayList;
+import java.util.List;
+
+public class ProfileTab implements Tab {
+
+	private static final int LABEL_GAP = 9;
+	private static final int GROUP_GAP = 14;
+	private static final int FIELD_HEIGHT = 18;
 
 	private final CharacterScreen parent;
-	private final int width;
-	private final int height;
+	private final List<AbstractWidget> widgets = new ArrayList<>();
 
 	private EditBox nameField;
 	private EditBox ageField;
-	private EditBox dobField;
-	private EditBox personalityField;
-	private EditBox appearanceField;
-	private EditBox oocField;
+	private EditBox genderField;
+	private EditBox originField;
+	private EditBox backgroundField;
 
+	private Button editButton;
 	private Button saveButton;
+	private Button cancelButton;
 
-	public ProfileTab (CharacterScreen parent, int width, int height) {
+	private boolean editMode = false;
+
+	private int x;
+	private int yStart;
+
+	public ProfileTab (CharacterScreen parent) {
 		this.parent = parent;
-		this.width = width;
-		this.height = height;
 	}
 
-	public void init () {
+	@Override
+	public void init (int leftPos, int topPos, int width, int height) {
+		x = leftPos + 14;
+		yStart = topPos + 28;
+
+		int y = yStart;
+
+		nameField = new EditBox(font(), x, 0, 160, FIELD_HEIGHT, Component.empty());
+		y = addGroup(nameField, y);
+
+		ageField = new EditBox(font(), x, 0, 60, FIELD_HEIGHT, Component.empty());
+		y = addGroup(ageField, y);
+
+		genderField = new EditBox(font(), x, 0, 160, FIELD_HEIGHT, Component.empty());
+		y = addGroup(genderField, y);
+
+		originField = new EditBox(font(), x, 0, 160, FIELD_HEIGHT, Component.empty());
+		y = addGroup(originField, y);
+
+		backgroundField = new EditBox(font(), x, 0, 200, FIELD_HEIGHT, Component.empty());
+		addGroup(backgroundField, y);
+
+		int buttonY = topPos + height - 28;
+
+		editButton = Button.builder(Component.translatable("bellamod.character.profile.edit"), b -> setEditMode(true))
+		                   .bounds(x, buttonY, 80, 20)
+		                   .build();
+
+		saveButton = Button.builder(Component.translatable("bellamod.character.profile.save"), b -> saveProfile())
+		                   .bounds(x + 90, buttonY, 80, 20)
+		                   .build();
+
+		cancelButton = Button.builder(Component.translatable("bellamod.character.profile.cancel"), b -> cancelEdit())
+		                     .bounds(x + 180, buttonY, 80, 20)
+		                     .build();
+
+		add(editButton);
+		add(saveButton);
+		add(cancelButton);
+
+		loadFromData();
+		setEditMode(false);
+	}
+
+	private int addGroup (EditBox field, int y) {
+		field.setY(y + LABEL_GAP);
+		add(field);
+		return y + LABEL_GAP + FIELD_HEIGHT + GROUP_GAP;
+	}
+
+	@Override
+	public void render (GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		int y = yStart;
+
+		y = drawLabel(graphics, "name", y);
+		y = drawLabel(graphics, "age", y);
+		y = drawLabel(graphics, "gender", y);
+		y = drawLabel(graphics, "origin", y);
+		drawLabel(graphics, "background", y);
+	}
+
+	private int drawLabel (GuiGraphics graphics, String key, int y) {
+		graphics.drawString(font(), Component.translatable("bellamod.character.profile.label." + key), x, y, 0xA0A0A0);
+		return y + LABEL_GAP + FIELD_HEIGHT + GROUP_GAP;
+	}
+
+	private void setEditMode (boolean enabled) {
+		editMode = enabled;
+
+		nameField.setEditable(enabled);
+		ageField.setEditable(enabled);
+		genderField.setEditable(enabled);
+		originField.setEditable(enabled);
+		backgroundField.setEditable(enabled);
+
+		editButton.visible = !enabled;
+		saveButton.visible = enabled;
+		cancelButton.visible = enabled;
+	}
+
+	private void cancelEdit () {
+		loadFromData();
+		setEditMode(false);
+	}
+
+	private void loadFromData () {
 		PlayerCharacterData data = parent.getData();
 		if ( data == null ) return;
 
-		int leftX = width / 2 - 150;
-		int startY = 60;
-		int fieldWidth = 300;
-		int spacing = 30;
-
-		// Character Name
-		nameField = new EditBox(parent.getMinecraft().font, leftX, startY, fieldWidth, 20,
-		                        Component.literal("Character Name"));
-		nameField.setMaxLength(50);
-		nameField.setValue(data.getCharacterName());
-		parent.addWidget(nameField);
-
-		// Age
-		ageField = new EditBox(parent.getMinecraft().font, leftX, startY + spacing, fieldWidth, 20,
-		                       Component.literal("Age"));
-		ageField.setMaxLength(3);
-		ageField.setValue(String.valueOf(data.getAge()));
-		parent.addWidget(ageField);
-
-		// Date of Birth
-		dobField = new EditBox(parent.getMinecraft().font, leftX, startY + spacing * 2, fieldWidth, 20,
-		                       Component.literal("Date of Birth"));
-		dobField.setMaxLength(50);
-		dobField.setValue(data.getDateOfBirth());
-		parent.addWidget(dobField);
-
-		// Personality
-		personalityField = new EditBox(parent.getMinecraft().font, leftX, startY + spacing * 3, fieldWidth, 20,
-		                               Component.literal("Personality"));
-		personalityField.setMaxLength(200);
-		personalityField.setValue(data.getPersonality());
-		parent.addWidget(personalityField);
-
-		// Appearance
-		appearanceField = new EditBox(parent.getMinecraft().font, leftX, startY + spacing * 4, fieldWidth, 20,
-		                              Component.literal("Appearance"));
-		appearanceField.setMaxLength(200);
-		appearanceField.setValue(data.getAppearance());
-		parent.addWidget(appearanceField);
-
-		// OOC Notes
-		oocField = new EditBox(parent.getMinecraft().font, leftX, startY + spacing * 5, fieldWidth, 20,
-		                       Component.literal("OOC Notes"));
-		oocField.setMaxLength(200);
-		oocField.setValue(data.getOocNotes());
-		parent.addWidget(oocField);
-
-		// Save Button
-		saveButton = Button.builder(Component.literal("Save Profile"), button -> saveProfile())
-		                   .bounds(width / 2 - 75, startY + spacing * 6 + 10, 150, 20)
-		                   .build();
-		parent.addWidget(saveButton);
-	}
-
-	public void render (GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		int leftX = width / 2 - 150;
-		int startY = 60;
-		int spacing = 30;
-
-		// Labels
-		graphics.drawString(parent.getMinecraft().font, "Character Name:", leftX, startY - 12, 0xFFFFFF);
-		graphics.drawString(parent.getMinecraft().font, "Age:", leftX, startY + spacing - 12, 0xFFFFFF);
-		graphics.drawString(parent.getMinecraft().font, "Date of Birth:", leftX, startY + spacing * 2 - 12, 0xFFFFFF);
-		graphics.drawString(parent.getMinecraft().font, "Personality:", leftX, startY + spacing * 3 - 12, 0xFFFFFF);
-		graphics.drawString(parent.getMinecraft().font, "Appearance:", leftX, startY + spacing * 4 - 12, 0xFFFFFF);
-		graphics.drawString(parent.getMinecraft().font, "OOC Notes:", leftX, startY + spacing * 5 - 12, 0xFFFFFF);
+		nameField.setValue(data.getName());
+		ageField.setValue(Integer.toString(data.getAge()));
+		genderField.setValue(data.getPersonality());
+		originField.setValue(data.getAppearance());
+		backgroundField.setValue(data.getOocNotes());
 	}
 
 	private void saveProfile () {
+		PlayerCharacterData data = parent.getData();
+		if ( data == null ) return;
+
+		int age;
 		try {
-			int age = Integer.parseInt(ageField.getValue());
-
-			NetworkHandler.INSTANCE.sendToServer(
-					new UpdateProfilePacket(nameField.getValue(), age, dobField.getValue(), personalityField.getValue(),
-					                        appearanceField.getValue(), oocField.getValue()));
-
-			// Visual feedback
-			saveButton.setMessage(Component.literal("Saved!"));
-			parent.getMinecraft().execute(() -> {
-				try {
-					Thread.sleep(1000);
-					saveButton.setMessage(Component.literal("Save Profile"));
-				} catch ( InterruptedException e ) {
-					Thread.currentThread().interrupt();
-				}
-			});
-
+			age = Integer.parseInt(ageField.getValue());
 		} catch ( NumberFormatException e ) {
-			// Invalid age
-			ageField.setValue("0");
+			age = 0;
 		}
+
+		NetworkHandler.INSTANCE.sendToServer(
+				new UpdateProfilePacket(nameField.getValue(), age, "", genderField.getValue(), originField.getValue(),
+				                        backgroundField.getValue()));
+
+		setEditMode(false);
+	}
+
+	@Override
+	public void clearWidgets () {
+		for ( AbstractWidget w : widgets ) {
+			parent.removeTabWidget(w);
+		}
+		widgets.clear();
+	}
+
+	private void add (AbstractWidget widget) {
+		widgets.add(widget);
+		parent.addTabWidget(widget);
+	}
+
+	private net.minecraft.client.gui.Font font () {
+		return parent.getMinecraft().font;
 	}
 }

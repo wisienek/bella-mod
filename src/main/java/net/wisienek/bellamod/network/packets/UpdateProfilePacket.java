@@ -50,7 +50,7 @@ public class UpdateProfilePacket {
 			if ( player != null && PermissionHandler.canEditOwnProfile(player) ) {
 				PlayerCharacterData data = CharacterDataManager.getInstance().getOrCreateData(player.getUUID());
 
-				data.setCharacterName(packet.characterName);
+				data.setName(packet.characterName);
 				data.setAge(packet.age);
 				data.setDateOfBirth(packet.dateOfBirth);
 				data.setPersonality(packet.personality);

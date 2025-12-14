@@ -3,6 +3,7 @@ package net.wisienek.bellamod;
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartingEvent;
@@ -15,6 +16,7 @@ import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.CharacterDataManager;
+import net.wisienek.bellamod.data.reload.AbilityTemplateReloadListener;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.util.PermissionHandler;
 import org.slf4j.Logger;
@@ -51,12 +53,16 @@ public class BellaMod {
 		LOGGER.info("BellaMod server starting - initializing data managers");
 
 		PermissionHandler.initialize();
-
 		CharacterDataManager.getInstance().initialize(event.getServer());
-		AbilityTemplateManager.getInstance().initialize(event.getServer());
 
 		LOGGER.info("BellaMod server startup complete");
 	}
+
+	@SubscribeEvent
+	public static void onAddReloadListeners (AddReloadListenerEvent event) {
+		event.addListener(new AbilityTemplateReloadListener());
+	}
+
 
 	/**
 	 * Server event handler for player events and shutdown

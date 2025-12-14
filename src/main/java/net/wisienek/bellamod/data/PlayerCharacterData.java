@@ -10,7 +10,10 @@ import java.util.UUID;
 
 public class PlayerCharacterData {
 
-	// Profile Information (Tab 1 - Public)
+	// =========================
+	// Profile (PUBLIC)
+	// =========================
+
 	private String characterName = "";
 	private int age = 0;
 	private String dateOfBirth = "";
@@ -18,21 +21,40 @@ public class PlayerCharacterData {
 	private String appearance = "";
 	private String oocNotes = "";
 
-	// Base Statistics (Tab 2 - Restricted)
+	// =========================
+	// Race (descriptive only)
+	// =========================
+
+	private String raceId = "";
+	private String raceSpecialization = "";
+
+	// =========================
+	// Base Statistics (ONLY 3)
+	// =========================
+
 	private int baseStrength = 10;
-	private int baseAgility = 10;
+	private int baseConstitution = 10;
 	private int baseIntelligence = 10;
 
-	// Calculated stats (base + modifiers from abilities)
+	// =========================
+	// Calculated Statistics
+	// =========================
+
 	private int totalStrength = 10;
-	private int totalAgility = 10;
+	private int totalConstitution = 10;
 	private int totalIntelligence = 10;
 
-	// Skill Points System
+	// =========================
+	// Skill Points (PU)
+	// =========================
+
 	private int totalSkillPoints = 0;
 	private int usedSkillPoints = 0;
 
-	// Abilities list
+	// =========================
+	// Abilities
+	// =========================
+
 	private final List<CharacterAbility> abilities = new ArrayList<>();
 
 	private UUID playerUUID;
@@ -41,71 +63,157 @@ public class PlayerCharacterData {
 		this.playerUUID = playerUUID;
 	}
 
+	// =========================
+	// UI aliases (used by screens)
+	// =========================
+
+	public String getName () {
+		return characterName;
+	}
+
+	public void setName (String name) {
+		this.characterName = name;
+	}
+
+	// =========================
 	// Profile getters/setters
-	public String getCharacterName () { return characterName; }
+	// =========================
 
-	public void setCharacterName (String name) { this.characterName = name; }
+	public int getAge () {
+		return age;
+	}
 
-	public int getAge () { return age; }
+	public void setAge (int age) {
+		this.age = age;
+	}
 
-	public void setAge (int age) { this.age = age; }
+	public String getDateOfBirth () {
+		return dateOfBirth;
+	}
 
-	public String getDateOfBirth () { return dateOfBirth; }
+	public void setDateOfBirth (String dob) {
+		this.dateOfBirth = dob;
+	}
 
-	public void setDateOfBirth (String dob) { this.dateOfBirth = dob; }
+	public String getPersonality () {
+		return personality;
+	}
 
-	public String getPersonality () { return personality; }
+	public void setPersonality (String personality) {
+		this.personality = personality;
+	}
 
-	public void setPersonality (String personality) { this.personality = personality; }
+	public String getAppearance () {
+		return appearance;
+	}
 
-	public String getAppearance () { return appearance; }
+	public void setAppearance (String appearance) {
+		this.appearance = appearance;
+	}
 
-	public void setAppearance (String appearance) { this.appearance = appearance; }
+	public String getOocNotes () {
+		return oocNotes;
+	}
 
-	public String getOocNotes () { return oocNotes; }
+	public void setOocNotes (String notes) {
+		this.oocNotes = notes;
+	}
 
-	public void setOocNotes (String notes) { this.oocNotes = notes; }
+	// =========================
+	// Race
+	// =========================
 
-	// Base stats getters/setters
-	public int getBaseStrength () { return baseStrength; }
+	public String getRaceId () {
+		return raceId;
+	}
 
-	public void setBaseStrength (int strength) {
-		this.baseStrength = strength;
+	public void setRaceId (String raceId) {
+		this.raceId = raceId;
+	}
+
+	public String getRaceSpecialization () {
+		return raceSpecialization;
+	}
+
+	public void setRaceSpecialization (String raceSpecialization) {
+		this.raceSpecialization = raceSpecialization;
+	}
+
+	// =========================
+	// Final stats (READ ONLY)
+	// =========================
+
+	public int getStrength () {
+		return totalStrength;
+	}
+
+	public int getConstitution () {
+		return totalConstitution;
+	}
+
+	public int getIntelligence () {
+		return totalIntelligence;
+	}
+
+	public int getBaseStrength () {
+		return baseStrength;
+	}
+
+	public int getBaseConstitution () {
+		return baseConstitution;
+	}
+
+	public int getBaseIntelligence () {
+		return baseIntelligence;
+	}
+
+
+	// =========================
+	// Base stats setters
+	// =========================
+
+	public void setBaseStrength (int value) {
+		this.baseStrength = value;
 		recalculateStats();
 	}
 
-	public int getBaseAgility () { return baseAgility; }
-
-	public void setBaseAgility (int agility) {
-		this.baseAgility = agility;
+	public void setBaseConstitution (int value) {
+		this.baseConstitution = value;
 		recalculateStats();
 	}
 
-	public int getBaseIntelligence () { return baseIntelligence; }
-
-	public void setBaseIntelligence (int intelligence) {
-		this.baseIntelligence = intelligence;
+	public void setBaseIntelligence (int value) {
+		this.baseIntelligence = value;
 		recalculateStats();
 	}
 
-	// Total stats (calculated)
-	public int getTotalStrength () { return totalStrength; }
+	// =========================
+	// Skill Points (PU)
+	// =========================
 
-	public int getTotalAgility () { return totalAgility; }
+	public int getTotalSkillPoints () {
+		return totalSkillPoints;
+	}
 
-	public int getTotalIntelligence () { return totalIntelligence; }
+	public void setTotalSkillPoints (int points) {
+		this.totalSkillPoints = points;
+	}
 
-	// Skill points
-	public int getTotalSkillPoints () { return totalSkillPoints; }
+	public int getUsedSkillPoints () {
+		return usedSkillPoints;
+	}
 
-	public void setTotalSkillPoints (int points) { this.totalSkillPoints = points; }
+	public int getAvailableSkillPoints () {
+		return totalSkillPoints - usedSkillPoints;
+	}
 
-	public int getUsedSkillPoints () { return usedSkillPoints; }
+	// =========================
+	// Abilities
+	// =========================
 
-	public int getAvailableSkillPoints () { return totalSkillPoints - usedSkillPoints; }
-
-	// Abilities management
-	public List<CharacterAbility> getAbilities () { return new ArrayList<>(abilities); }
+	public List<CharacterAbility> getAbilities () {
+		return new ArrayList<>(abilities);
+	}
 
 	public List<CharacterAbility> getApprovedAbilities () {
 		return abilities.stream().filter(a -> a.getStatus() == AbilityStatus.APPROVED).toList();
@@ -123,50 +231,34 @@ public class PlayerCharacterData {
 		recalculateStats();
 	}
 
-	public CharacterAbility getAbility (UUID abilityId) {
-		return abilities.stream().filter(a -> a.getId().equals(abilityId)).findFirst().orElse(null);
-	}
+	// =========================
+	// Core calculation logic
+	// =========================
 
-	public void approveAbility (UUID abilityId) {
-		CharacterAbility ability = getAbility(abilityId);
-		if ( ability != null ) {
-			ability.setStatus(AbilityStatus.APPROVED);
-			recalculateStats();
-		}
-	}
-
-	public void rejectAbility (UUID abilityId, String reason) {
-		CharacterAbility ability = getAbility(abilityId);
-		if ( ability != null ) {
-			ability.setStatus(AbilityStatus.REJECTED);
-			ability.setRejectionReason(reason);
-		}
-	}
-
-	/**
-	 * Recalculates total stats based on base stats and approved ability modifiers
-	 */
 	private void recalculateStats () {
 		totalStrength = baseStrength;
-		totalAgility = baseAgility;
+		totalConstitution = baseConstitution;
 		totalIntelligence = baseIntelligence;
+
 		usedSkillPoints = 0;
 
 		for ( CharacterAbility ability : abilities ) {
 			if ( ability.getStatus() == AbilityStatus.APPROVED ) {
 				totalStrength += ability.getStrengthModifier();
-				totalAgility += ability.getAgilityModifier();
+				totalConstitution += ability.getConstitutionModifier();
 				totalIntelligence += ability.getIntelligenceModifier();
 				usedSkillPoints += ability.getCost();
 			}
 		}
 	}
 
-	// NBT Serialization
+	// =========================
+	// NBT
+	// =========================
+
 	public CompoundTag serializeNBT () {
 		CompoundTag tag = new CompoundTag();
 
-		// Profile
 		tag.putString("CharacterName", characterName);
 		tag.putInt("Age", age);
 		tag.putString("DateOfBirth", dateOfBirth);
@@ -174,15 +266,15 @@ public class PlayerCharacterData {
 		tag.putString("Appearance", appearance);
 		tag.putString("OOCNotes", oocNotes);
 
-		// Base stats
+		tag.putString("RaceId", raceId);
+		tag.putString("RaceSpecialization", raceSpecialization);
+
 		tag.putInt("BaseStrength", baseStrength);
-		tag.putInt("BaseAgility", baseAgility);
+		tag.putInt("BaseConstitution", baseConstitution);
 		tag.putInt("BaseIntelligence", baseIntelligence);
 
-		// Skill points
 		tag.putInt("TotalSkillPoints", totalSkillPoints);
 
-		// Abilities
 		ListTag abilitiesList = new ListTag();
 		for ( CharacterAbility ability : abilities ) {
 			abilitiesList.add(ability.serializeNBT());
@@ -190,12 +282,10 @@ public class PlayerCharacterData {
 		tag.put("Abilities", abilitiesList);
 
 		tag.putUUID("PlayerUUID", playerUUID);
-
 		return tag;
 	}
 
 	public void deserializeNBT (CompoundTag tag) {
-		// Profile
 		characterName = tag.getString("CharacterName");
 		age = tag.getInt("Age");
 		dateOfBirth = tag.getString("DateOfBirth");
@@ -203,15 +293,15 @@ public class PlayerCharacterData {
 		appearance = tag.getString("Appearance");
 		oocNotes = tag.getString("OOCNotes");
 
-		// Base stats
+		raceId = tag.getString("RaceId");
+		raceSpecialization = tag.getString("RaceSpecialization");
+
 		baseStrength = tag.getInt("BaseStrength");
-		baseAgility = tag.getInt("BaseAgility");
+		baseConstitution = tag.getInt("BaseConstitution");
 		baseIntelligence = tag.getInt("BaseIntelligence");
 
-		// Skill points
 		totalSkillPoints = tag.getInt("TotalSkillPoints");
 
-		// Abilities
 		abilities.clear();
 		ListTag abilitiesList = tag.getList("Abilities", Tag.TAG_COMPOUND);
 		for ( int i = 0; i < abilitiesList.size(); i++ ) {
@@ -221,7 +311,6 @@ public class PlayerCharacterData {
 		}
 
 		playerUUID = tag.getUUID("PlayerUUID");
-
 		recalculateStats();
 	}
 

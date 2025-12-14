@@ -5,7 +5,6 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 import net.wisienek.bellamod.BellaMod;
-import net.wisienek.bellamod.network.packets.OpenCharacterScreenPacket;
 import net.wisienek.bellamod.network.packets.RequestCharacterDataPacket;
 import net.wisienek.bellamod.network.packets.SyncCharacterDataPacket;
 import net.wisienek.bellamod.network.packets.UpdateProfilePacket;
@@ -25,12 +24,6 @@ public class NetworkHandler {
 
 	public static void register () {
 		BellaMod.LOGGER.info("Registering network packets...");
-
-		INSTANCE.messageBuilder(OpenCharacterScreenPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
-		        .decoder(OpenCharacterScreenPacket::decode)
-		        .encoder(OpenCharacterScreenPacket::encode)
-		        .consumerMainThread(OpenCharacterScreenPacket::handle)
-		        .add();
 
 		INSTANCE.messageBuilder(RequestCharacterDataPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
 		        .decoder(RequestCharacterDataPacket::decode)

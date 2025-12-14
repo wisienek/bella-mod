@@ -2,155 +2,103 @@ package net.wisienek.bellamod.client.gui;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.wisienek.bellamod.data.CharacterAbility;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 
 import java.util.List;
 
-public class StatsTab {
+public class StatsTab implements Tab {
+
+	private static final int LINE_HEIGHT = 12;
 
 	private final CharacterScreen parent;
-	private final int width;
-	private final int height;
 
-	public StatsTab (CharacterScreen parent, int width, int height) {
+	private int left;
+	private int top;
+	private int bottom;
+	private int x;
+
+	private int scrollOffset = 0;
+
+	public StatsTab (CharacterScreen parent) {
 		this.parent = parent;
-		this.width = width;
-		this.height = height;
 	}
 
-	public void init () {
-		// Currently view-only, no interactive widgets needed
-		// Future: Add ability management buttons for admins
+	@Override
+	public void init (int leftPos, int topPos, int width, int height) {
+		this.left = leftPos + 14;
+		this.top = topPos + 26;
+		this.bottom = topPos + height - 14;
+		this.x = left;
+		scrollOffset = 0;
 	}
 
-	public void render (GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+	@Override
+	public void render (GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		PlayerCharacterData data = parent.getData();
-		if ( data == null ) return;
 
-		int leftX = width / 2 - 200;
-		int startY = 60;
-		int lineHeight = 15;
+		g.drawString(font(), Component.translatable("bellamod.character.stats.title"), x, top - 14, 0xFFFFFF);
 
-		// Base Stats Section
-		graphics.drawString(parent.getMinecraft().font, "=== Base Statistics ===", leftX, startY, 0xFFFF00);
+		if ( data == null ) {
+			g.drawString(font(), Component.translatable("bellamod.character.stats.loading"), x, top, 0xAAAAAA);
+			return;
+		}
 
-		startY += lineHeight + 5;
+		int y = top;
 
-		graphics.drawString(parent.getMinecraft().font,
-		                    String.format("Strength: %d (Base: %d)", data.getTotalStrength(), data.getBaseStrength()),
-		                    leftX, startY, 0xFFFFFF);
-		startY += lineHeight;
+		y = drawStat(g, y, "strength", data.getBaseStrength(), data.getStrength());
+		y = drawStat(g, y, "constitution", data.getBaseConstitution(), data.getConstitution());
+		y = drawStat(g, y, "intelligence", data.getBaseIntelligence(), data.getIntelligence());
 
-		graphics.drawString(parent.getMinecraft().font,
-		                    String.format("Agility: %d (Base: %d)", data.getTotalAgility(), data.getBaseAgility()), leftX,
-		                    startY, 0xFFFFFF);
-		startY += lineHeight;
+		y += 6;
 
-		graphics.drawString(parent.getMinecraft().font,
-		                    String.format("Intelligence: %d (Base: %d)", data.getTotalIntelligence(),
-		                                  data.getBaseIntelligence()), leftX, startY, 0xFFFFFF);
-		startY += lineHeight * 2;
+		g.drawString(font(), Component.translatable("bellamod.character.stats.abilities"), x, y, 0xFFFFFF);
 
-		// Skill Points Section
-		graphics.drawString(parent.getMinecraft().font, "=== Skill Points ===", leftX, startY, 0xFFFF00);
-
-		startY += lineHeight + 5;
-
-		graphics.drawString(parent.getMinecraft().font, String.format("Total: %d", data.getTotalSkillPoints()), leftX,
-		                    startY, 0xFFFFFF);
-		startY += lineHeight;
-
-		graphics.drawString(parent.getMinecraft().font, String.format("Used: %d", data.getUsedSkillPoints()), leftX,
-		                    startY,
-		                    0xFFFFFF);
-		startY += lineHeight;
-
-		graphics.drawString(parent.getMinecraft().font, String.format("Available: %d", data.getAvailableSkillPoints()),
-		                    leftX, startY, 0x00FF00);
-		startY += lineHeight * 2;
-
-		// Abilities Section
-		graphics.drawString(parent.getMinecraft().font, "=== Abilities ===", leftX, startY, 0xFFFF00);
-
-		startY += lineHeight + 5;
+		y += 12;
 
 		List<CharacterAbility> abilities = data.getAbilities();
-
 		if ( abilities.isEmpty() ) {
-			graphics.drawString(parent.getMinecraft().font, "No abilities yet", leftX + 10, startY, 0x888888);
+			g.drawString(font(), Component.translatable("bellamod.character.stats.no_abilities"), x, y, 0xAAAAAA);
+			return;
 		}
-		else {
-			for ( CharacterAbility ability : abilities ) {
-				int color;
-				String statusText;
 
-				switch ( ability.getStatus() ) {
-					case APPROVED:
-						color = 0x00FF00;
-						statusText = "[✓]";
-						break;
-					case PENDING:
-						color = 0xFFFF00;
-						statusText = "[?]";
-						break;
-					case REJECTED:
-						color = 0xFF0000;
-						statusText = "[✗]";
-						break;
-					default:
-						color = 0xFFFFFF;
-						statusText = "";
-				}
+		int visibleLines = Math.max(1, ( bottom - y ) / LINE_HEIGHT);
+		int maxScroll = Math.max(0, abilities.size() - visibleLines);
+		scrollOffset = Mth.clamp(scrollOffset, 0, maxScroll);
 
-				// Ability name and status
-				graphics.drawString(parent.getMinecraft().font,
-				                    String.format("%s %s (Level %d)", statusText, ability.getCustomName(), ability.getLevel()),
-				                    leftX + 10, startY, color);
-				startY += lineHeight;
-
-				// Show modifiers if approved
-				if ( ability.isApproved() ) {
-					if ( ability.getStrengthModifier() != 0 ) {
-						graphics.drawString(parent.getMinecraft().font,
-						                    String.format("  +%d Strength", ability.getStrengthModifier()), leftX + 20, startY,
-						                    0xAAAAAA);
-						startY += lineHeight - 2;
-					}
-					if ( ability.getAgilityModifier() != 0 ) {
-						graphics.drawString(parent.getMinecraft().font,
-						                    String.format("  +%d Agility", ability.getAgilityModifier()), leftX + 20, startY,
-						                    0xAAAAAA);
-						startY += lineHeight - 2;
-					}
-					if ( ability.getIntelligenceModifier() != 0 ) {
-						graphics.drawString(parent.getMinecraft().font,
-						                    String.format("  +%d Intelligence", ability.getIntelligenceModifier()), leftX + 20,
-						                    startY, 0xAAAAAA);
-						startY += lineHeight - 2;
-					}
-					graphics.drawString(parent.getMinecraft().font, String.format("  Cost: %d SP", ability.getCost()),
-					                    leftX + 20,
-					                    startY, 0xAAAAAA);
-					startY += lineHeight;
-				}
-
-				// Show rejection reason if rejected
-				if ( ability.getStatus() == net.wisienek.bellamod.data.AbilityStatus.REJECTED && !ability.getRejectionReason()
-				                                                                                         .isEmpty() ) {
-					graphics.drawString(parent.getMinecraft().font, String.format("  Reason: %s", ability.getRejectionReason()),
-					                    leftX + 20, startY, 0xFF8888);
-					startY += lineHeight;
-				}
-
-				startY += 3; // Small gap between abilities
-
-				// Prevent overflow
-				if ( startY > height - 50 ) {
-					graphics.drawString(parent.getMinecraft().font, "... (scroll down for more)", leftX + 10, startY, 0x888888);
-					break;
-				}
-			}
+		for ( int i = 0; i < visibleLines && i + scrollOffset < abilities.size(); i++ ) {
+			CharacterAbility a = abilities.get(i + scrollOffset);
+			g.drawString(font(), Component.literal("• ").append(a.getCustomName()), x, y + i * LINE_HEIGHT, 0xFFFFAA);
 		}
+	}
+
+	private int drawStat (GuiGraphics g, int y, String key, int base, int total) {
+		int color = total > base ? 0x55FF55 : total < base ? 0xFF5555 : 0xFFFFFF;
+
+		g.drawString(font(), Component.translatable("bellamod.character.stats." + key), x, y, 0xFFFFFF);
+
+		g.drawString(font(),
+		             base == total ? Component.literal(Integer.toString(base)) : Component.literal(base + " → " + total),
+		             x + 120, y, color);
+
+		return y + 14;
+	}
+
+	public boolean onScroll (double delta, double mouseX, double mouseY) {
+		if ( mouseX < x || mouseX > x + 220 ) return false;
+		if ( mouseY < top || mouseY > bottom ) return false;
+
+		scrollOffset += delta > 0 ? -1 : 1;
+		return true;
+	}
+
+	@Override
+	public void clearWidgets () {
+		// no widgets here
+	}
+
+	private net.minecraft.client.gui.Font font () {
+		return parent.getMinecraft().font;
 	}
 }

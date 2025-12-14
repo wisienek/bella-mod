@@ -5,35 +5,46 @@ import net.minecraft.nbt.CompoundTag;
 import java.util.UUID;
 
 /**
- * Represents a character ability/skill with modifiers
+ * Represents a character ability/skill with stat modifiers.
+ * Only Strength, Constitution and Intelligence are supported.
  */
 public class CharacterAbility {
 
 	private UUID id;
 	private String templateId;
+
 	private String customName;
 	private String customDescription;
-	private int level;
+
+	private int level; // 1–5
+	private AbilityType type;
 	private AbilityStatus status;
 	private String rejectionReason;
 
+	// === Stat modifiers (ONLY 3) ===
 	private int strengthModifier;
-	private int agilityModifier;
+	private int constitutionModifier;
 	private int intelligenceModifier;
 
+	// Skill Points cost (PU)
 	private int cost;
 
 	public CharacterAbility () {
 		this.id = UUID.randomUUID();
 		this.status = AbilityStatus.PENDING;
+		this.type = AbilityType.COMBAT;
+
+		this.templateId = "";
 		this.customName = "";
 		this.customDescription = "";
-		this.templateId = "";
-		this.level = 1;
 		this.rejectionReason = "";
+
+		this.level = 1;
+
 		this.strengthModifier = 0;
-		this.agilityModifier = 0;
+		this.constitutionModifier = 0;
 		this.intelligenceModifier = 0;
+
 		this.cost = 0;
 	}
 
@@ -41,6 +52,10 @@ public class CharacterAbility {
 		this();
 		this.templateId = templateId;
 	}
+
+	// =========================
+	// Identity
+	// =========================
 
 	public UUID getId () {
 		return id;
@@ -53,6 +68,10 @@ public class CharacterAbility {
 	public void setTemplateId (String templateId) {
 		this.templateId = templateId;
 	}
+
+	// =========================
+	// Display data
+	// =========================
 
 	public String getCustomName () {
 		return customName;
@@ -70,6 +89,19 @@ public class CharacterAbility {
 		this.customDescription = description;
 	}
 
+	public AbilityType getType () {
+		return type;
+	}
+
+	public void setType (AbilityType type) {
+		this.type = type;
+	}
+
+
+	// =========================
+	// Level & status
+	// =========================
+
 	public int getLevel () {
 		return level;
 	}
@@ -86,6 +118,18 @@ public class CharacterAbility {
 		this.status = status;
 	}
 
+	public boolean isApproved () {
+		return status == AbilityStatus.APPROVED;
+	}
+
+	public boolean isPending () {
+		return status == AbilityStatus.PENDING;
+	}
+
+	// =========================
+	// Rejection
+	// =========================
+
 	public String getRejectionReason () {
 		return rejectionReason;
 	}
@@ -93,6 +137,10 @@ public class CharacterAbility {
 	public void setRejectionReason (String reason) {
 		this.rejectionReason = reason;
 	}
+
+	// =========================
+	// Stat modifiers
+	// =========================
 
 	public int getStrengthModifier () {
 		return strengthModifier;
@@ -102,12 +150,12 @@ public class CharacterAbility {
 		this.strengthModifier = modifier;
 	}
 
-	public int getAgilityModifier () {
-		return agilityModifier;
+	public int getConstitutionModifier () {
+		return constitutionModifier;
 	}
 
-	public void setAgilityModifier (int modifier) {
-		this.agilityModifier = modifier;
+	public void setConstitutionModifier (int modifier) {
+		this.constitutionModifier = modifier;
 	}
 
 	public int getIntelligenceModifier () {
@@ -118,35 +166,37 @@ public class CharacterAbility {
 		this.intelligenceModifier = modifier;
 	}
 
+	// =========================
+	// Skill Points (PU)
+	// =========================
+
 	public int getCost () {
 		return cost;
 	}
 
 	public void setCost (int cost) {
-		this.cost = cost;
+		this.cost = Math.max(0, cost);
 	}
 
-	public boolean isApproved () {
-		return status == AbilityStatus.APPROVED;
-	}
-
-	public boolean isPending () {
-		return status == AbilityStatus.PENDING;
-	}
+	// =========================
+	// NBT
+	// =========================
 
 	public CompoundTag serializeNBT () {
 		CompoundTag tag = new CompoundTag();
 
 		tag.putUUID("Id", id);
-		tag.putString("TemplateId", templateId != null ? templateId : "");
+		tag.putString("TemplateId", templateId);
 		tag.putString("CustomName", customName);
 		tag.putString("CustomDescription", customDescription);
+		tag.putString("Type", type.name());
+
 		tag.putInt("Level", level);
 		tag.putString("Status", status.name());
 		tag.putString("RejectionReason", rejectionReason);
 
 		tag.putInt("StrengthModifier", strengthModifier);
-		tag.putInt("AgilityModifier", agilityModifier);
+		tag.putInt("ConstitutionModifier", constitutionModifier);
 		tag.putInt("IntelligenceModifier", intelligenceModifier);
 
 		tag.putInt("Cost", cost);
@@ -159,12 +209,15 @@ public class CharacterAbility {
 		templateId = tag.getString("TemplateId");
 		customName = tag.getString("CustomName");
 		customDescription = tag.getString("CustomDescription");
+		type = tag.contains("Type") ? AbilityType.valueOf(tag.getString("Type")) : AbilityType.COMBAT;
+
 		level = tag.getInt("Level");
 		status = AbilityStatus.valueOf(tag.getString("Status"));
 		rejectionReason = tag.getString("RejectionReason");
 
 		strengthModifier = tag.getInt("StrengthModifier");
-		agilityModifier = tag.getInt("AgilityModifier");
+		constitutionModifier = tag.contains("ConstitutionModifier") ? tag.getInt("ConstitutionModifier") : 0;
+
 		intelligenceModifier = tag.getInt("IntelligenceModifier");
 
 		cost = tag.getInt("Cost");
@@ -172,6 +225,8 @@ public class CharacterAbility {
 
 	@Override
 	public String toString () {
-		return String.format("%s (Level %d) [%s]", customName.isEmpty() ? templateId : customName, level, status);
+		String name = customName.isEmpty() ? templateId : customName;
+		return String.format("%s (Level %d) [%s | STR %+d, CON %+d, INT %+d | PU %d]", name, level, status,
+		                     strengthModifier, constitutionModifier, intelligenceModifier, cost);
 	}
 }

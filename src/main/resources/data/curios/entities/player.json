@@ -1,0 +1,43 @@
+{
+  "entities": [
+    "minecraft:player"
+  ],
+  "slots": [
+    {
+      "type": "helm",
+      "amount": 1
+    },
+    {
+      "type": "gorget",
+      "amount": 1
+    },
+    {
+      "type": "pauldron",
+      "amount": 1
+    },
+    {
+      "type": "bracer_left",
+      "amount": 1
+    },
+    {
+      "type": "bracer_right",
+      "amount": 1
+    },
+    {
+      "type": "gloves",
+      "amount": 1
+    },
+    {
+      "type": "cuirass",
+      "amount": 1
+    },
+    {
+      "type": "tassets",
+      "amount": 1
+    },
+    {
+      "type": "boots_extra",
+      "amount": 1
+    }
+  ]
+}

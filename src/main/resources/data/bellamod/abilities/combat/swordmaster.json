@@ -1,0 +1,15 @@
+{
+  "id": "combat_swordmaster",
+  "name": "Mistrzostwo miecza",
+  "description": "Zaawansowana technika walki mieczem",
+  "type": "combat",
+  "modifiers": {
+    "strength_per_level": 2,
+    "constitution_per_level": 1,
+    "intelligence_per_level": 0
+  },
+  "cost": {
+    "base": 10,
+    "per_level": 1
+  }
+}
