@@ -26,5 +26,10 @@
   "bellamod.stats.tooltip.none": "Brak aktywnych modyfikatorów",
   "bellamod.ability.type.combat": "Walka",
   "bellamod.ability.type.magic": "Magia",
-  "bellamod.ability.type.racial": "Rasowe"
+  "bellamod.ability.type.racial": "Rasowe",
+  "bellamod.gui.character.title": "Profil Postaci",
+  "bellamod.gui.character.button": "Postać",
+  "bellamod.gui.character.tooltip": "Otwórz panel postaci",
+  "bellamod.gui.character.profile": "Profil",
+  "bellamod.gui.character.stats": "Statystyki"
 }
