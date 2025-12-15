@@ -1,18 +1,22 @@
 package net.wisienek.bellamod.data;
 
 public enum AbilityType {
-	COMBAT, MAGIC, RACIAL;
+	OFFENSIVE, DEFENSIVE, CRAFT, SCIENCE, ADAPTATION, MAGIC, RACIAL;
 
-	public static AbilityType fromJson (String value) {
-		if ( value == null || value.isBlank() ) {
-			return COMBAT;
+	public static AbilityType fromJson(String value) {
+		if (value == null || value.isBlank()) {
+			return OFFENSIVE;
 		}
 
-		return switch ( value.toLowerCase() ) {
-			case "combat" -> COMBAT;
-			case "magic" -> MAGIC;
-			case "racial" -> RACIAL;
-			default -> COMBAT;
+		return switch (value.toLowerCase()) {
+			case "offensive", "ofensywne", "combat" -> OFFENSIVE;
+			case "defensive", "defensywne" -> DEFENSIVE;
+			case "craft", "rzemiosło", "crafting" -> CRAFT;
+			case "science", "nauka" -> SCIENCE;
+			case "adaptation", "przystosowanie" -> ADAPTATION;
+			case "magic", "magia" -> MAGIC;
+			case "racial", "rasowe" -> RACIAL;
+			default -> OFFENSIVE;
 		};
 	}
 }

@@ -26,10 +26,11 @@ public class CharacterDataManager {
 	private MinecraftServer server;
 	private File dataFolder;
 
-	private CharacterDataManager () { }
+	private CharacterDataManager() {
+	}
 
-	public static CharacterDataManager getInstance () {
-		if ( INSTANCE == null ) {
+	public static CharacterDataManager getInstance() {
+		if (INSTANCE == null) {
 			INSTANCE = new CharacterDataManager();
 		}
 		return INSTANCE;
@@ -38,11 +39,11 @@ public class CharacterDataManager {
 	/**
 	 * Initialize the manager with server instance
 	 */
-	public void initialize (MinecraftServer server) {
+	public void initialize(MinecraftServer server) {
 		this.server = server;
 		this.dataFolder = new File(server.getWorldPath(LevelResource.ROOT).toFile(), DATA_FOLDER);
 
-		if ( !dataFolder.exists() ) {
+		if (!dataFolder.exists()) {
 			dataFolder.mkdirs();
 		}
 
@@ -52,14 +53,13 @@ public class CharacterDataManager {
 	/**
 	 * Get character data for a player, creating new if doesn't exist
 	 */
-	public PlayerCharacterData getOrCreateData (UUID playerUUID) {
-		if ( !characterData.containsKey(playerUUID) ) {
+	public PlayerCharacterData getOrCreateData(UUID playerUUID) {
+		if (!characterData.containsKey(playerUUID)) {
 			PlayerCharacterData data = loadFromDisk(playerUUID);
-			if ( data == null ) {
+			if (data == null) {
 				data = new PlayerCharacterData(playerUUID);
 				BellaMod.LOGGER.info("Created new character data for player: {}", playerUUID);
-			}
-			else {
+			} else {
 				BellaMod.LOGGER.info("Loaded character data for player: {}", playerUUID);
 			}
 			characterData.put(playerUUID, data);
@@ -70,16 +70,16 @@ public class CharacterDataManager {
 	/**
 	 * Get character data if it exists
 	 */
-	public PlayerCharacterData getData (UUID playerUUID) {
+	public PlayerCharacterData getData(UUID playerUUID) {
 		return characterData.get(playerUUID);
 	}
 
 	/**
 	 * Save character data to disk
 	 */
-	public void saveData (UUID playerUUID) {
+	public void saveData(UUID playerUUID) {
 		PlayerCharacterData data = characterData.get(playerUUID);
-		if ( data != null ) {
+		if (data != null) {
 			saveToDisk(data);
 		}
 	}
@@ -87,9 +87,9 @@ public class CharacterDataManager {
 	/**
 	 * Save all character data
 	 */
-	public void saveAll () {
+	public void saveAll() {
 		BellaMod.LOGGER.info("Saving all character data...");
-		for ( PlayerCharacterData data : characterData.values() ) {
+		for (PlayerCharacterData data : characterData.values()) {
 			saveToDisk(data);
 		}
 		BellaMod.LOGGER.info("Saved {} character profiles", characterData.size());
@@ -98,12 +98,12 @@ public class CharacterDataManager {
 	/**
 	 * Save data to disk
 	 */
-	private void saveToDisk (PlayerCharacterData data) {
+	private void saveToDisk(PlayerCharacterData data) {
 		try {
 			File file = getPlayerFile(data.getPlayerUUID());
 			CompoundTag tag = data.serializeNBT();
 			NbtIo.writeCompressed(tag, file);
-		} catch ( IOException e ) {
+		} catch (IOException e) {
 			BellaMod.LOGGER.error("Failed to save character data for {}", data.getPlayerUUID(), e);
 		}
 	}
@@ -111,10 +111,10 @@ public class CharacterDataManager {
 	/**
 	 * Load data from disk
 	 */
-	private PlayerCharacterData loadFromDisk (UUID playerUUID) {
+	private PlayerCharacterData loadFromDisk(UUID playerUUID) {
 		try {
 			File file = getPlayerFile(playerUUID);
-			if ( !file.exists() ) {
+			if (!file.exists()) {
 				return null;
 			}
 
@@ -123,7 +123,7 @@ public class CharacterDataManager {
 			data.deserializeNBT(tag);
 			return data;
 
-		} catch ( IOException e ) {
+		} catch (IOException e) {
 			BellaMod.LOGGER.error("Failed to load character data for {}", playerUUID, e);
 			return null;
 		}
@@ -132,21 +132,21 @@ public class CharacterDataManager {
 	/**
 	 * Get the file for a player's data
 	 */
-	private File getPlayerFile (UUID playerUUID) {
+	private File getPlayerFile(UUID playerUUID) {
 		return new File(dataFolder, playerUUID.toString() + ".dat");
 	}
 
 	/**
 	 * Remove character data from memory (doesn't delete from disk)
 	 */
-	public void unloadData (UUID playerUUID) {
+	public void unloadData(UUID playerUUID) {
 		characterData.remove(playerUUID);
 	}
 
 	/**
 	 * Get all loaded character data (admin use)
 	 */
-	public Map<UUID, PlayerCharacterData> getAllLoadedData () {
+	public Map<UUID, PlayerCharacterData> getAllLoadedData() {
 		return new HashMap<>(characterData);
 	}
 }

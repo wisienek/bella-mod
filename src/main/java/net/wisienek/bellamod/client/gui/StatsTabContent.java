@@ -3,6 +3,8 @@ package net.wisienek.bellamod.client.gui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.wisienek.bellamod.data.CharacterAbility;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 
@@ -22,6 +24,7 @@ public class StatsTabContent {
 
 	private int scroll;
 	private int maxScroll;
+	private IconButton abilitySelectButton;
 
 	public StatsTabContent(TabbedCharacterScreen screen, int leftPos, int topPos, int width, int height) {
 		this.screen = screen;
@@ -34,6 +37,18 @@ public class StatsTabContent {
 	public void init() {
 		scroll = 0;
 		maxScroll = 0;
+
+		int buttonSize = 20;
+		int buttonX = leftPos + width - buttonSize - 8;
+		int buttonY = topPos + 6;
+
+		ItemStack icon = new ItemStack(Items.ENCHANTED_BOOK);
+		Component tooltip = Component.translatable("bellamod.character.stats.select_ability");
+		abilitySelectButton = new IconButton(buttonX, buttonY, buttonSize, buttonSize, tooltip,
+				() -> {
+					Minecraft.getInstance().setScreen(new AbilitySelectionScreen(screen));
+				}, icon);
+		screen.addPublicWidget(abilitySelectButton);
 	}
 
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
@@ -51,6 +66,12 @@ public class StatsTabContent {
 			return;
 		}
 
+		int availablePoints = data.getAvailableSkillPoints();
+		String pointsText = Component.translatable("bellamod.character.stats.points_available", availablePoints)
+				.getString();
+		g.drawString(Minecraft.getInstance().font, pointsText, x, topPos + 18,
+				availablePoints > 0 ? 0xFF55FF55 : 0xFFFF5555, false);
+
 		int statY = y;
 
 		statY = renderStatLine(g, mouseX, mouseY, x, statY, "bellamod.stat.strength", data.getBaseStrength(),
@@ -58,6 +79,9 @@ public class StatsTabContent {
 
 		statY = renderStatLine(g, mouseX, mouseY, x, statY, "bellamod.stat.agility", safeGetBaseAgility(data),
 				safeGetTotalAgility(data), buildSources(data, StatKey.AGILITY));
+
+		statY = renderStatLine(g, mouseX, mouseY, x, statY, "bellamod.stat.intelligence", data.getBaseIntelligence(),
+				data.getIntelligence(), buildSources(data, StatKey.INTELLIGENCE));
 
 		int listTop = statY + 10;
 		g.drawString(Minecraft.getInstance().font, Component.translatable("bellamod.character.stats.abilities"), x,
@@ -129,7 +153,7 @@ public class StatsTabContent {
 
 	public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
 		int x1 = leftPos + 8;
-		int y1 = topPos + 24 + 14 * 3 + 10 + 14;
+		int y1 = topPos + 24 + 14 * 4 + 10 + 14;
 		int x2 = leftPos + width - 8;
 		int y2 = topPos + height - 10;
 
@@ -199,13 +223,21 @@ public class StatsTabContent {
 
 	private Group detectGroup(CharacterAbility a) {
 		String id = safeTemplateId(a).toLowerCase();
-		if (id.startsWith("combat_"))
-			return Group.COMBAT;
-		if (id.startsWith("magic_"))
+		if (id.startsWith("offensive_") || id.startsWith("combat_"))
+			return Group.OFFENSIVE;
+		if (id.startsWith("defensive_"))
+			return Group.DEFENSIVE;
+		if (id.startsWith("craft_") || id.startsWith("rzemioslo_"))
+			return Group.CRAFT;
+		if (id.startsWith("science_") || id.startsWith("nauka_"))
+			return Group.SCIENCE;
+		if (id.startsWith("adaptation_") || id.startsWith("przystosowanie_"))
+			return Group.ADAPTATION;
+		if (id.startsWith("magic_") || id.startsWith("magia_"))
 			return Group.MAGIC;
-		if (id.startsWith("racial_"))
+		if (id.startsWith("racial_") || id.startsWith("rasowe_"))
 			return Group.RACIAL;
-		return Group.COMBAT;
+		return Group.OFFENSIVE;
 	}
 
 	private void renderScrollbar(GuiGraphics g, int x, int y1, int y2, int scroll, int maxScroll) {
@@ -300,7 +332,11 @@ public class StatsTabContent {
 	}
 
 	private enum Group {
-		COMBAT("bellamod.ability.type.combat"),
+		OFFENSIVE("bellamod.ability.type.offensive"),
+		DEFENSIVE("bellamod.ability.type.defensive"),
+		CRAFT("bellamod.ability.type.craft"),
+		SCIENCE("bellamod.ability.type.science"),
+		ADAPTATION("bellamod.ability.type.adaptation"),
 		MAGIC("bellamod.ability.type.magic"),
 		RACIAL("bellamod.ability.type.racial");
 

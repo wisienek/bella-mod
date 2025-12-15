@@ -11,18 +11,21 @@ import java.util.function.Supplier;
 
 public class RequestCharacterDataPacket {
 
-	public RequestCharacterDataPacket () { }
+	public RequestCharacterDataPacket() {
+	}
 
-	public static void encode (RequestCharacterDataPacket packet, FriendlyByteBuf buf) { }
+	public static void encode(RequestCharacterDataPacket packet, FriendlyByteBuf buf) {
+	}
 
-	public static RequestCharacterDataPacket decode (FriendlyByteBuf buf) {
+	public static RequestCharacterDataPacket decode(FriendlyByteBuf buf) {
 		return new RequestCharacterDataPacket();
 	}
 
-	public static void handle (RequestCharacterDataPacket packet, Supplier<NetworkEvent.Context> ctx) {
+	public static void handle(RequestCharacterDataPacket packet, Supplier<NetworkEvent.Context> ctx) {
 		ctx.get().enqueueWork(() -> {
 			ServerPlayer player = ctx.get().getSender();
-			if ( player == null ) return;
+			if (player == null)
+				return;
 
 			PlayerCharacterData data = CharacterDataManager.getInstance().getOrCreateData(player.getUUID());
 			NetworkHandler.sendToClient(player, new SyncCharacterDataPacket(data));

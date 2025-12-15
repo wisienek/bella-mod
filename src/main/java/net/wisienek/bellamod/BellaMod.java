@@ -20,12 +20,12 @@ import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.util.PermissionHandler;
 import org.slf4j.Logger;
 
-@Mod( BellaMod.MOD_ID )
+@Mod(BellaMod.MOD_ID)
 public class BellaMod {
 	public static final String MOD_ID = "bellamod";
 	public static final Logger LOGGER = LogUtils.getLogger();
 
-	public BellaMod () {
+	public BellaMod() {
 		IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
 
 		modEventBus.addListener(this::commonSetup);
@@ -37,18 +37,18 @@ public class BellaMod {
 		LOGGER.info("BellaMod initializing...");
 	}
 
-	private void commonSetup (final FMLCommonSetupEvent event) {
+	private void commonSetup(final FMLCommonSetupEvent event) {
 		LOGGER.info("BellaMod common setup");
 
 		event.enqueueWork(NetworkHandler::register);
 		PermissionHandler.initialize();
 	}
 
-	private void addCreative (BuildCreativeModeTabContentsEvent event) {
+	private void addCreative(BuildCreativeModeTabContentsEvent event) {
 	}
 
 	@SubscribeEvent
-	public void onServerStarting (ServerStartingEvent event) {
+	public void onServerStarting(ServerStartingEvent event) {
 		LOGGER.info("BellaMod server starting - initializing data managers");
 
 		PermissionHandler.initialize();
@@ -58,10 +58,9 @@ public class BellaMod {
 	}
 
 	@SubscribeEvent
-	public static void onAddReloadListeners (AddReloadListenerEvent event) {
+	public static void onAddReloadListeners(AddReloadListenerEvent event) {
 		event.addListener(new AbilityTemplateReloadListener());
 	}
-
 
 	/**
 	 * Server event handler for player events and shutdown
@@ -69,8 +68,8 @@ public class BellaMod {
 	public static class ServerEventHandler {
 
 		@SubscribeEvent
-		public void onPlayerLogin (PlayerEvent.PlayerLoggedInEvent event) {
-			if ( event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player ) {
+		public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+			if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
 				// Load player's character data when they log in
 				CharacterDataManager.getInstance().getOrCreateData(player.getUUID());
 				LOGGER.info("Loaded character data for player: {}", player.getName().getString());
@@ -78,8 +77,8 @@ public class BellaMod {
 		}
 
 		@SubscribeEvent
-		public void onPlayerLogout (PlayerEvent.PlayerLoggedOutEvent event) {
-			if ( event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player ) {
+		public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+			if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
 				// Save and unload player's character data when they log out
 				CharacterDataManager.getInstance().saveData(player.getUUID());
 				CharacterDataManager.getInstance().unloadData(player.getUUID());
@@ -88,16 +87,16 @@ public class BellaMod {
 		}
 
 		@SubscribeEvent
-		public void onServerStopping (ServerStoppingEvent event) {
+		public void onServerStopping(ServerStoppingEvent event) {
 			LOGGER.info("Server stopping - saving all character data");
 			CharacterDataManager.getInstance().saveAll();
 		}
 	}
 
-	@Mod.EventBusSubscriber( modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT )
+	@Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 	public static class ClientModEvents {
 		@SubscribeEvent
-		public static void onClientSetup (FMLClientSetupEvent event) {
+		public static void onClientSetup(FMLClientSetupEvent event) {
 			LOGGER.info("BellaMod client setup");
 			// Client-side initialization will be added here
 		}

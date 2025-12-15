@@ -14,10 +14,11 @@ public class AbilityTemplateManager {
 
 	private final Map<String, AbilityTemplate> templates = new HashMap<>();
 
-	private AbilityTemplateManager () { }
+	private AbilityTemplateManager() {
+	}
 
-	public static AbilityTemplateManager getInstance () {
-		if ( INSTANCE == null ) {
+	public static AbilityTemplateManager getInstance() {
+		if (INSTANCE == null) {
 			INSTANCE = new AbilityTemplateManager();
 		}
 		return INSTANCE;
@@ -31,7 +32,7 @@ public class AbilityTemplateManager {
 	 * Clears all loaded templates.
 	 * Called on datapack reload.
 	 */
-	public void clear () {
+	public void clear() {
 		templates.clear();
 		BellaMod.LOGGER.info("Cleared ability templates");
 	}
@@ -39,8 +40,8 @@ public class AbilityTemplateManager {
 	/**
 	 * Registers a template.
 	 */
-	public void add (AbilityTemplate template) {
-		if ( template == null || template.getId() == null || template.getId().isBlank() ) {
+	public void add(AbilityTemplate template) {
+		if (template == null || template.getId() == null || template.getId().isBlank()) {
 			BellaMod.LOGGER.warn("Attempted to register invalid ability template");
 			return;
 		}
@@ -56,35 +57,36 @@ public class AbilityTemplateManager {
 	/**
 	 * Get template by ID.
 	 */
-	public AbilityTemplate get (String id) {
+	public AbilityTemplate get(String id) {
 		return templates.get(id);
 	}
 
 	/**
 	 * All templates.
 	 */
-	public Collection<AbilityTemplate> getAll () {
+	public Collection<AbilityTemplate> getAll() {
 		return Collections.unmodifiableCollection(templates.values());
 	}
 
 	/**
-	 * Templates by type (Combat / Magic / Racial).
+	 * Templates by type (Offensive / Defensive / Craft / Science / Adaptation /
+	 * Magic / Racial).
 	 */
-	public List<AbilityTemplate> getByType (AbilityType type) {
+	public List<AbilityTemplate> getByType(AbilityType type) {
 		return templates.values().stream().filter(t -> t.getType() == type).toList();
 	}
 
 	/**
 	 * Check existence.
 	 */
-	public boolean has (String id) {
+	public boolean has(String id) {
 		return templates.containsKey(id);
 	}
 
 	/**
 	 * Template count.
 	 */
-	public int size () {
+	public int size() {
 		return templates.size();
 	}
 }

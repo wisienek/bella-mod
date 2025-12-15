@@ -22,7 +22,7 @@ public class AbilityTemplate {
 		this.id = "";
 		this.name = "";
 		this.description = "";
-		this.type = AbilityType.COMBAT;
+		this.type = AbilityType.OFFENSIVE;
 	}
 
 	// =========================
@@ -58,7 +58,7 @@ public class AbilityTemplate {
 	}
 
 	public void setType(AbilityType type) {
-		this.type = type == null ? AbilityType.COMBAT : type;
+		this.type = type == null ? AbilityType.OFFENSIVE : type;
 	}
 
 	public int getStrengthPerLevel() {

@@ -32,7 +32,7 @@ public class CharacterAbility {
 	public CharacterAbility() {
 		this.id = UUID.randomUUID();
 		this.status = AbilityStatus.PENDING;
-		this.type = AbilityType.COMBAT;
+		this.type = AbilityType.OFFENSIVE;
 
 		this.templateId = "";
 		this.customName = "";
@@ -208,7 +208,7 @@ public class CharacterAbility {
 		templateId = tag.getString("TemplateId");
 		customName = tag.getString("CustomName");
 		customDescription = tag.getString("CustomDescription");
-		type = tag.contains("Type") ? AbilityType.valueOf(tag.getString("Type")) : AbilityType.COMBAT;
+		type = tag.contains("Type") ? AbilityType.valueOf(tag.getString("Type")) : AbilityType.OFFENSIVE;
 
 		level = tag.getInt("Level");
 		status = AbilityStatus.valueOf(tag.getString("Status"));

@@ -1,0 +1,16 @@
+{
+  "id": "magic_conjuration",
+  "name": "Magia przywoływania",
+  "description": "Szkoła magii przywoływania. Zwiększa inteligencję.",
+  "type": "magic",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 0,
+    "intelligence_per_level": 3
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

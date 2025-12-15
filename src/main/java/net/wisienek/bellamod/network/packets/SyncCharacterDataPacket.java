@@ -14,25 +14,25 @@ public class SyncCharacterDataPacket {
 
 	private final CompoundTag data;
 
-	public SyncCharacterDataPacket (PlayerCharacterData characterData) {
+	public SyncCharacterDataPacket(PlayerCharacterData characterData) {
 		this.data = characterData.serializeNBT();
 	}
 
-	public SyncCharacterDataPacket (CompoundTag data) {
+	public SyncCharacterDataPacket(CompoundTag data) {
 		this.data = data;
 	}
 
-	public static void encode (SyncCharacterDataPacket packet, FriendlyByteBuf buf) {
+	public static void encode(SyncCharacterDataPacket packet, FriendlyByteBuf buf) {
 		buf.writeNbt(packet.data);
 	}
 
-	public static SyncCharacterDataPacket decode (FriendlyByteBuf buf) {
+	public static SyncCharacterDataPacket decode(FriendlyByteBuf buf) {
 		return new SyncCharacterDataPacket(buf.readNbt());
 	}
 
-	public static void handle (SyncCharacterDataPacket packet, Supplier<NetworkEvent.Context> ctx) {
+	public static void handle(SyncCharacterDataPacket packet, Supplier<NetworkEvent.Context> ctx) {
 		ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-			if ( packet.data != null ) {
+			if (packet.data != null) {
 				ClientCharacterDataCache.setData(packet.data);
 			}
 		}));

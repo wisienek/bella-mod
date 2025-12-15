@@ -20,35 +20,35 @@ public class NetworkHandler {
 
 	private static int packetId = 0;
 
-	private static int id () {
+	private static int id() {
 		return packetId++;
 	}
 
-	public static void register () {
+	public static void register() {
 		BellaMod.LOGGER.info("Registering network packets...");
 
 		INSTANCE.messageBuilder(RequestCharacterDataPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
-		        .decoder(RequestCharacterDataPacket::decode)
-		        .encoder(RequestCharacterDataPacket::encode)
-		        .consumerMainThread(RequestCharacterDataPacket::handle)
-		        .add();
+				.decoder(RequestCharacterDataPacket::decode)
+				.encoder(RequestCharacterDataPacket::encode)
+				.consumerMainThread(RequestCharacterDataPacket::handle)
+				.add();
 
 		INSTANCE.messageBuilder(UpdateProfilePacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
-		        .decoder(UpdateProfilePacket::decode)
-		        .encoder(UpdateProfilePacket::encode)
-		        .consumerMainThread(UpdateProfilePacket::handle)
-		        .add();
+				.decoder(UpdateProfilePacket::decode)
+				.encoder(UpdateProfilePacket::encode)
+				.consumerMainThread(UpdateProfilePacket::handle)
+				.add();
 
 		INSTANCE.messageBuilder(SyncCharacterDataPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
-		        .decoder(SyncCharacterDataPacket::decode)
-		        .encoder(SyncCharacterDataPacket::encode)
-		        .consumerMainThread(SyncCharacterDataPacket::handle)
-		        .add();
+				.decoder(SyncCharacterDataPacket::decode)
+				.encoder(SyncCharacterDataPacket::encode)
+				.consumerMainThread(SyncCharacterDataPacket::handle)
+				.add();
 
 		BellaMod.LOGGER.info("Registered {} network packets", packetId);
 	}
 
-	public static <T> void sendToClient (ServerPlayer player, T packet) {
+	public static <T> void sendToClient(ServerPlayer player, T packet) {
 		INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), packet);
 	}
 }

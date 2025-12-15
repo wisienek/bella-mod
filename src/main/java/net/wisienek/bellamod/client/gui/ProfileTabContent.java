@@ -3,9 +3,10 @@ package net.wisienek.bellamod.client.gui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.UpdateProfilePacket;
@@ -36,9 +37,8 @@ public class ProfileTabContent {
 	private EditBox appearanceField;
 	private EditBox oocNotesField;
 
-	private Button editButton;
-	private Button saveButton;
-	private Button cancelButton;
+	private IconButton editButton;
+	private IconButton saveButton;
 
 	public ProfileTabContent(TabbedCharacterScreen screen, int leftPos, int topPos, int width, int height) {
 		this.screen = screen;
@@ -51,10 +51,25 @@ public class ProfileTabContent {
 	public void init() {
 		clearWidgets();
 
-		editButton = Button.builder(Component.translatable("bellamod.character.profile.edit"), b -> setEditMode(true))
-				.bounds(leftPos + width - 70, topPos + 6, 60, 18)
-				.build();
+		int buttonSize = 20;
+		int buttonX = leftPos + width - (editMode ? buttonSize * 2 + 4 : buttonSize) - 8;
+		int buttonY = topPos + 6;
+
+		ItemStack editIcon = editMode ? new ItemStack(Items.BARRIER) : new ItemStack(Items.WRITABLE_BOOK);
+		Component editTooltip = Component.translatable(
+				editMode ? "bellamod.character.profile.cancel" : "bellamod.character.profile.edit");
+		editButton = new IconButton(buttonX, buttonY, buttonSize, buttonSize, editTooltip,
+				() -> setEditMode(!editMode), editIcon);
 		addWidget(editButton);
+
+		if (editMode) {
+			buttonX += buttonSize + 4;
+			ItemStack saveIcon = new ItemStack(Items.EMERALD);
+			Component saveTooltip = Component.translatable("bellamod.character.profile.save");
+			saveButton = new IconButton(buttonX, buttonY, buttonSize, buttonSize, saveTooltip,
+					() -> save(), saveIcon);
+			addWidget(saveButton);
+		}
 
 		if (editMode)
 			initEditFields();
@@ -110,19 +125,6 @@ public class ProfileTabContent {
 
 		loadFromData();
 		updateScrollableWidgetPositions();
-
-		int btnY = topPos + height - 26;
-
-		saveButton = Button.builder(Component.translatable("bellamod.character.profile.save"), b -> save())
-				.bounds(leftPos + 10, btnY, 70, 18)
-				.build();
-		addWidget(saveButton);
-
-		cancelButton = Button.builder(Component.translatable("bellamod.character.profile.cancel"), b -> {
-			setEditMode(false);
-			init();
-		}).bounds(leftPos + 90, btnY, 70, 18).build();
-		addWidget(cancelButton);
 	}
 
 	private void setEditMode(boolean value) {
@@ -175,26 +177,35 @@ public class ProfileTabContent {
 			drawReadGroup(g, x, y, Component.translatable("bellamod.character.profile.label.ooc_notes"),
 					data.getOocNotes());
 		} else {
+			int contentAreaTop = topPos + 24;
+			int contentAreaBottom = topPos + height - BUTTON_AREA_HEIGHT;
+
+			g.enableScissor(leftPos + 8, contentAreaTop, leftPos + width - 8, contentAreaBottom);
+
 			int labelGap = 10;
 			int groupGap = 16;
 			int fieldH = 18;
 
-			drawLabel(g, x, y, Component.translatable("bellamod.character.profile.label.name"));
-			y += fieldH + groupGap + labelGap;
+			int labelY = y - scrollOffset;
 
-			drawLabel(g, x, y, Component.translatable("bellamod.character.profile.label.age"));
-			y += fieldH + groupGap + labelGap;
+			drawLabel(g, x, labelY, Component.translatable("bellamod.character.profile.label.name"));
+			labelY += fieldH + groupGap + labelGap;
 
-			drawLabel(g, x, y, Component.translatable("bellamod.character.profile.label.date_of_birth"));
-			y += fieldH + groupGap + labelGap;
+			drawLabel(g, x, labelY, Component.translatable("bellamod.character.profile.label.age"));
+			labelY += fieldH + groupGap + labelGap;
 
-			drawLabel(g, x, y, Component.translatable("bellamod.character.profile.label.personality"));
-			y += fieldH + groupGap + labelGap;
+			drawLabel(g, x, labelY, Component.translatable("bellamod.character.profile.label.date_of_birth"));
+			labelY += fieldH + groupGap + labelGap;
 
-			drawLabel(g, x, y, Component.translatable("bellamod.character.profile.label.appearance"));
-			y += fieldH + groupGap + labelGap;
+			drawLabel(g, x, labelY, Component.translatable("bellamod.character.profile.label.personality"));
+			labelY += fieldH + groupGap + labelGap;
 
-			drawLabel(g, x, y, Component.translatable("bellamod.character.profile.label.ooc_notes"));
+			drawLabel(g, x, labelY, Component.translatable("bellamod.character.profile.label.appearance"));
+			labelY += fieldH + groupGap + labelGap;
+
+			drawLabel(g, x, labelY, Component.translatable("bellamod.character.profile.label.ooc_notes"));
+
+			g.disableScissor();
 		}
 	}
 

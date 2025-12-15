@@ -19,6 +19,8 @@ public class InventoryTopTabButton extends AbstractWidget {
 	private boolean selected;
 	@Nullable
 	private ItemStack iconStack;
+	private int customHeight = SIZE;
+	private boolean showBottomBorder = false;
 
 	public InventoryTopTabButton(int x, int y, @Nonnull InventoryTopTab tab, @Nonnull Component tooltip,
 			@Nonnull Runnable onClick) {
@@ -48,6 +50,18 @@ public class InventoryTopTabButton extends AbstractWidget {
 		return iconStack;
 	}
 
+	public void setHeight(int height) {
+		this.customHeight = height;
+	}
+
+	public int getCustomHeight() {
+		return customHeight;
+	}
+
+	public void setShowBottomBorder(boolean show) {
+		this.showBottomBorder = show;
+	}
+
 	@Override
 	protected void renderWidget(@Nonnull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		int bg;
@@ -58,17 +72,34 @@ public class InventoryTopTabButton extends AbstractWidget {
 		else
 			bg = 0xFF6B6B6B;
 
-		g.fill(getX(), getY(), getX() + width, getY() + height, bg);
+		int x = getX();
+		int y = getY();
+		int w = width;
+		int h = customHeight;
+		int radius = 2;
 
-		g.fill(getX(), getY(), getX() + width, getY() + 1, 0xFF373737);
-		g.fill(getX(), getY(), getX() + 1, getY() + height, 0xFF373737);
-		g.fill(getX() + width - 1, getY(), getX() + width, getY() + height, 0xFFFFFFFF);
-		g.fill(getX(), getY() + height - 1, getX() + width, getY() + height, 0xFFFFFFFF);
+		g.fill(x, y + radius, x + w, y + h, bg);
+		g.fill(x + radius, y, x + w - radius, y + radius, bg);
+		g.fill(x + 1, y + 1, x + radius, y + radius, bg);
+		g.fill(x + w - radius, y + 1, x + w - 1, y + radius, bg);
+
+		g.fill(x + radius, y, x + w - radius, y + 1, 0xFF373737);
+		g.fill(x + 1, y + 1, x + radius, y + 2, 0xFF373737);
+		g.fill(x + w - radius, y + 1, x + w - 1, y + 2, 0xFF373737);
+		g.fill(x, y + radius, x + 1, y + h, 0xFF373737);
+		g.fill(x + w - 1, y + radius, x + w, y + h, 0xFFFFFFFF);
+		if (showBottomBorder) {
+			g.fill(x, y + h - 1, x + w, y + h, 0xFF373737); // Bottom border
+		} else {
+			g.fill(x, y + h - 1, x + w, y + h, bg); // No border, match background
+		}
+		g.fill(x, y, x + 1, y + 1, 0xFF373737);
+		g.fill(x + w - 1, y, x + w, y + 1, 0xFFFFFFFF);
 
 		ItemStack stack = this.iconStack;
 		if (stack != null && !stack.isEmpty()) {
 			int iconX = getX() + (width - 16) / 2;
-			int iconY = getY() + (height - 16) / 2;
+			int iconY = getY() + (customHeight - 16) / 2 + 1;
 			g.renderItem(stack, iconX, iconY);
 			g.renderItemDecorations(Minecraft.getInstance().font, stack, iconX, iconY);
 		} else {
@@ -78,7 +109,8 @@ public class InventoryTopTabButton extends AbstractWidget {
 				case STATS -> "S";
 			};
 
-			g.drawString(Minecraft.getInstance().font, letter, getX() + 8, getY() + 7, 0xFF000000, false);
+			g.drawString(Minecraft.getInstance().font, letter, getX() + 8, getY() + (customHeight - 8) / 2, 0xFF000000,
+					false);
 		}
 	}
 

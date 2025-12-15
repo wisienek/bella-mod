@@ -1,0 +1,16 @@
+{
+  "id": "science_mathematics",
+  "name": "Matematyka",
+  "description": "Znajomość matematyki i obliczeń. Zwiększa inteligencję.",
+  "type": "science",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 0,
+    "intelligence_per_level": 3
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

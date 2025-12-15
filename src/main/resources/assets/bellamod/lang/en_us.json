@@ -26,7 +26,17 @@
   "bellamod.stat.agility": "Agility",
   "bellamod.stat.intelligence": "Intelligence",
   "bellamod.stats.tooltip.none": "No active modifiers",
-  "bellamod.ability.type.combat": "Combat",
+  "bellamod.ability.type.offensive": "Offensive",
+  "bellamod.ability.type.defensive": "Defensive",
+  "bellamod.ability.type.craft": "Craft",
+  "bellamod.ability.type.science": "Science",
+  "bellamod.ability.type.adaptation": "Adaptation",
   "bellamod.ability.type.magic": "Magic",
-  "bellamod.ability.type.racial": "Racial"
+  "bellamod.ability.type.racial": "Racial",
+  "bellamod.character.stats.points_available": "Points Available: %d",
+  "bellamod.character.stats.select_ability": "Select Ability",
+  "bellamod.ability.selection.title": "Select Ability",
+  "bellamod.ability.selection.filter": "Filter abilities...",
+  "bellamod.ability.selection.level_up": "Level Up",
+  "bellamod.gui.close": "Close"
 }

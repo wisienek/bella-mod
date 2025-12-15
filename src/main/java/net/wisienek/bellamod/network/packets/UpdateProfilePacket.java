@@ -19,9 +19,8 @@ public class UpdateProfilePacket {
 	private final String appearance;
 	private final String oocNotes;
 
-	public UpdateProfilePacket (
-			String characterName, int age, String dateOfBirth, String personality, String appearance, String oocNotes
-	) {
+	public UpdateProfilePacket(
+			String characterName, int age, String dateOfBirth, String personality, String appearance, String oocNotes) {
 		this.characterName = characterName;
 		this.age = age;
 		this.dateOfBirth = dateOfBirth;
@@ -30,7 +29,7 @@ public class UpdateProfilePacket {
 		this.oocNotes = oocNotes;
 	}
 
-	public static void encode (UpdateProfilePacket packet, FriendlyByteBuf buf) {
+	public static void encode(UpdateProfilePacket packet, FriendlyByteBuf buf) {
 		buf.writeUtf(packet.characterName);
 		buf.writeInt(packet.age);
 		buf.writeUtf(packet.dateOfBirth);
@@ -39,16 +38,18 @@ public class UpdateProfilePacket {
 		buf.writeUtf(packet.oocNotes);
 	}
 
-	public static UpdateProfilePacket decode (FriendlyByteBuf buf) {
+	public static UpdateProfilePacket decode(FriendlyByteBuf buf) {
 		return new UpdateProfilePacket(buf.readUtf(), buf.readInt(), buf.readUtf(), buf.readUtf(), buf.readUtf(),
-		                               buf.readUtf());
+				buf.readUtf());
 	}
 
-	public static void handle (UpdateProfilePacket packet, Supplier<NetworkEvent.Context> ctx) {
+	public static void handle(UpdateProfilePacket packet, Supplier<NetworkEvent.Context> ctx) {
 		ctx.get().enqueueWork(() -> {
 			ServerPlayer player = ctx.get().getSender();
-			if ( player == null ) return;
-			if ( !PermissionHandler.canEditOwnProfile(player) ) return;
+			if (player == null)
+				return;
+			if (!PermissionHandler.canEditOwnProfile(player))
+				return;
 
 			PlayerCharacterData data = CharacterDataManager.getInstance().getOrCreateData(player.getUUID());
 			data.setName(packet.characterName);

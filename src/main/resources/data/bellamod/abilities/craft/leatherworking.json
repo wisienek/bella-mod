@@ -1,0 +1,16 @@
+{
+  "id": "craft_leatherworking",
+  "name": "Garbarstwo",
+  "description": "Umiejętność obróbki skóry i tworzenia przedmiotów ze skóry. Zwiększa zręczność i inteligencję.",
+  "type": "craft",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 1,
+    "intelligence_per_level": 2
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

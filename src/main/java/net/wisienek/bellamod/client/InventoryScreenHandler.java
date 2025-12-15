@@ -10,9 +10,12 @@ import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.wisienek.bellamod.BellaMod;
+import net.wisienek.bellamod.client.ClientCharacterDataCache;
 import net.wisienek.bellamod.client.gui.InventoryTopTab;
 import net.wisienek.bellamod.client.gui.InventoryTopTabButton;
 import net.wisienek.bellamod.client.gui.TabbedCharacterScreen;
+import net.wisienek.bellamod.network.NetworkHandler;
+import net.wisienek.bellamod.network.packets.RequestCharacterDataPacket;
 
 @Mod.EventBusSubscriber(modid = BellaMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public class InventoryScreenHandler {
@@ -23,12 +26,14 @@ public class InventoryScreenHandler {
 			return;
 
 		int right = screen.getGuiLeft() + screen.getXSize();
-		int y = screen.getGuiTop() - 22;
-		int buttonGap = 2;
+		int baseY = screen.getGuiTop() - 21;
+		int buttonGap = 3;
 		int totalButtonWidth = (InventoryTopTabButton.SIZE * 3) + (buttonGap * 2);
-		int x0 = right - totalButtonWidth;
+		int x0 = right - totalButtonWidth - 4;
 
-		InventoryTopTabButton inv = new InventoryTopTabButton(x0, y, InventoryTopTab.INVENTORY,
+		int invY = baseY + 1;
+
+		InventoryTopTabButton inv = new InventoryTopTabButton(x0, invY, InventoryTopTab.INVENTORY,
 				Component.translatable("bellamod.character.tab.inventory"),
 				() -> {
 				}, new ItemStack(Items.CHEST));
@@ -37,28 +42,38 @@ public class InventoryScreenHandler {
 
 		x0 += InventoryTopTabButton.SIZE + buttonGap;
 
-		InventoryTopTabButton profile = new InventoryTopTabButton(x0, y,
+		InventoryTopTabButton profile = new InventoryTopTabButton(x0, baseY,
 				InventoryTopTab.PROFILE,
 				Component.translatable("bellamod.character.tab.profile"),
 				() -> {
 					Minecraft mc = Minecraft.getInstance();
-					if (mc.player != null)
+					if (mc.player != null) {
+						if (!ClientCharacterDataCache.hasData()) {
+							NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
+						}
 						mc.setScreen(
 								new TabbedCharacterScreen(InventoryTopTab.PROFILE));
+					}
 				}, new ItemStack(Items.BOOK));
+		profile.setHeight(InventoryTopTabButton.SIZE - 2);
 		event.addListener(profile);
 
 		x0 += InventoryTopTabButton.SIZE + buttonGap;
 
-		InventoryTopTabButton stats = new InventoryTopTabButton(x0, y,
+		InventoryTopTabButton stats = new InventoryTopTabButton(x0, baseY,
 				InventoryTopTab.STATS,
 				Component.translatable("bellamod.character.tab.stats"),
 				() -> {
 					Minecraft mc = Minecraft.getInstance();
-					if (mc.player != null)
+					if (mc.player != null) {
+						if (!ClientCharacterDataCache.hasData()) {
+							NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
+						}
 						mc.setScreen(
 								new TabbedCharacterScreen(InventoryTopTab.STATS));
+					}
 				}, new ItemStack(Items.NETHER_STAR));
+		stats.setHeight(InventoryTopTabButton.SIZE - 2);
 		event.addListener(stats);
 	}
 }

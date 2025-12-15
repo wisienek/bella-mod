@@ -14,11 +14,10 @@ public class BellaInventoryMenu extends InventoryMenu {
 	private BellaInventoryTab activeTab = BellaInventoryTab.INVENTORY;
 	private final List<TabFilteredSlot> wrappedSlots = new ArrayList<>();
 
-	public BellaInventoryMenu (Inventory inv, boolean local, Player player) {
+	public BellaInventoryMenu(Inventory inv, boolean local, Player player) {
 		super(inv, local, player);
 
-		// Wrap ALL slots
-		for ( int i = 0; i < this.slots.size(); i++ ) {
+		for (int i = 0; i < this.slots.size(); i++) {
 			Slot original = this.slots.get(i);
 
 			TabFilteredSlot wrapped = new TabFilteredSlot(original, () -> activeTab == BellaInventoryTab.INVENTORY);
@@ -28,11 +27,11 @@ public class BellaInventoryMenu extends InventoryMenu {
 		}
 	}
 
-	public BellaInventoryTab getActiveTab () {
+	public BellaInventoryTab getActiveTab() {
 		return activeTab;
 	}
 
-	public void setActiveTab (BellaInventoryTab tab) {
+	public void setActiveTab(BellaInventoryTab tab) {
 		this.activeTab = tab;
 	}
 }

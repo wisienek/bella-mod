@@ -1,0 +1,16 @@
+{
+  "id": "adaptation_lockpicking",
+  "name": "Otwieranie zamków",
+  "description": "Umiejętność otwierania zamków. Zwiększa zręczność i inteligencję.",
+  "type": "adaptation",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 2,
+    "intelligence_per_level": 1
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

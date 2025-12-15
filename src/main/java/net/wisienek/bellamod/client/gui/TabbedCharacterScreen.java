@@ -11,6 +11,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
 import net.wisienek.bellamod.data.PlayerCharacterData;
+import net.wisienek.bellamod.network.NetworkHandler;
+import net.wisienek.bellamod.network.packets.RequestCharacterDataPacket;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,44 +55,57 @@ public class TabbedCharacterScreen extends Screen {
 		profile = null;
 		stats = null;
 
+		if (!ClientCharacterDataCache.hasData() && Minecraft.getInstance().player != null) {
+			NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
+		}
+
 		initTopTabs();
 		initContent();
 	}
 
 	private void initTopTabs() {
-		int buttonGap = 2;
+		int buttonGap = 3;
 		int totalButtonWidth = (InventoryTopTabButton.SIZE * 3) + (buttonGap * 2);
-		int x = leftPos + PANEL_W - totalButtonWidth;
-		int y = topPos - 22;
+		int x = leftPos + PANEL_W - totalButtonWidth - 4;
+		int baseY = topPos - 24;
 
-		InventoryTopTabButton inv = new InventoryTopTabButton(x, y, InventoryTopTab.INVENTORY,
+		boolean invSelected = activeTab == InventoryTopTab.INVENTORY;
+		InventoryTopTabButton inv = new InventoryTopTabButton(x, baseY, InventoryTopTab.INVENTORY,
 				Component.translatable("bellamod.character.tab.inventory"),
 				() -> {
 					Minecraft mc = Minecraft.getInstance();
 					if (mc.player != null)
 						mc.setScreen(new InventoryScreen(mc.player));
 				}, new ItemStack(Items.CHEST));
-		inv.setSelected(activeTab == InventoryTopTab.INVENTORY);
+		inv.setSelected(invSelected);
+		inv.setHeight(InventoryTopTabButton.SIZE);
+		inv.setShowBottomBorder(true);
 		addRenderableWidget(inv);
 		topTabButtons.add(inv);
 
 		x += InventoryTopTabButton.SIZE + buttonGap;
 
-		InventoryTopTabButton profileBtn = new InventoryTopTabButton(x, y,
+		boolean profileSelected = activeTab == InventoryTopTab.PROFILE;
+		InventoryTopTabButton profileBtn = new InventoryTopTabButton(x, baseY,
 				InventoryTopTab.PROFILE, Component.translatable(
 						"bellamod.character.tab.profile"),
 				() -> switchTab(InventoryTopTab.PROFILE), new ItemStack(Items.BOOK));
-		profileBtn.setSelected(activeTab == InventoryTopTab.PROFILE);
+		profileBtn.setSelected(profileSelected);
+		profileBtn.setHeight(InventoryTopTabButton.SIZE);
+		profileBtn.setShowBottomBorder(true);
 		addRenderableWidget(profileBtn);
 		topTabButtons.add(profileBtn);
 
 		x += InventoryTopTabButton.SIZE + buttonGap;
 
-		InventoryTopTabButton statsBtn = new InventoryTopTabButton(x, y,
+		boolean statsSelected = activeTab == InventoryTopTab.STATS;
+		InventoryTopTabButton statsBtn = new InventoryTopTabButton(x, baseY,
 				InventoryTopTab.STATS,
 				Component.translatable("bellamod.character.tab.stats"),
 				() -> switchTab(InventoryTopTab.STATS), new ItemStack(Items.NETHER_STAR));
-		statsBtn.setSelected(activeTab == InventoryTopTab.STATS);
+		statsBtn.setSelected(statsSelected);
+		statsBtn.setHeight(InventoryTopTabButton.SIZE);
+		statsBtn.setShowBottomBorder(true);
 		addRenderableWidget(statsBtn);
 		topTabButtons.add(statsBtn);
 	}
@@ -137,7 +152,33 @@ public class TabbedCharacterScreen extends Screen {
 		renderBackground(g);
 		renderPanel(g);
 
-		super.render(g, mouseX, mouseY, partialTick);
+		int contentAreaTop = topPos + 24;
+		int contentAreaBottom = topPos + PANEL_H - 26;
+
+		for (GuiEventListener widget : children()) {
+			if (widget instanceof IconButton) {
+				((IconButton) widget).render(g, mouseX, mouseY, partialTick);
+			}
+		}
+
+		g.enableScissor(leftPos + 8, contentAreaTop, leftPos + PANEL_W - 8, contentAreaBottom);
+
+		for (GuiEventListener widget : children()) {
+			if (widget instanceof AbstractWidget && !(widget instanceof InventoryTopTabButton)
+					&& !(widget instanceof IconButton)) {
+				AbstractWidget aw = (AbstractWidget) widget;
+				int widgetY = aw.getY();
+				if (widgetY >= contentAreaTop && widgetY < contentAreaBottom) {
+					aw.render(g, mouseX, mouseY, partialTick);
+				}
+			}
+		}
+
+		g.disableScissor();
+
+		for (InventoryTopTabButton button : topTabButtons) {
+			button.render(g, mouseX, mouseY, partialTick);
+		}
 
 		if (activeTab == InventoryTopTab.PROFILE && profile != null) {
 			profile.render(g, mouseX, mouseY, partialTick);
@@ -154,8 +195,6 @@ public class TabbedCharacterScreen extends Screen {
 	private void renderPanel(GuiGraphics g) {
 		g.fill(leftPos, topPos, leftPos + PANEL_W, topPos + PANEL_H, 0xFF2B2B2B);
 		g.fill(leftPos + 1, topPos + 1, leftPos + PANEL_W - 1, topPos + PANEL_H - 1, 0xFF3A3A3A);
-
-		g.drawString(font, title, leftPos + 8, topPos + 6, 0xFFFFFF, false);
 	}
 
 	@Override
