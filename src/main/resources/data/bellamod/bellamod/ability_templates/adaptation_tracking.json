@@ -1,0 +1,16 @@
+{
+  "id": "adaptation_tracking",
+  "name": "Tropienie",
+  "description": "Umiejętność tropienia i śledzenia. Zwiększa zręczność i inteligencję.",
+  "type": "adaptation",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 1,
+    "intelligence_per_level": 2
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

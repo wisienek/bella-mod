@@ -1,0 +1,16 @@
+{
+  "id": "adaptation_swimming",
+  "name": "Pływanie",
+  "description": "Umiejętność pływania. Zwiększa siłę i zręczność.",
+  "type": "adaptation",
+  "modifiers": {
+    "strength_per_level": 1,
+    "agility_per_level": 2,
+    "intelligence_per_level": 0
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

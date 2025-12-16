@@ -1,0 +1,16 @@
+{
+  "id": "defensive_shield",
+  "name": "Mistrzostwo tarczy",
+  "description": "Umiejętność posługiwania się tarczą. Zwiększa siłę i zręczność.",
+  "type": "defensive",
+  "modifiers": {
+    "strength_per_level": 1,
+    "agility_per_level": 2,
+    "intelligence_per_level": 0
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

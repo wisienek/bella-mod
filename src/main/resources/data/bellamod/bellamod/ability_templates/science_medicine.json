@@ -1,0 +1,16 @@
+{
+  "id": "science_medicine",
+  "name": "Medycyna",
+  "description": "Znajomość medycyny i leczenia ran. Zwiększa inteligencję.",
+  "type": "science",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 0,
+    "intelligence_per_level": 3
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

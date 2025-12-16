@@ -1,0 +1,16 @@
+{
+  "id": "offensive_dagger",
+  "name": "Walka sztyletem",
+  "description": "Umiejętność walki sztyletem. Zwiększa zręczność.",
+  "type": "offensive",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 3,
+    "intelligence_per_level": 0
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

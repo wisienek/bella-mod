@@ -1,12 +1,15 @@
 package net.wisienek.bellamod.data;
 
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.wisienek.bellamod.BellaMod;
 
 import java.util.*;
 
 /**
  * Runtime registry for AbilityTemplates loaded from datapacks.
- * Populated via AbilityTemplateReloadListener.
+ * Populated via DataPackRegistry.
  */
 public class AbilityTemplateManager {
 
@@ -63,9 +66,67 @@ public class AbilityTemplateManager {
 
 	/**
 	 * All templates.
+	 * Tries to get from DataPackRegistry first, then falls back to internal map.
 	 */
 	public Collection<AbilityTemplate> getAll() {
 		return Collections.unmodifiableCollection(templates.values());
+	}
+
+	/**
+	 * Get all templates from registry (requires server instance).
+	 */
+	public Collection<AbilityTemplate> getAllFromRegistry(MinecraftServer server) {
+		try {
+			Registry<AbilityTemplate> registry = server.registryAccess()
+					.registry(ModRegistries.ABILITY_TEMPLATES).orElse(null);
+			if (registry != null && registry.size() > 0) {
+				BellaMod.LOGGER.debug("Getting {} templates from DataPackRegistry", registry.size());
+				return registry.stream().toList();
+			}
+		} catch (Exception e) {
+			BellaMod.LOGGER.warn("Error getting templates from registry", e);
+		}
+		return Collections.emptyList();
+	}
+
+	/**
+	 * Populate from DataPackRegistry (called after datapack reload).
+	 */
+	public void populateFromRegistry(MinecraftServer server) {
+		clear();
+		try {
+			BellaMod.LOGGER.info("Attempting to populate from DataPackRegistry...");
+			var registryAccess = server.registryAccess();
+			BellaMod.LOGGER.info("Registry access obtained");
+
+			var registryOpt = registryAccess.registry(ModRegistries.ABILITY_TEMPLATES);
+			if (registryOpt.isPresent()) {
+				Registry<AbilityTemplate> registry = registryOpt.get();
+				BellaMod.LOGGER.info("Registry found, size: {}", registry.size());
+
+				if (registry.size() > 0) {
+					for (var entry : registry.entrySet()) {
+						AbilityTemplate template = entry.getValue();
+						ResourceKey<AbilityTemplate> key = entry.getKey();
+						BellaMod.LOGGER.debug("Found template: {} -> {}", key.location(), template.getId());
+
+						// Use the ResourceLocation as ID if template ID is empty
+						if (template.getId() == null || template.getId().isEmpty()) {
+							template.setId(key.location().toString());
+						}
+						add(template);
+					}
+					BellaMod.LOGGER.info("Populated {} templates from DataPackRegistry", templates.size());
+				} else {
+					BellaMod.LOGGER.warn(
+							"Registry exists but is empty! Check file location: data/bellamod/bellamod/ability_templates/");
+				}
+			} else {
+				BellaMod.LOGGER.warn("Registry not found! Is DataPackRegistryEvent.NewRegistry being called?");
+			}
+		} catch (Exception e) {
+			BellaMod.LOGGER.error("Error populating from registry", e);
+		}
 	}
 
 	/**

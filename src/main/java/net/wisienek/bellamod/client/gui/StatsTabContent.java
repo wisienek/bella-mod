@@ -72,7 +72,7 @@ public class StatsTabContent {
 		g.drawString(Minecraft.getInstance().font, pointsText, x, topPos + 18,
 				availablePoints > 0 ? 0xFF55FF55 : 0xFFFF5555, false);
 
-		int statY = y;
+		int statY = y + 8;
 
 		statY = renderStatLine(g, mouseX, mouseY, x, statY, "bellamod.stat.strength", data.getBaseStrength(),
 				data.getStrength(), buildSources(data, StatKey.STRENGTH));

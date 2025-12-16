@@ -1,5 +1,8 @@
 package net.wisienek.bellamod.data;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
 /**
  * Data-only ability template loaded from datapacks (JSON).
  * Supports only Strength, Agility and Intelligence.
@@ -24,6 +27,58 @@ public class AbilityTemplate {
 		this.description = "";
 		this.type = AbilityType.OFFENSIVE;
 	}
+
+	public AbilityTemplate(String id, String name, String description, AbilityType type,
+			int strengthPerLevel, int agilityPerLevel, int intelligencePerLevel,
+			int baseCost, int costPerLevel) {
+		this.id = id;
+		this.name = name;
+		this.description = description;
+		this.type = type;
+		this.strengthPerLevel = strengthPerLevel;
+		this.agilityPerLevel = agilityPerLevel;
+		this.intelligencePerLevel = intelligencePerLevel;
+		this.baseCost = baseCost;
+		this.costPerLevel = costPerLevel;
+	}
+
+	public static final Codec<AbilityTemplate> CODEC = RecordCodecBuilder.create(instance -> {
+		Codec<int[]> modifiersCodec = RecordCodecBuilder.create(modifiers -> modifiers.group(
+				Codec.INT.fieldOf("strength_per_level").orElse(0).forGetter(i -> i[0]),
+				Codec.INT.fieldOf("agility_per_level").orElse(0).forGetter(i -> i[1]),
+				Codec.INT.fieldOf("intelligence_per_level").orElse(0).forGetter(i -> i[2]))
+				.apply(modifiers, (s, a, i) -> new int[] { s, a, i }));
+
+		Codec<int[]> costCodec = RecordCodecBuilder.create(cost -> cost.group(
+				Codec.INT.fieldOf("base").orElse(1).forGetter(i -> i[0]),
+				Codec.INT.fieldOf("per_level").orElse(1).forGetter(i -> i[1]))
+				.apply(cost, (b, p) -> new int[] { b, p }));
+
+		return instance.group(
+				Codec.STRING.fieldOf("id").forGetter(AbilityTemplate::getId),
+				Codec.STRING.fieldOf("name").forGetter(AbilityTemplate::getName),
+				Codec.STRING.fieldOf("description").orElse("").forGetter(AbilityTemplate::getDescription),
+				Codec.STRING.fieldOf("type").xmap(AbilityType::fromJson, Enum::name)
+						.forGetter(AbilityTemplate::getType),
+				modifiersCodec.fieldOf("modifiers").forGetter(t -> new int[] {
+						t.getStrengthPerLevel(), t.getAgilityPerLevel(), t.getIntelligencePerLevel()
+				}),
+				costCodec.fieldOf("cost").forGetter(t -> new int[] {
+						t.getBaseCost(), t.getCostPerLevel()
+				})).apply(instance, (id, name, description, type, modifiers, cost) -> {
+					AbilityTemplate template = new AbilityTemplate();
+					template.setId(id);
+					template.setName(name);
+					template.setDescription(description);
+					template.setType(type);
+					template.setStrengthPerLevel(modifiers[0]);
+					template.setAgilityPerLevel(modifiers[1]);
+					template.setIntelligencePerLevel(modifiers[2]);
+					template.setBaseCost(cost[0]);
+					template.setCostPerLevel(cost[1]);
+					return template;
+				});
+	});
 
 	// =========================
 	// Getters / setters

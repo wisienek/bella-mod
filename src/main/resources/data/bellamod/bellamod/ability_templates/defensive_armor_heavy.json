@@ -1,0 +1,16 @@
+{
+  "id": "defensive_armor_heavy",
+  "name": "Pancerz ciężki",
+  "description": "Umiejętność noszenia ciężkiego pancerza. Zwiększa siłę.",
+  "type": "defensive",
+  "modifiers": {
+    "strength_per_level": 3,
+    "agility_per_level": 0,
+    "intelligence_per_level": 0
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

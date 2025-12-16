@@ -1,0 +1,16 @@
+{
+  "id": "magic_healing",
+  "name": "Magia uzdrawiania",
+  "description": "Szkoła magii uzdrawiania. Zwiększa inteligencję.",
+  "type": "magic",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 0,
+    "intelligence_per_level": 3
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

@@ -7,7 +7,9 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 import net.wisienek.bellamod.BellaMod;
+import net.wisienek.bellamod.network.packets.RequestAbilityPacket;
 import net.wisienek.bellamod.network.packets.RequestCharacterDataPacket;
+import net.wisienek.bellamod.network.packets.SyncAbilityTemplatesPacket;
 import net.wisienek.bellamod.network.packets.SyncCharacterDataPacket;
 import net.wisienek.bellamod.network.packets.UpdateProfilePacket;
 
@@ -45,10 +47,26 @@ public class NetworkHandler {
 				.consumerMainThread(SyncCharacterDataPacket::handle)
 				.add();
 
+		INSTANCE.messageBuilder(RequestAbilityPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(RequestAbilityPacket::decode)
+				.encoder(RequestAbilityPacket::encode)
+				.consumerMainThread(RequestAbilityPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(SyncAbilityTemplatesPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+				.decoder(SyncAbilityTemplatesPacket::decode)
+				.encoder(SyncAbilityTemplatesPacket::encode)
+				.consumerMainThread(SyncAbilityTemplatesPacket::handle)
+				.add();
+
 		BellaMod.LOGGER.info("Registered {} network packets", packetId);
 	}
 
 	public static <T> void sendToClient(ServerPlayer player, T packet) {
 		INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), packet);
+	}
+
+	public static <T> void sendToServer(T packet) {
+		INSTANCE.sendToServer(packet);
 	}
 }

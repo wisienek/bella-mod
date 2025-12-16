@@ -38,5 +38,15 @@
   "bellamod.ability.selection.title": "Select Ability",
   "bellamod.ability.selection.filter": "Filter abilities...",
   "bellamod.ability.selection.level_up": "Level Up",
+  "bellamod.ability.selection.no_abilities": "No abilities available. Check if datapacks are loaded.",
+  "bellamod.ability.selection.no_matches": "No abilities match your filter.",
+  "bellamod.ability.selection.points_available": "Available: %d PU",
+  "bellamod.ability.selection.legend": "Legend:",
+  "bellamod.ability.selection.legend.white": "White - Available",
+  "bellamod.ability.selection.legend.blue": "Blue - Already have",
+  "bellamod.ability.selection.legend.yellow": "Yellow - Awaiting/Recently requested",
+  "bellamod.ability.selection.legend.gray": "Gray - Cannot afford",
+  "bellamod.ability.selection.error.insufficient_points": "Not enough points! Required: %d PU, Available: %d PU",
+  "bellamod.ability.selection.error.recently_requested": "This ability was recently requested. Please wait before requesting again.",
   "bellamod.gui.close": "Close"
 }

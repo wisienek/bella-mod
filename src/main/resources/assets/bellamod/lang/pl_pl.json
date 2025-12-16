@@ -38,5 +38,15 @@
   "bellamod.ability.selection.title": "Wybierz umiejętność",
   "bellamod.ability.selection.filter": "Filtruj umiejętności...",
   "bellamod.ability.selection.level_up": "Podnieś poziom",
+  "bellamod.ability.selection.no_abilities": "Brak dostępnych umiejętności. Sprawdź czy datapacki są załadowane.",
+  "bellamod.ability.selection.no_matches": "Brak umiejętności pasujących do filtra.",
+  "bellamod.ability.selection.points_available": "Dostępne: %d PU",
+  "bellamod.ability.selection.legend": "Legenda:",
+  "bellamod.ability.selection.legend.white": "Biały - Dostępne",
+  "bellamod.ability.selection.legend.blue": "Niebieski - Już posiadasz",
+  "bellamod.ability.selection.legend.yellow": "Żółty - Oczekujące/Niedawno żądane",
+  "bellamod.ability.selection.legend.gray": "Szary - Nie stać cię",
+  "bellamod.ability.selection.error.insufficient_points": "Niewystarczająca liczba punktów! Wymagane: %d PU, Dostępne: %d PU",
+  "bellamod.ability.selection.error.recently_requested": "Ta umiejętność została niedawno żądana. Poczekaj przed ponownym żądaniem.",
   "bellamod.gui.close": "Zamknij"
 }

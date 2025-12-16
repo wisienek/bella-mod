@@ -14,9 +14,16 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.DataPackRegistryEvent;
+import java.util.ArrayList;
+import java.util.List;
+
+import net.wisienek.bellamod.data.AbilityTemplate;
+import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.CharacterDataManager;
-import net.wisienek.bellamod.data.reload.AbilityTemplateReloadListener;
+import net.wisienek.bellamod.data.ModRegistries;
 import net.wisienek.bellamod.network.NetworkHandler;
+import net.wisienek.bellamod.network.packets.SyncAbilityTemplatesPacket;
 import net.wisienek.bellamod.util.PermissionHandler;
 import org.slf4j.Logger;
 
@@ -29,6 +36,7 @@ public class BellaMod {
 		IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
 
 		modEventBus.addListener(this::commonSetup);
+		modEventBus.addListener(BellaMod::onNewDataPackRegistry);
 
 		MinecraftForge.EVENT_BUS.register(this);
 		MinecraftForge.EVENT_BUS.register(new ServerEventHandler());
@@ -44,6 +52,14 @@ public class BellaMod {
 		PermissionHandler.initialize();
 	}
 
+	public static void onNewDataPackRegistry(DataPackRegistryEvent.NewRegistry event) {
+		LOGGER.info("Registering ability templates data pack registry...");
+		LOGGER.info("Registry key: {}", ModRegistries.ABILITY_TEMPLATES.location());
+		event.dataPackRegistry(ModRegistries.ABILITY_TEMPLATES, AbilityTemplate.CODEC);
+		LOGGER.info(
+				"Ability templates data pack registry registered. Files should be in: data/bellamod/bellamod/ability_templates/");
+	}
+
 	private void addCreative(BuildCreativeModeTabContentsEvent event) {
 	}
 
@@ -54,12 +70,22 @@ public class BellaMod {
 		PermissionHandler.initialize();
 		CharacterDataManager.getInstance().initialize(event.getServer());
 
+		AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
+		manager.populateFromRegistry(event.getServer());
+
+		LOGGER.info("Ability templates loaded on server: {}", manager.size());
+		if (manager.size() == 0) {
+			LOGGER.warn(
+					"No ability templates found! Check if files exist in data/bellamod/bellamod/ability_templates/");
+			LOGGER.warn("Registry key: {}", ModRegistries.ABILITY_TEMPLATES.location());
+		}
+
 		LOGGER.info("BellaMod server startup complete");
 	}
 
 	@SubscribeEvent
 	public static void onAddReloadListeners(AddReloadListenerEvent event) {
-		event.addListener(new AbilityTemplateReloadListener());
+		LOGGER.info("Datapack reload listener added - ability templates will be loaded from registry");
 	}
 
 	/**
@@ -70,9 +96,14 @@ public class BellaMod {
 		@SubscribeEvent
 		public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
 			if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
-				// Load player's character data when they log in
 				CharacterDataManager.getInstance().getOrCreateData(player.getUUID());
 				LOGGER.info("Loaded character data for player: {}", player.getName().getString());
+
+				AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
+				List<AbilityTemplate> templates = new ArrayList<>(manager.getAll());
+				NetworkHandler.sendToClient(player, new SyncAbilityTemplatesPacket(templates));
+				LOGGER.info("Sent {} ability templates to player: {}", templates.size(),
+						player.getName().getString());
 			}
 		}
 
