@@ -3,6 +3,7 @@ package net.wisienek.bellamod.client.gui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -25,15 +26,16 @@ public class TabbedCharacterScreen extends Screen {
 	public static final int PANEL_W = 248;
 	public static final int PANEL_H = 198;
 
-	private int leftPos;
-	private int topPos;
+	protected int leftPos;
+	protected int topPos;
 
-	private InventoryTopTab activeTab;
+	protected InventoryTopTab activeTab;
 
 	private final List<InventoryTopTabButton> topTabButtons = new ArrayList<>();
 
-	private ProfileTabContent profile;
-	private StatsTabContent stats;
+	protected ProfileTabContent profile;
+	protected StatsTabContent stats;
+	protected AdminStatsTabContent adminStats;
 
 	private List<Component> queuedTooltip;
 	private int queuedTooltipX;
@@ -54,6 +56,7 @@ public class TabbedCharacterScreen extends Screen {
 
 		profile = null;
 		stats = null;
+		adminStats = null;
 
 		if (!ClientCharacterDataCache.hasData() && Minecraft.getInstance().player != null) {
 			NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
@@ -110,7 +113,7 @@ public class TabbedCharacterScreen extends Screen {
 		topTabButtons.add(statsBtn);
 	}
 
-	private void initContent() {
+	protected void initContent() {
 		if (activeTab == InventoryTopTab.PROFILE) {
 			profile = new ProfileTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
 			profile.init();
@@ -155,20 +158,43 @@ public class TabbedCharacterScreen extends Screen {
 		int contentAreaTop = topPos + 24;
 		int contentAreaBottom = topPos + PANEL_H - 26;
 
+		// Render IconButtons first (edit, save buttons) - these should always be
+		// visible
 		for (GuiEventListener widget : children()) {
 			if (widget instanceof IconButton) {
 				((IconButton) widget).render(g, mouseX, mouseY, partialTick);
 			}
 		}
 
-		g.enableScissor(leftPos + 8, contentAreaTop, leftPos + PANEL_W - 8, contentAreaBottom);
-
+		// Render buttons that are above the content area (like admin PU buttons) before
+		// scissor
 		for (GuiEventListener widget : children()) {
 			if (widget instanceof AbstractWidget && !(widget instanceof InventoryTopTabButton)
-					&& !(widget instanceof IconButton)) {
+					&& !(widget instanceof IconButton) && !(widget instanceof EditBox)
+					&& !(widget instanceof MultilineEditBox)) {
 				AbstractWidget aw = (AbstractWidget) widget;
-				int widgetY = aw.getY();
-				if (widgetY >= contentAreaTop && widgetY < contentAreaBottom) {
+				// Render buttons above content area outside scissor
+				if (aw.getY() < contentAreaTop) {
+					aw.render(g, mouseX, mouseY, partialTick);
+				}
+			}
+		}
+
+		// Don't render EditBoxes here - let ProfileTabContent handle them with proper
+		// scissor
+		// Only render non-EditBox widgets that need to be in the scissor area
+		g.enableScissor(leftPos + 8, contentAreaTop, leftPos + PANEL_W - 8, contentAreaBottom);
+
+		// Skip EditBox widgets - they're handled by ProfileTabContent with its own
+		// scissor
+		// Render widgets within content area
+		for (GuiEventListener widget : children()) {
+			if (widget instanceof AbstractWidget && !(widget instanceof InventoryTopTabButton)
+					&& !(widget instanceof IconButton) && !(widget instanceof EditBox)
+					&& !(widget instanceof MultilineEditBox)) {
+				AbstractWidget aw = (AbstractWidget) widget;
+				// Render widgets within content area
+				if (aw.getY() >= contentAreaTop && aw.getY() < contentAreaBottom) {
 					aw.render(g, mouseX, mouseY, partialTick);
 				}
 			}
@@ -182,8 +208,12 @@ public class TabbedCharacterScreen extends Screen {
 
 		if (activeTab == InventoryTopTab.PROFILE && profile != null) {
 			profile.render(g, mouseX, mouseY, partialTick);
-		} else if (activeTab == InventoryTopTab.STATS && stats != null) {
-			stats.render(g, mouseX, mouseY, partialTick);
+		} else if (activeTab == InventoryTopTab.STATS) {
+			if (adminStats != null) {
+				adminStats.render(g, mouseX, mouseY, partialTick);
+			} else if (stats != null) {
+				stats.render(g, mouseX, mouseY, partialTick);
+			}
 		}
 
 		if (queuedTooltip != null && !queuedTooltip.isEmpty()) {
@@ -203,11 +233,23 @@ public class TabbedCharacterScreen extends Screen {
 			if (profile.mouseScrolled(mouseX, mouseY, delta))
 				return true;
 		}
-		if (activeTab == InventoryTopTab.STATS && stats != null) {
-			if (stats.mouseScrolled(mouseX, mouseY, delta))
+		if (activeTab == InventoryTopTab.STATS) {
+			if (adminStats != null && adminStats.mouseScrolled(mouseX, mouseY, delta))
+				return true;
+			if (stats != null && stats.mouseScrolled(mouseX, mouseY, delta))
 				return true;
 		}
 		return super.mouseScrolled(mouseX, mouseY, delta);
+	}
+
+	@Override
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		if (activeTab == InventoryTopTab.PROFILE && profile != null) {
+			if (profile.mouseClicked(mouseX, mouseY, button)) {
+				return true;
+			}
+		}
+		return super.mouseClicked(mouseX, mouseY, button);
 	}
 
 	@Override

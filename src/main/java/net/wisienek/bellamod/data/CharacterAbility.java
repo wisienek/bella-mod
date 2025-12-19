@@ -26,7 +26,7 @@ public class CharacterAbility {
 	private int agilityModifier;
 	private int intelligenceModifier;
 
-	// Skill Points cost (PU)
+	// Skill Points cost (AP - Ability Points)
 	private int cost;
 
 	public CharacterAbility() {
@@ -166,7 +166,7 @@ public class CharacterAbility {
 	}
 
 	// =========================
-	// Skill Points (PU)
+	// Skill Points (AP - Ability Points)
 	// =========================
 
 	public int getCost() {
@@ -230,7 +230,7 @@ public class CharacterAbility {
 	@Override
 	public String toString() {
 		String name = customName.isEmpty() ? templateId : customName;
-		return String.format("%s (Level %d) [%s | STR %+d, AGI %+d, INT %+d | PU %d]", name, level, status,
+		return String.format("%s (Level %d) [%s | STR %+d, AGI %+d, INT %+d | AP %d]", name, level, status,
 				strengthModifier, agilityModifier, intelligenceModifier, cost);
 	}
 }

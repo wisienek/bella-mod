@@ -1,0 +1,43 @@
+package net.wisienek.bellamod.client;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import net.wisienek.bellamod.client.gui.AdminPanelScreen;
+
+import java.util.UUID;
+
+@OnlyIn(Dist.CLIENT)
+public class ClientPacketHandlers {
+    public static void handleSyncCharacterData(CompoundTag data) {
+        if (data != null) {
+            UUID targetUUID = data.contains("PlayerUUID") ? data.getUUID("PlayerUUID") : null;
+            ClientCharacterDataCache.setData(data);
+
+            Minecraft mc = Minecraft.getInstance();
+            if (targetUUID != null && mc.player != null) {
+                if (mc.screen instanceof AdminPanelScreen adminScreen) {
+                    if (targetUUID.equals(adminScreen.getTargetPlayerUUID())) {
+                        return;
+                    }
+                }
+
+                String targetName = "Unknown";
+                if (mc.level != null) {
+                    net.minecraft.world.entity.player.Player targetPlayer = mc.level.getPlayerByUUID(targetUUID);
+                    if (targetPlayer != null) {
+                        targetName = targetPlayer.getName().getString();
+                    }
+                }
+                if ("Unknown".equals(targetName) && data.contains("CharacterName")) {
+                    String name = data.getString("CharacterName");
+                    if (name != null && !name.isEmpty()) {
+                        targetName = name;
+                    }
+                }
+                mc.setScreen(new AdminPanelScreen(targetUUID, targetName));
+            }
+        }
+    }
+}

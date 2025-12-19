@@ -1,8 +1,11 @@
 package net.wisienek.bellamod.network.packets;
 
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
+import net.wisienek.bellamod.BellaMod;
+import net.wisienek.bellamod.data.AbilityStatus;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.CharacterAbility;
@@ -49,45 +52,55 @@ public class RequestAbilityPacket {
                 return;
             }
 
+            if (template.isCustom() && !template.isWhitelisted(player.getUUID())) {
+                player.sendSystemMessage(Component.translatable(
+                        "bellamod.ability.selection.error.not_whitelisted"));
+                return;
+            }
+
+            if (data.hasAnyPendingAbility()) {
+                player.sendSystemMessage(Component.translatable(
+                        "bellamod.ability.selection.error.one_pending_at_a_time"));
+                return;
+            }
+
             int cost = template.calculateCost(packet.level);
             if (data.getAvailableSkillPoints() < cost) {
                 return;
             }
 
+            boolean needsApproval;
+            if (template.isCustom() && !template.getWhitelist().isEmpty()) {
+                needsApproval = true;
+            } else {
+                needsApproval = (packet.level >= 4);
+            }
+
             if (packet.isLevelUp) {
                 // Level up existing ability
                 CharacterAbility existing = data.getAbilities().stream()
-                        .filter(a -> {
-                            try {
-                                String id = (String) a.getClass().getMethod("getTemplateId").invoke(a);
-                                return packet.templateId.equals(id);
-                            } catch (Exception e) {
-                                return false;
-                            }
-                        })
+                        .filter(a -> packet.templateId.equals(a.getTemplateId()))
                         .findFirst()
                         .orElse(null);
 
                 if (existing != null) {
                     try {
-                        int currentLevel = (int) existing.getClass().getMethod("getLevel").invoke(existing);
+                        int currentLevel = existing.getLevel();
                         if (currentLevel >= packet.level || packet.level > 5) {
                             // Invalid level
                             return;
                         }
-                        existing.getClass().getMethod("setLevel", int.class).invoke(existing, packet.level);
-                        existing.getClass().getMethod("setCost", int.class).invoke(existing, cost);
-                        existing.getClass().getMethod("setStrengthModifier", int.class)
-                                .invoke(existing, template.calculateStrength(packet.level));
-                        existing.getClass().getMethod("setAgilityModifier", int.class)
-                                .invoke(existing, template.calculateAgility(packet.level));
-                        existing.getClass().getMethod("setIntelligenceModifier", int.class)
-                                .invoke(existing, template.calculateIntelligence(packet.level));
-                        existing.getClass().getMethod("setStatus",
-                                net.wisienek.bellamod.data.AbilityStatus.class)
-                                .invoke(existing, net.wisienek.bellamod.data.AbilityStatus.PENDING);
+                        existing.setLevel(packet.level);
+                        existing.setCost(cost);
+                        existing.setStrengthModifier(template.calculateStrength(packet.level));
+                        existing.setAgilityModifier(template.calculateAgility(packet.level));
+                        existing.setIntelligenceModifier(template.calculateIntelligence(packet.level));
+                        AbilityStatus newStatus = needsApproval
+                                ? AbilityStatus.PENDING
+                                : AbilityStatus.APPROVED;
+                        existing.setStatus(newStatus);
                     } catch (Exception e) {
-                        net.wisienek.bellamod.BellaMod.LOGGER.error("Error leveling up ability", e);
+                        BellaMod.LOGGER.error("Error leveling up ability", e);
                         return;
                     }
                 } else {
@@ -96,18 +109,34 @@ public class RequestAbilityPacket {
                 }
             } else {
                 // Create new ability
+                // Remove any existing pending applications for this template (only store last)
+                // This ensures we don't have duplicate pending requests for the same template
+                data.getAbilities().removeIf(a -> {
+                    String id = a.getTemplateId();
+                    return packet.templateId.equals(id) && a.getStatus() == AbilityStatus.PENDING;
+                });
+
                 CharacterAbility ability = template.createAbility(packet.level);
                 try {
-                    ability.getClass().getMethod("setStatus", net.wisienek.bellamod.data.AbilityStatus.class)
-                            .invoke(ability, net.wisienek.bellamod.data.AbilityStatus.PENDING);
+                    // Set status based on whether approval is needed
+                    AbilityStatus newStatus = needsApproval
+                            ? AbilityStatus.PENDING
+                            : AbilityStatus.APPROVED;
+                    ability.setStatus(newStatus);
                 } catch (Exception e) {
-                    net.wisienek.bellamod.BellaMod.LOGGER.error("Error setting ability status", e);
+                    BellaMod.LOGGER.error("Error setting ability status", e);
                 }
                 data.addAbility(ability);
+
+                // Store cooldown only for abilities that need approval (whitelisted abilities)
+                // Default abilities don't have cooldown since levels 1-3 are auto-approved
+                if (needsApproval && template.isCustom() && !template.getWhitelist().isEmpty()) {
+                    data.setLastApplicationTime(packet.templateId, System.currentTimeMillis());
+                }
             }
 
             try {
-                data.getClass().getMethod("recalculateStats").invoke(data);
+                data.recalculateStats();
             } catch (Exception e) {
                 net.wisienek.bellamod.BellaMod.LOGGER.error("Error recalculating stats", e);
             }

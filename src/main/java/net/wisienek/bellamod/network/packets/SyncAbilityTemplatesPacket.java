@@ -33,6 +33,7 @@ public class SyncAbilityTemplatesPacket {
             buf.writeInt(template.getIntelligencePerLevel());
             buf.writeInt(template.getBaseCost());
             buf.writeInt(template.getCostPerLevel());
+            buf.writeBoolean(template.isCustom());
         }
     }
 
@@ -50,6 +51,7 @@ public class SyncAbilityTemplatesPacket {
             int intelligencePerLevel = buf.readInt();
             int baseCost = buf.readInt();
             int costPerLevel = buf.readInt();
+            boolean isCustom = buf.readBoolean();
 
             AbilityTemplate template = new AbilityTemplate();
             template.setId(id);
@@ -61,6 +63,7 @@ public class SyncAbilityTemplatesPacket {
             template.setIntelligencePerLevel(intelligencePerLevel);
             template.setBaseCost(baseCost);
             template.setCostPerLevel(costPerLevel);
+            template.setCustom(isCustom);
             templates.add(template);
         }
         return new SyncAbilityTemplatesPacket(templates);

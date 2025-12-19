@@ -7,6 +7,8 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.wisienek.bellamod.client.AbilityRequestCache;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
 import net.wisienek.bellamod.data.AbilityStatus;
@@ -18,10 +20,15 @@ import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.RequestAbilityPacket;
 
 import javax.annotation.Nonnull;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.List;
+import java.util.Optional;
+import java.util.TimeZone;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class AbilitySelectionScreen extends Screen {
@@ -47,6 +54,8 @@ public class AbilitySelectionScreen extends Screen {
     private Integer hoveredLegendColor = null;
     private int hoveredLegendX = 0;
     private int hoveredLegendY = 0;
+    private Component cooldownLegendTooltip = null;
+    private Integer activeLegendColor = null;
 
     private static final int LEGEND_SQUARE_SIZE = 12;
     private static final int LEGEND_SQUARE_SPACING = 14;
@@ -98,6 +107,9 @@ public class AbilitySelectionScreen extends Screen {
         AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
         Collection<AbilityTemplate> allTemplates = manager.getAll();
 
+        LocalPlayer player = Minecraft.getInstance().player;
+        UUID playerUUID = player != null ? player.getUUID() : null;
+
         net.wisienek.bellamod.BellaMod.LOGGER.info("Loading abilities: {} templates found", allTemplates.size());
 
         if (allTemplates.isEmpty()) {
@@ -107,21 +119,57 @@ public class AbilitySelectionScreen extends Screen {
         }
 
         for (AbilityTemplate template : allTemplates) {
-            CharacterAbility existing = playerAbilities.stream()
-                    .filter(a -> template.getId().equals(getTemplateId(a)))
-                    .findFirst()
+            if (template.isCustom() && playerUUID != null && !template.isWhitelisted(playerUUID)) {
+                continue;
+            }
+
+            List<CharacterAbility> matchingAbilities = playerAbilities.stream()
+                    .filter(a -> template.getId().equals(a.getTemplateId()))
+                    .collect(Collectors.toList());
+
+            CharacterAbility approvedAbility = matchingAbilities.stream()
+                    .filter(a -> a.getStatus() == AbilityStatus.APPROVED)
+                    .max(Comparator.comparingInt(CharacterAbility::getLevel))
                     .orElse(null);
 
-            if (existing != null) {
-                int currentLevel = getLevel(existing);
-                if (currentLevel < 5) {
+            CharacterAbility pendingAbility = matchingAbilities.stream()
+                    .filter(a -> a.getStatus() == AbilityStatus.PENDING)
+                    .max(Comparator.comparingInt(CharacterAbility::getLevel))
+                    .orElse(null);
+
+            CharacterAbility rejectedAbility = matchingAbilities.stream()
+                    .filter(a -> a.getStatus() == AbilityStatus.REJECTED)
+                    .max(Comparator.comparingInt(CharacterAbility::getLevel))
+                    .orElse(null);
+
+            if (approvedAbility != null) {
+                int currentLevel = approvedAbility.getLevel();
+                // If there's a rejected ability at a higher level, show that instead
+                if (rejectedAbility != null && rejectedAbility.getLevel() > currentLevel) {
+                    int rejectedLevel = rejectedAbility.getLevel();
+                    int cost = template.calculateCost(rejectedLevel);
+                    availableAbilities
+                            .add(new AbilityEntry(template, rejectedAbility, rejectedLevel, cost, false, true, false));
+                } else if (currentLevel < 5) {
                     int nextLevel = currentLevel + 1;
                     int cost = template.calculateCost(nextLevel);
-                    availableAbilities.add(new AbilityEntry(template, existing, nextLevel, cost, true));
+                    availableAbilities
+                            .add(new AbilityEntry(template, approvedAbility, nextLevel, cost, true, false, false));
                 }
+            } else if (pendingAbility != null) {
+                int pendingLevel = pendingAbility.getLevel();
+                int cost = template.calculateCost(pendingLevel);
+                availableAbilities.add(
+                        new AbilityEntry(template, pendingAbility, pendingLevel, cost, false, false, true));
+            } else if (rejectedAbility != null) {
+                // Show the rejected ability at its actual level
+                int rejectedLevel = rejectedAbility.getLevel();
+                int cost = template.calculateCost(rejectedLevel);
+                availableAbilities
+                        .add(new AbilityEntry(template, rejectedAbility, rejectedLevel, cost, false, true, false));
             } else {
                 int cost = template.calculateCost(1);
-                availableAbilities.add(new AbilityEntry(template, null, 1, cost, false));
+                availableAbilities.add(new AbilityEntry(template, null, 1, cost, false, false, false));
             }
         }
 
@@ -130,22 +178,6 @@ public class AbilitySelectionScreen extends Screen {
     }
 
     private void updateFilteredAbilities() {
-    }
-
-    private String getTemplateId(CharacterAbility ability) {
-        try {
-            return (String) ability.getClass().getMethod("getTemplateId").invoke(ability);
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    private int getLevel(CharacterAbility ability) {
-        try {
-            return (int) ability.getClass().getMethod("getLevel").invoke(ability);
-        } catch (Exception e) {
-            return 1;
-        }
     }
 
     @Override
@@ -167,15 +199,7 @@ public class AbilitySelectionScreen extends Screen {
         g.drawString(font, pointsText, pointsTextX, topPos + 10, 0xFFFFFF, false);
 
         String filterText = filterBox.getValue().toLowerCase();
-        List<AbilityEntry> filtered = availableAbilities.stream()
-                .filter(e -> {
-                    if (filterText.isEmpty())
-                        return true;
-                    String name = e.template.getName().toLowerCase();
-                    String desc = e.template.getDescription().toLowerCase();
-                    return name.contains(filterText) || desc.contains(filterText);
-                })
-                .collect(Collectors.toList());
+        List<AbilityEntry> filtered = getFilteredAbilities(filterText);
 
         hoveredEntry = null;
 
@@ -200,7 +224,6 @@ public class AbilitySelectionScreen extends Screen {
 
         renderLegend(g, mouseX, mouseY);
 
-        // Render error message if any
         if (errorMessage != null && errorMessageTimer > 0) {
             int errorY = topPos + POPUP_HEIGHT - 45;
             int errorWidth = font.width(errorMessage);
@@ -225,14 +248,50 @@ public class AbilitySelectionScreen extends Screen {
             if (hoveredEntry.isLevelUp) {
                 tooltip.add(Component.translatable("bellamod.ability.selection.level_up"));
             }
-            g.renderTooltip(font, tooltip, java.util.Optional.empty(), hoveredX, hoveredY);
+
+            if (hoveredEntry.isRejected) {
+                tooltip.add(Component.literal(" "));
+                tooltip.add(Component.translatable("bellamod.ability.selection.rejected_status"));
+                if (data != null) {
+                    boolean isAdmin = parent instanceof AdminPanelScreen;
+                    boolean isWhitelisted = hoveredEntry.template.isCustom()
+                            && !hoveredEntry.template.getWhitelist().isEmpty();
+                    if (isWhitelisted && !isAdmin && !data.canApplyForAbility(hoveredEntry.template.getId())) {
+                        long nextAvailable = data.getNextAvailableTime(hoveredEntry.template.getId());
+                        java.util.TimeZone tz = java.util.TimeZone.getTimeZone("UTC");
+                        SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd HH:mm");
+                        formatter.setTimeZone(tz);
+                        Date date = new Date(nextAvailable);
+                        String dateStr = formatter.format(date);
+                        tooltip.add(Component.translatable("bellamod.ability.selection.cooldown_until", dateStr));
+                    } else if (!isAdmin) {
+                        tooltip.add(Component.translatable("bellamod.ability.selection.can_reapply"));
+                    }
+                }
+            } else if (data != null && !hoveredEntry.isLevelUp) {
+                boolean isAdmin = parent instanceof AdminPanelScreen;
+                boolean isWhitelisted = hoveredEntry.template.isCustom()
+                        && !hoveredEntry.template.getWhitelist().isEmpty();
+                if (isWhitelisted && !isAdmin && !data.canApplyForAbility(hoveredEntry.template.getId())) {
+                    long nextAvailable = data.getNextAvailableTime(hoveredEntry.template.getId());
+                    java.util.TimeZone tz = java.util.TimeZone.getTimeZone("UTC");
+                    SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd HH:mm");
+                    formatter.setTimeZone(tz);
+                    Date date = new Date(nextAvailable);
+                    String dateStr = formatter.format(date);
+                    tooltip.add(Component.literal(" "));
+                    tooltip.add(Component.translatable("bellamod.ability.selection.cooldown_until", dateStr));
+                }
+            }
+
+            g.renderTooltip(font, tooltip, Optional.empty(), hoveredX, hoveredY);
         }
 
         if (hoveredLegendColor != null) {
             Component tooltipText = getLegendTooltip(hoveredLegendColor);
             if (tooltipText != null) {
                 List<Component> tooltip = wrapTooltipText(tooltipText.getString());
-                g.renderTooltip(font, tooltip, java.util.Optional.empty(), hoveredLegendX, hoveredLegendY);
+                g.renderTooltip(font, tooltip, Optional.empty(), hoveredLegendX, hoveredLegendY);
             }
         }
     }
@@ -246,14 +305,20 @@ public class AbilitySelectionScreen extends Screen {
         PlayerCharacterData data = ClientCharacterDataCache.getData();
         int availablePoints = data != null ? data.getAvailableSkillPoints() : 0;
         boolean canAfford = availablePoints >= cost;
+        boolean isAdmin = parent instanceof AdminPanelScreen;
+        boolean onCooldown = !isLevelUp && data != null && !isAdmin && !data.canApplyForAbility(template.getId());
 
-        AbilityStatus status = getAbilityStatus(entry);
-        int nameColor = getAbilityNameColor(entry, status, canAfford);
+        AbilityStatus status = entry.existing != null ? entry.existing.getStatus() : null;
+        int nameColor = getAbilityNameColor(entry, status, canAfford, onCooldown);
 
-        boolean hovered = mouseX >= x && mouseX < x + POPUP_WIDTH - 20 && mouseY >= y && mouseY < y + ITEM_HEIGHT;
+        // Only allow hover if the entry is actually visible in the scissor area
+        // The entry is visible if its Y position is within the visible bounds
+        boolean isVisible = y >= topPos + LIST_TOP && y < topPos + LIST_BOTTOM;
+        boolean hovered = isVisible && mouseX >= x && mouseX < x + POPUP_WIDTH - 20 && mouseY >= y
+                && mouseY < y + ITEM_HEIGHT;
         if (hovered) {
             g.fill(x - 2, y, x + POPUP_WIDTH - 20, y + ITEM_HEIGHT, 0x33FFFFFF);
-            if (!template.getDescription().isEmpty()) {
+            if (!template.getDescription().isEmpty() || onCooldown) {
                 hoveredEntry = entry;
                 hoveredX = mouseX;
                 hoveredY = mouseY;
@@ -264,34 +329,38 @@ public class AbilitySelectionScreen extends Screen {
         if (isLevelUp) {
             name += " (Level " + level + ")";
         }
+        if (entry.isRejected) {
+            name += " [Rejected]";
+        } else if (status == AbilityStatus.PENDING || entry.hasPending) {
+            name += " [Pending]";
+        }
+        if (onCooldown) {
+            name += " [Cooldown]";
+        }
         g.drawString(font, name, x, y + 4, nameColor, false);
 
-        String costText = cost + " PU";
-        int costX = x + POPUP_WIDTH - 80;
+        String costText = cost + " AP";
         int costColor = canAfford ? 0xFF55FF55 : 0xFFFF5555;
+        int costX = leftPos + POPUP_WIDTH - 10 - font.width(costText);
         g.drawString(font, costText, costX, y + 4, costColor, false);
     }
 
-    private AbilityStatus getAbilityStatus(AbilityEntry entry) {
-        if (entry.existing != null) {
-            try {
-                return (AbilityStatus) entry.existing.getClass().getMethod("getStatus").invoke(entry.existing);
-            } catch (Exception e) {
-                return net.wisienek.bellamod.data.AbilityStatus.PENDING;
-            }
+    private int getAbilityNameColor(AbilityEntry entry, AbilityStatus status, boolean canAfford, boolean onCooldown) {
+        if (entry.isRejected) {
+            return 0xFFFF5555;
         }
-        return null;
-    }
 
-    private int getAbilityNameColor(AbilityEntry entry, AbilityStatus status, boolean canAfford) {
-        // First check if player already has this ability (approved)
         if (status == net.wisienek.bellamod.data.AbilityStatus.APPROVED) {
             return 0xFF5555FF; // Blue - already have
         }
 
-        // Check if it's awaiting approval (pending)
-        if (status == net.wisienek.bellamod.data.AbilityStatus.PENDING) {
-            return 0xFFFFFF55; // Yellow - awaiting approval
+        if (status == net.wisienek.bellamod.data.AbilityStatus.PENDING || entry.hasPending) {
+            return 0xFFFFFF55; // Yellow - pending
+        }
+
+        // Check if on cooldown
+        if (onCooldown) {
+            return 0xFFFFAA00; // Orange - on cooldown
         }
 
         // Check if player cannot afford it
@@ -316,26 +385,76 @@ public class AbilitySelectionScreen extends Screen {
         int legendX = leftPos - LEGEND_SQUARE_SIZE - LEGEND_MARGIN;
         int legendStartY = topPos + LIST_TOP;
 
-        LegendEntry[] legendEntries = {
-                new LegendEntry(0xFFFFFF), // White - Available
-                new LegendEntry(0xFF5555FF), // Blue - Already have
-                new LegendEntry(0xFFFFFF55), // Yellow - Awaiting/Recently requested
-                new LegendEntry(0xFF888888) // Gray - Cannot afford
-        };
+        PlayerCharacterData data = ClientCharacterDataCache.getData();
+        boolean isAdmin = parent instanceof AdminPanelScreen;
+        boolean hasCooldownAbility = false;
+        cooldownLegendTooltip = null;
+        if (data != null && !isAdmin) {
+            long nextAvailableMin = Long.MAX_VALUE;
+            for (AbilityEntry entry : availableAbilities) {
+                if (!entry.isLevelUp && !data.canApplyForAbility(entry.template.getId())) {
+                    hasCooldownAbility = true;
+                    long nextAvail = data.getNextAvailableTime(entry.template.getId());
+                    nextAvailableMin = Math.min(nextAvailableMin, nextAvail);
+                    break;
+                }
+            }
+            if (hasCooldownAbility && nextAvailableMin != Long.MAX_VALUE) {
+                SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd HH:mm");
+                formatter.setTimeZone(TimeZone.getTimeZone("UTC"));
+                String dateStr = formatter.format(new Date(nextAvailableMin));
+                cooldownLegendTooltip = Component.translatable("bellamod.ability.selection.cooldown_until", dateStr);
+            }
+        }
+
+        List<LegendEntry> legendEntries = new ArrayList<>();
+        legendEntries.add(new LegendEntry(0xFFFFFF, null)); // White - Available
+        legendEntries.add(new LegendEntry(0xFF5555FF, null)); // Blue - Already have
+        legendEntries.add(new LegendEntry(0xFFFFFF55, null)); // Yellow - Awaiting/Recently requested
+        legendEntries.add(new LegendEntry(0xFF888888, null)); // Gray - Cannot afford
+        if (hasCooldownAbility) {
+            legendEntries.add(new LegendEntry(0xFFFFAA00, new ItemStack(Items.CLOCK))); // Orange - On cooldown (clock
+                                                                                        // icon)
+        }
 
         hoveredLegendColor = null;
 
-        for (int i = 0; i < legendEntries.length; i++) {
-            int squareY = legendStartY + i * LEGEND_SQUARE_SPACING;
+        for (int i = 0; i < legendEntries.size(); i++) {
+            int currentY = legendStartY;
+            for (int j = 0; j < i; j++) {
+                int spacing = LEGEND_SQUARE_SPACING;
+                if (legendEntries.get(j).iconStack != null && !legendEntries.get(j).iconStack.isEmpty()) {
+                    spacing = LEGEND_SQUARE_SPACING + 10;
+                }
+                currentY += spacing;
+            }
+            int squareY = currentY;
             int squareX = legendX;
 
-            g.fill(squareX, squareY, squareX + LEGEND_SQUARE_SIZE, squareY + LEGEND_SQUARE_SIZE, 0xFF000000);
-            g.fill(squareX + 1, squareY + 1, squareX + LEGEND_SQUARE_SIZE - 1, squareY + LEGEND_SQUARE_SIZE - 1,
-                    legendEntries[i].color | 0xFF000000);
+            ItemStack iconStack = legendEntries.get(i).iconStack;
+            if (iconStack != null && !iconStack.isEmpty()) {
+                int iconX = squareX + (LEGEND_SQUARE_SIZE - 16) / 2;
+                int iconY = squareY + (LEGEND_SQUARE_SIZE - 16) / 2;
+                g.renderItem(iconStack, iconX, iconY);
+            } else {
+                g.fill(squareX, squareY, squareX + LEGEND_SQUARE_SIZE, squareY + LEGEND_SQUARE_SIZE, 0xFF000000);
+                g.fill(squareX + 1, squareY + 1, squareX + LEGEND_SQUARE_SIZE - 1, squareY + LEGEND_SQUARE_SIZE - 1,
+                        legendEntries.get(i).color | 0xFF000000);
+            }
+
+            if (activeLegendColor != null && activeLegendColor == legendEntries.get(i).color) {
+                // draw a thicker border to show active filter
+                g.fill(squareX - 1, squareY - 1, squareX + LEGEND_SQUARE_SIZE + 1, squareY, 0xFFFFFFFF);
+                g.fill(squareX - 1, squareY + LEGEND_SQUARE_SIZE, squareX + LEGEND_SQUARE_SIZE + 1,
+                        squareY + LEGEND_SQUARE_SIZE + 1, 0xFFFFFFFF);
+                g.fill(squareX - 1, squareY, squareX, squareY + LEGEND_SQUARE_SIZE, 0xFFFFFFFF);
+                g.fill(squareX + LEGEND_SQUARE_SIZE, squareY, squareX + LEGEND_SQUARE_SIZE + 1,
+                        squareY + LEGEND_SQUARE_SIZE, 0xFFFFFFFF);
+            }
 
             if (mouseX >= squareX && mouseX < squareX + LEGEND_SQUARE_SIZE &&
                     mouseY >= squareY && mouseY < squareY + LEGEND_SQUARE_SIZE) {
-                hoveredLegendColor = legendEntries[i].color;
+                hoveredLegendColor = legendEntries.get(i).color;
                 hoveredLegendX = mouseX;
                 hoveredLegendY = mouseY;
             }
@@ -351,8 +470,64 @@ public class AbilitySelectionScreen extends Screen {
             return Component.translatable("bellamod.ability.selection.legend.yellow");
         } else if (color == 0xFF888888) {
             return Component.translatable("bellamod.ability.selection.legend.gray");
+        } else if (color == 0xFFFFAA00) {
+            if (cooldownLegendTooltip != null) {
+                return cooldownLegendTooltip;
+            }
+            return Component.translatable("bellamod.ability.selection.legend.cooldown");
         }
         return null;
+    }
+
+    private boolean handleLegendClick(double mouseX, double mouseY) {
+        int legendX = leftPos - LEGEND_SQUARE_SIZE - LEGEND_MARGIN;
+        int legendStartY = topPos + LIST_TOP;
+
+        PlayerCharacterData data = ClientCharacterDataCache.getData();
+        boolean isAdmin = parent instanceof AdminPanelScreen;
+        boolean hasCooldownAbility = false;
+        if (data != null && !isAdmin) {
+            for (AbilityEntry entry : availableAbilities) {
+                if (!entry.isLevelUp && !data.canApplyForAbility(entry.template.getId())) {
+                    hasCooldownAbility = true;
+                    break;
+                }
+            }
+        }
+
+        List<LegendEntry> legendEntries = new ArrayList<>();
+        legendEntries.add(new LegendEntry(0xFFFFFF, null)); // White - Available
+        legendEntries.add(new LegendEntry(0xFF5555FF, null)); // Blue - Already have
+        legendEntries.add(new LegendEntry(0xFFFFFF55, null)); // Yellow - Awaiting/Recently requested/Pending
+        legendEntries.add(new LegendEntry(0xFF888888, null)); // Gray - Cannot afford
+        if (hasCooldownAbility) {
+            legendEntries.add(new LegendEntry(0xFFFFAA00, new ItemStack(Items.CLOCK))); // Orange - On cooldown
+        }
+
+        for (int i = 0; i < legendEntries.size(); i++) {
+            int currentY = legendStartY;
+            for (int j = 0; j < i; j++) {
+                int spacing = LEGEND_SQUARE_SPACING;
+                if (legendEntries.get(j).iconStack != null && !legendEntries.get(j).iconStack.isEmpty()) {
+                    spacing = LEGEND_SQUARE_SPACING + 10;
+                }
+                currentY += spacing;
+            }
+            int squareY = currentY;
+            int squareX = legendX;
+
+            if (mouseX >= squareX && mouseX < squareX + LEGEND_SQUARE_SIZE &&
+                    mouseY >= squareY && mouseY < squareY + LEGEND_SQUARE_SIZE) {
+                int color = legendEntries.get(i).color;
+                if (activeLegendColor != null && activeLegendColor == color) {
+                    activeLegendColor = null; // toggle off
+                } else {
+                    activeLegendColor = color;
+                }
+                return true;
+            }
+        }
+        return false;
     }
 
     private List<Component> wrapTooltipText(String text) {
@@ -415,9 +590,11 @@ public class AbilitySelectionScreen extends Screen {
 
     private static class LegendEntry {
         final int color;
+        final ItemStack iconStack;
 
-        LegendEntry(int color) {
+        LegendEntry(int color, ItemStack iconStack) {
             this.color = color;
+            this.iconStack = iconStack;
         }
     }
 
@@ -432,16 +609,13 @@ public class AbilitySelectionScreen extends Screen {
             return true;
 
         if (button == 0) {
+            // Legend click detection
+            if (handleLegendClick(mouseX, mouseY)) {
+                return true;
+            }
+
             String filterText = filterBox.getValue().toLowerCase();
-            List<AbilityEntry> filtered = availableAbilities.stream()
-                    .filter(e -> {
-                        if (filterText.isEmpty())
-                            return true;
-                        String name = e.template.getName().toLowerCase();
-                        String desc = e.template.getDescription().toLowerCase();
-                        return name.contains(filterText) || desc.contains(filterText);
-                    })
-                    .collect(Collectors.toList());
+            List<AbilityEntry> filtered = getFilteredAbilities(filterText);
 
             int y = topPos + LIST_TOP - scrollOffset;
             for (AbilityEntry entry : filtered) {
@@ -467,6 +641,11 @@ public class AbilitySelectionScreen extends Screen {
         if (player == null)
             return;
 
+        if (entry.hasPending || (entry.existing != null && entry.existing.getStatus() == AbilityStatus.PENDING)) {
+            showErrorMessage(Component.translatable("bellamod.ability.selection.error.already_pending").getString());
+            return;
+        }
+
         int availablePoints = data.getAvailableSkillPoints();
         if (availablePoints < entry.cost) {
             showErrorMessage(Component.translatable("bellamod.ability.selection.error.insufficient_points",
@@ -474,15 +653,30 @@ public class AbilitySelectionScreen extends Screen {
             return;
         }
 
-        AbilityRequestCache cache = AbilityRequestCache.getInstance();
-        if (cache.hasRecentRequest(player.getUUID(), entry.template.getId())) {
-            showErrorMessage(Component.translatable("bellamod.ability.selection.error.recently_requested").getString());
+        if (data.hasAnyPendingAbility()) {
+            showErrorMessage(
+                    Component.translatable("bellamod.ability.selection.error.one_pending_at_a_time").getString());
+            return;
+        }
+
+        boolean isAdmin = parent instanceof AdminPanelScreen;
+        boolean isWhitelisted = entry.template.isCustom() && !entry.template.getWhitelist().isEmpty();
+        if (!entry.isLevelUp && isWhitelisted && !isAdmin && !data.canApplyForAbility(entry.template.getId())) {
+            long nextAvailable = data.getNextAvailableTime(entry.template.getId());
+            TimeZone tz = TimeZone.getTimeZone("UTC");
+            SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd HH:mm");
+            formatter.setTimeZone(tz);
+            Date date = new Date(nextAvailable);
+            String dateStr = formatter.format(date);
+            showErrorMessage(
+                    Component.translatable("bellamod.ability.selection.error.on_cooldown", dateStr).getString());
             return;
         }
 
         NetworkHandler.sendToServer(
                 new RequestAbilityPacket(entry.template.getId(), entry.level, entry.isLevelUp));
 
+        AbilityRequestCache cache = AbilityRequestCache.getInstance();
         cache.addRequest(player.getUUID(), entry.template.getId(), entry.level, entry.isLevelUp);
 
         onClose();
@@ -493,21 +687,38 @@ public class AbilitySelectionScreen extends Screen {
         if (mouseX >= leftPos + 8 && mouseX < leftPos + POPUP_WIDTH - 8 &&
                 mouseY >= topPos + LIST_TOP && mouseY < topPos + LIST_BOTTOM) {
             String filterText = filterBox.getValue().toLowerCase();
-            List<AbilityEntry> filtered = availableAbilities.stream()
-                    .filter(e -> {
-                        if (filterText.isEmpty())
-                            return true;
-                        String name = e.template.getName().toLowerCase();
-                        String desc = e.template.getDescription().toLowerCase();
-                        return name.contains(filterText) || desc.contains(filterText);
-                    })
-                    .collect(Collectors.toList());
+            List<AbilityEntry> filtered = getFilteredAbilities(filterText);
 
             int maxScroll = Math.max(0, filtered.size() * ITEM_HEIGHT - (LIST_BOTTOM - LIST_TOP));
             scrollOffset = (int) Math.max(0, Math.min(maxScroll, scrollOffset - delta * 10));
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, delta);
+    }
+
+    private List<AbilityEntry> getFilteredAbilities(String filterText) {
+        PlayerCharacterData data = ClientCharacterDataCache.getData();
+        return availableAbilities.stream()
+                .filter(e -> {
+                    if (!filterText.isEmpty()) {
+                        String name = e.template.getName().toLowerCase();
+                        String desc = e.template.getDescription().toLowerCase();
+                        if (!name.contains(filterText) && !desc.contains(filterText)) {
+                            return false;
+                        }
+                    }
+                    if (activeLegendColor == null || data == null) {
+                        return true;
+                    }
+                    int availablePoints = data.getAvailableSkillPoints();
+                    boolean canAfford = availablePoints >= e.cost;
+                    boolean isAdmin = parent instanceof AdminPanelScreen;
+                    boolean onCooldown = !e.isLevelUp && !isAdmin && !data.canApplyForAbility(e.template.getId());
+                    AbilityStatus status = e.existing != null ? e.existing.getStatus() : null;
+                    int color = getAbilityNameColor(e, status, canAfford, onCooldown);
+                    return color == activeLegendColor;
+                })
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -526,13 +737,18 @@ public class AbilitySelectionScreen extends Screen {
         final int level;
         final int cost;
         final boolean isLevelUp;
+        final boolean isRejected;
+        final boolean hasPending;
 
-        AbilityEntry(AbilityTemplate template, CharacterAbility existing, int level, int cost, boolean isLevelUp) {
+        AbilityEntry(AbilityTemplate template, CharacterAbility existing, int level, int cost, boolean isLevelUp,
+                boolean isRejected, boolean hasPending) {
             this.template = template;
             this.existing = existing;
             this.level = level;
             this.cost = cost;
             this.isLevelUp = isLevelUp;
+            this.isRejected = isRejected;
+            this.hasPending = hasPending;
         }
     }
 }

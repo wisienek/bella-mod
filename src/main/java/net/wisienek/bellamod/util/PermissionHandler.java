@@ -21,6 +21,7 @@ public class PermissionHandler {
 	public static final String EDIT_ALL_PROFILES = "bellamod.edit.all";
 	public static final String APPROVE_ABILITIES = "bellamod.abilities.approve";
 	public static final String MANAGE_TEMPLATES = "bellamod.templates.manage";
+	public static final String OPEN_ADMIN_PANEL = "bellamod.admin.panel";
 
 	private static boolean luckPermsAvailable = false;
 	private static LuckPerms luckPermsApi = null;
@@ -115,6 +116,16 @@ public class PermissionHandler {
 			return hasPermission(player, MANAGE_TEMPLATES) || isAdmin(player);
 		}
 		return player.hasPermissions(3);
+	}
+
+	/**
+	 * Check if player can open admin panel
+	 */
+	public static boolean canOpenAdminPanel(ServerPlayer player) {
+		if (luckPermsAvailable) {
+			return hasPermission(player, OPEN_ADMIN_PANEL) || canEditAllProfiles(player);
+		}
+		return player.hasPermissions(2);
 	}
 
 	/**

@@ -7,7 +7,12 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 import net.wisienek.bellamod.BellaMod;
+import net.minecraft.server.MinecraftServer;
+import net.wisienek.bellamod.network.packets.AdminActionPacket;
+import net.wisienek.bellamod.network.packets.CreateCustomAbilityPacket;
+import net.wisienek.bellamod.network.packets.ImportAbilitiesPacket;
 import net.wisienek.bellamod.network.packets.RequestAbilityPacket;
+import net.wisienek.bellamod.network.packets.RequestAdminPanelPacket;
 import net.wisienek.bellamod.network.packets.RequestCharacterDataPacket;
 import net.wisienek.bellamod.network.packets.SyncAbilityTemplatesPacket;
 import net.wisienek.bellamod.network.packets.SyncCharacterDataPacket;
@@ -59,6 +64,30 @@ public class NetworkHandler {
 				.consumerMainThread(SyncAbilityTemplatesPacket::handle)
 				.add();
 
+		INSTANCE.messageBuilder(RequestAdminPanelPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(RequestAdminPanelPacket::decode)
+				.encoder(RequestAdminPanelPacket::encode)
+				.consumerMainThread(RequestAdminPanelPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(AdminActionPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(AdminActionPacket::decode)
+				.encoder(AdminActionPacket::encode)
+				.consumerMainThread(AdminActionPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(CreateCustomAbilityPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(CreateCustomAbilityPacket::decode)
+				.encoder(CreateCustomAbilityPacket::encode)
+				.consumerMainThread(CreateCustomAbilityPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(ImportAbilitiesPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(ImportAbilitiesPacket::decode)
+				.encoder(ImportAbilitiesPacket::encode)
+				.consumerMainThread(ImportAbilitiesPacket::handle)
+				.add();
+
 		BellaMod.LOGGER.info("Registered {} network packets", packetId);
 	}
 
@@ -68,5 +97,9 @@ public class NetworkHandler {
 
 	public static <T> void sendToServer(T packet) {
 		INSTANCE.sendToServer(packet);
+	}
+
+	public static <T> void broadcastToAll(MinecraftServer server, T packet) {
+		INSTANCE.send(PacketDistributor.ALL.noArg(), packet);
 	}
 }

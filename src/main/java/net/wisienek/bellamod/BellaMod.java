@@ -3,9 +3,15 @@ package net.wisienek.bellamod;
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -24,6 +30,8 @@ import net.wisienek.bellamod.data.CharacterDataManager;
 import net.wisienek.bellamod.data.ModRegistries;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.SyncAbilityTemplatesPacket;
+import net.wisienek.bellamod.network.packets.SyncCharacterDataPacket;
+import net.wisienek.bellamod.util.AbilityTemplateFileManager;
 import net.wisienek.bellamod.util.PermissionHandler;
 import org.slf4j.Logger;
 
@@ -69,6 +77,10 @@ public class BellaMod {
 
 		PermissionHandler.initialize();
 		CharacterDataManager.getInstance().initialize(event.getServer());
+
+		AbilityTemplateFileManager.copyDefaultTemplates(event.getServer());
+
+		AbilityTemplateFileManager.handleDeletedAbilities(event.getServer());
 
 		AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
 		manager.populateFromRegistry(event.getServer());
@@ -121,6 +133,47 @@ public class BellaMod {
 		public void onServerStopping(ServerStoppingEvent event) {
 			LOGGER.info("Server stopping - saving all character data");
 			CharacterDataManager.getInstance().saveAll();
+		}
+
+		@SubscribeEvent
+		public void onPlayerInteractEntity(PlayerInteractEvent.EntityInteract event) {
+			if (event.getTarget() instanceof Player targetPlayer && event.getEntity() instanceof ServerPlayer admin) {
+				if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND &&
+						admin.getMainHandItem().isEmpty()) {
+					if (PermissionHandler.canOpenAdminPanel(admin)) {
+						NetworkHandler.sendToClient(admin, new SyncCharacterDataPacket(
+								CharacterDataManager.getInstance().getOrCreateData(targetPlayer.getUUID()), true));
+						event.setCanceled(true);
+					}
+				}
+			}
+		}
+
+		@SubscribeEvent
+		public void onRegisterCommands(RegisterCommandsEvent event) {
+			event.getDispatcher().register(Commands.literal("adminpanel")
+					.requires(source -> source.hasPermission(2) ||
+							(source.getEntity() instanceof ServerPlayer player &&
+									PermissionHandler.canOpenAdminPanel(player)))
+					.then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
+							.executes(context -> {
+								ServerPlayer admin = context.getSource().getPlayerOrException();
+								ServerPlayer target = net.minecraft.commands.arguments.EntityArgument.getPlayer(context,
+										"player");
+
+								if (!PermissionHandler.canOpenAdminPanel(admin)) {
+									context.getSource()
+											.sendFailure(Component.translatable("bellamod.admin.no_permission"));
+									return 0;
+								}
+
+								NetworkHandler.sendToClient(admin, new SyncCharacterDataPacket(
+										CharacterDataManager.getInstance().getOrCreateData(target.getUUID()), true));
+								context.getSource()
+										.sendSuccess(() -> Component.translatable("bellamod.admin.panel.opened",
+												target.getName().getString()), true);
+								return 1;
+							})));
 		}
 	}
 

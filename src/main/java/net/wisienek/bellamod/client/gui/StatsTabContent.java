@@ -5,14 +5,20 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.wisienek.bellamod.data.AbilityStatus;
+import net.wisienek.bellamod.data.AbilityTemplate;
+import net.wisienek.bellamod.data.AbilityTemplateManager;
+import net.wisienek.bellamod.data.AbilityType;
 import net.wisienek.bellamod.data.CharacterAbility;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class StatsTabContent {
 
@@ -77,8 +83,8 @@ public class StatsTabContent {
 		statY = renderStatLine(g, mouseX, mouseY, x, statY, "bellamod.stat.strength", data.getBaseStrength(),
 				data.getStrength(), buildSources(data, StatKey.STRENGTH));
 
-		statY = renderStatLine(g, mouseX, mouseY, x, statY, "bellamod.stat.agility", safeGetBaseAgility(data),
-				safeGetTotalAgility(data), buildSources(data, StatKey.AGILITY));
+		statY = renderStatLine(g, mouseX, mouseY, x, statY, "bellamod.stat.agility", data.getBaseAgility(),
+				data.getAgility(), buildSources(data, StatKey.AGILITY));
 
 		statY = renderStatLine(g, mouseX, mouseY, x, statY, "bellamod.stat.intelligence", data.getBaseIntelligence(),
 				data.getIntelligence(), buildSources(data, StatKey.INTELLIGENCE));
@@ -99,25 +105,105 @@ public class StatsTabContent {
 		if (abilities == null)
 			abilities = List.of();
 
-		int contentHeight = Math.max(16, abilities.size() * 14 + 6);
-		int viewHeight = (clipY2 - clipY1);
-		maxScroll = Math.max(0, contentHeight - viewHeight);
-		scroll = clamp(scroll, 0, maxScroll);
+		abilities = abilities.stream()
+				.filter(a -> a.getStatus() != net.wisienek.bellamod.data.AbilityStatus.REJECTED)
+				.collect(Collectors.toList());
 
-		g.enableScissor(clipX1, clipY1, clipX2, clipY2);
+		Map<String, CharacterAbility> groupedAbilities = new HashMap<>();
+		for (CharacterAbility ability : abilities) {
+			String templateId = ability.getTemplateId();
+			if (templateId == null || templateId.isEmpty())
+				continue;
+
+			CharacterAbility existing = groupedAbilities.get(templateId);
+			if (existing == null) {
+				groupedAbilities.put(templateId, ability);
+			} else {
+				int existingLevel = existing.getLevel();
+				int newLevel = ability.getLevel();
+				if (newLevel > existingLevel) {
+					groupedAbilities.put(templateId, ability);
+				}
+			}
+		}
+
+		abilities = new ArrayList<>(groupedAbilities.values());
+
+		int adjustedClipY1 = clipY1 - 12;
+		g.enableScissor(clipX1, adjustedClipY1, clipX2, clipY2);
 
 		if (abilities.isEmpty()) {
 			g.drawString(Minecraft.getInstance().font, Component.translatable("bellamod.character.stats.no_abilities"),
 					x,
 					innerY, 0xAAAAAA, false);
+			int contentHeight = 16;
+			int viewHeight = (clipY2 - clipY1);
+			maxScroll = Math.max(0, contentHeight - viewHeight);
 		} else {
-			abilities = abilities.stream().sorted(Comparator.comparing(a -> safeAbilityName(a).toLowerCase())).toList();
-
+			Map<AbilityType, List<CharacterAbility>> abilitiesByCategory = new EnumMap<>(AbilityType.class);
 			for (CharacterAbility a : abilities) {
-				g.drawString(Minecraft.getInstance().font, Component.literal("• " + safeAbilityName(a)), x, innerY,
-						0xFFFFCC,
-						false);
+				AbilityType type = a.getType();
+				abilitiesByCategory.computeIfAbsent(type, k -> new ArrayList<>()).add(a);
+			}
+
+			List<AbilityType> sortedCategories = abilitiesByCategory.keySet().stream()
+					.sorted(Comparator.comparing(Enum::name))
+					.toList();
+
+			int maxNameWidth = 0;
+			for (AbilityType category : sortedCategories) {
+				List<CharacterAbility> categoryAbilities = abilitiesByCategory.get(category);
+				categoryAbilities.sort(Comparator.comparing(a -> getAbilityName(a).toLowerCase()));
+				for (CharacterAbility a : categoryAbilities) {
+					String name = getAbilityName(a);
+					int nameWidth = Minecraft.getInstance().font.width("• " + name);
+					maxNameWidth = Math.max(maxNameWidth, nameWidth);
+				}
+			}
+
+			int totalItems = abilities.size() + sortedCategories.size();
+			int contentHeight = Math.max(16, totalItems * 14 + sortedCategories.size() * 2 + 6);
+			int viewHeight = (clipY2 - clipY1);
+			maxScroll = Math.max(0, contentHeight - viewHeight);
+			scroll = clamp(scroll, 0, maxScroll);
+
+			for (AbilityType category : sortedCategories) {
+				List<CharacterAbility> categoryAbilities = abilitiesByCategory.get(category);
+				categoryAbilities.sort(Comparator.comparing(a -> getAbilityName(a).toLowerCase()));
+
+				String categoryName = Component.translatable("bellamod.ability.type." + category.name().toLowerCase())
+						.getString();
+				g.drawString(Minecraft.getInstance().font, Component.literal("§l" + categoryName), x, innerY,
+						0xFFAAAAAA, false);
 				innerY += 14;
+
+				for (CharacterAbility a : categoryAbilities) {
+					String name = getAbilityName(a);
+					int level = a.getLevel();
+					net.wisienek.bellamod.data.AbilityStatus status = a.getStatus();
+
+					boolean inView = innerY >= clipY1 && innerY + 14 <= clipY2;
+					boolean hovered = inView && mouseX >= x && mouseX < x + width - 20 && mouseY >= innerY
+							&& mouseY < innerY + 14;
+					if (hovered) {
+						List<Component> tooltip = buildAbilityTooltip(a, level);
+						screen.queueTooltip(tooltip, mouseX, mouseY);
+					}
+
+					String bulletPoint = Component.translatable("bellamod.gui.bullet_point").getString();
+					int nameColor = status == net.wisienek.bellamod.data.AbilityStatus.PENDING ? 0xFFFFFF55 : 0xFFFFCC;
+					String displayName = bulletPoint + name
+							+ (status == net.wisienek.bellamod.data.AbilityStatus.PENDING ? " (Pending)" : "");
+					g.drawString(Minecraft.getInstance().font, Component.literal(displayName), x, innerY,
+							nameColor,
+							false);
+
+					int starX = x + maxNameWidth + 8;
+					renderLevelStars(g, starX, innerY, level);
+
+					innerY += 14;
+				}
+				innerY += 2;
 			}
 		}
 
@@ -133,7 +219,9 @@ public class StatsTabContent {
 
 		g.drawString(Minecraft.getInstance().font, Component.translatable(statKeyTranslation), x, y, 0xA0A0A0, false);
 
-		String valueText = base + " -> " + total + " (" + (delta >= 0 ? "+" : "") + delta + ")";
+		String arrow = Component.translatable("bellamod.stat.value_arrow").getString();
+		String deltaSign = delta >= 0 ? Component.translatable("bellamod.stat.delta_positive").getString() : "";
+		String valueText = base + arrow + total + " (" + deltaSign + delta + ")";
 		int valueX = x + 110;
 		int valueW = 120;
 
@@ -189,11 +277,21 @@ public class StatsTabContent {
 			out.add(Component.literal(" "));
 			out.add(Component.translatable(group.translationKey));
 
-			list.sort(Comparator.comparing(a -> a.name.toLowerCase()));
+			Map<String, Integer> aggregated = new HashMap<>();
 			for (AbilitySource s : list) {
-				String sign = s.value >= 0 ? "+" : "";
-				out.add(Component.literal("  • " + s.name + ": " + sign + s.value));
+				aggregated.merge(s.name, s.value, Integer::sum);
 			}
+
+			aggregated.entrySet().stream()
+					.sorted(Map.Entry.comparingByKey(String.CASE_INSENSITIVE_ORDER))
+					.forEach(entry -> {
+						String sign = entry.getValue() >= 0
+								? Component.translatable("bellamod.stat.delta_positive").getString()
+								: "";
+						String bulletPoint = Component.translatable("bellamod.gui.bullet_point").getString();
+						out.add(Component
+								.literal("  " + bulletPoint + entry.getKey() + ": " + sign + entry.getValue()));
+					});
 		}
 
 		return out;
@@ -206,23 +304,23 @@ public class StatsTabContent {
 
 		List<AbilitySource> out = new ArrayList<>();
 		for (CharacterAbility a : abilities) {
-			if (!safeIsApproved(a))
+			if (a.getStatus() != AbilityStatus.APPROVED)
 				continue;
 
 			int v = switch (stat) {
-				case STRENGTH -> safeStrengthMod(a);
-				case AGILITY -> safeAgilityMod(a);
-				case INTELLIGENCE -> safeIntelligenceMod(a);
+				case STRENGTH -> a.getStrengthModifier();
+				case AGILITY -> a.getAgilityModifier();
+				case INTELLIGENCE -> a.getIntelligenceModifier();
 			};
 
 			if (v != 0)
-				out.add(new AbilitySource(detectGroup(a), safeAbilityName(a), v));
+				out.add(new AbilitySource(detectGroup(a), getAbilityName(a), v));
 		}
 		return out;
 	}
 
 	private Group detectGroup(CharacterAbility a) {
-		String id = safeTemplateId(a).toLowerCase();
+		String id = a.getTemplateId() != null ? a.getTemplateId().toLowerCase() : "";
 		if (id.startsWith("offensive_") || id.startsWith("combat_"))
 			return Group.OFFENSIVE;
 		if (id.startsWith("defensive_"))
@@ -255,76 +353,86 @@ public class StatsTabContent {
 		return Math.max(min, Math.min(max, v));
 	}
 
-	// ---- Safe access helpers ----
+	private static String getAbilityName(CharacterAbility a) {
+		String customName = a.getCustomName();
+		if (customName != null && !customName.isBlank()) {
+			return customName;
+		}
+		String templateId = a.getTemplateId();
+		return templateId != null && !templateId.isEmpty() ? templateId
+				: Component.translatable("bellamod.ability.unknown").getString();
+	}
 
-	private static int safeGetBaseAgility(PlayerCharacterData data) {
-		try {
-			return (int) data.getClass().getMethod("getBaseAgility").invoke(data);
-		} catch (Exception ignored) {
-			return 10;
+	private static void renderLevelStars(GuiGraphics g, int x, int y, int level) {
+		int starY = y - 2;
+		for (int i = 1; i <= 5; i++) {
+			int starX = x + (i - 1) * (StarRenderer.getStarHeight() + 2);
+			if (i <= level) {
+				StarRenderer.renderFilledStar(g, starX, starY);
+			} else {
+				StarRenderer.renderOutlinedStar(g, starX, starY);
+			}
 		}
 	}
 
-	private static int safeGetTotalAgility(PlayerCharacterData data) {
-		try {
-			return (int) data.getClass().getMethod("getAgility").invoke(data);
-		} catch (Exception ignored) {
-			return safeGetBaseAgility(data);
-		}
-	}
+	private List<Component> buildAbilityTooltip(CharacterAbility ability, int level) {
+		List<Component> tooltip = new ArrayList<>();
 
-	private static boolean safeIsApproved(CharacterAbility a) {
-		try {
-			return (boolean) a.getClass().getMethod("isApproved").invoke(a);
-		} catch (Exception ignored) {
-			return true;
-		}
-	}
+		String name = getAbilityName(ability);
+		tooltip.add(Component.literal(name));
 
-	private static String safeAbilityName(CharacterAbility a) {
-		try {
-			String cn = (String) a.getClass().getMethod("getCustomName").invoke(a);
-			if (cn != null && !cn.isBlank())
-				return cn;
-		} catch (Exception ignored) {
-		}
-		try {
-			return (String) a.getClass().getMethod("getTemplateId").invoke(a);
-		} catch (Exception ignored) {
-		}
-		return "Ability";
-	}
+		String templateId = ability.getTemplateId();
+		if (templateId != null && !templateId.isEmpty()) {
+			AbilityTemplateManager manager = AbilityTemplateManager
+					.getInstance();
+			AbilityTemplate template = manager.get(templateId);
+			if (template != null && template.getDescription() != null && !template.getDescription().isEmpty()) {
+				tooltip.add(Component.literal(" "));
+				tooltip.add(Component.literal(template.getDescription()));
+			}
 
-	private static String safeTemplateId(CharacterAbility a) {
-		try {
-			return (String) a.getClass().getMethod("getTemplateId").invoke(a);
-		} catch (Exception ignored) {
-			return "";
 		}
-	}
 
-	private static int safeStrengthMod(CharacterAbility a) {
-		try {
-			return (int) a.getClass().getMethod("getStrengthModifier").invoke(a);
-		} catch (Exception ignored) {
-			return 0;
-		}
-	}
+		tooltip.add(Component.literal(" "));
+		tooltip.add(Component.translatable("bellamod.ability.tooltip.level", level));
 
-	private static int safeAgilityMod(CharacterAbility a) {
-		try {
-			return (int) a.getClass().getMethod("getAgilityModifier").invoke(a);
-		} catch (Exception ignored) {
-			return 0;
-		}
-	}
+		int strMod = ability.getStrengthModifier();
+		int agiMod = ability.getAgilityModifier();
+		int intMod = ability.getIntelligenceModifier();
 
-	private static int safeIntelligenceMod(CharacterAbility a) {
-		try {
-			return (int) a.getClass().getMethod("getIntelligenceModifier").invoke(a);
-		} catch (Exception ignored) {
-			return 0;
+		if (strMod != 0 || agiMod != 0 || intMod != 0) {
+			tooltip.add(Component.literal(" "));
+			tooltip.add(Component.translatable("bellamod.ability.tooltip.modifiers"));
+			if (strMod != 0) {
+				String sign = strMod >= 0
+						? Component.translatable("bellamod.stat.delta_positive").getString()
+						: "";
+				String bulletPoint = Component.translatable("bellamod.gui.bullet_point").getString();
+				tooltip.add(Component.literal(
+						"  " + bulletPoint + Component.translatable("bellamod.stat.strength").getString() + ": " + sign
+								+ strMod));
+			}
+			if (agiMod != 0) {
+				String sign = agiMod >= 0
+						? Component.translatable("bellamod.stat.delta_positive").getString()
+						: "";
+				String bulletPoint = Component.translatable("bellamod.gui.bullet_point").getString();
+				tooltip.add(Component.literal(
+						"  " + bulletPoint + Component.translatable("bellamod.stat.agility").getString() + ": " + sign
+								+ agiMod));
+			}
+			if (intMod != 0) {
+				String sign = intMod >= 0
+						? Component.translatable("bellamod.stat.delta_positive").getString()
+						: "";
+				String bulletPoint = Component.translatable("bellamod.gui.bullet_point").getString();
+				tooltip.add(Component
+						.literal("  " + bulletPoint + Component.translatable("bellamod.stat.intelligence").getString()
+								+ ": " + sign + intMod));
+			}
 		}
+
+		return tooltip;
 	}
 
 	private enum StatKey {

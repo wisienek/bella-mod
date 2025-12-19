@@ -1,5 +1,9 @@
 package net.wisienek.bellamod.data;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -21,11 +25,16 @@ public class AbilityTemplate {
 	private int baseCost;
 	private int costPerLevel;
 
+	private boolean isCustom = false;
+	private List<UUID> whitelist = new ArrayList<>();
+
 	public AbilityTemplate() {
 		this.id = "";
 		this.name = "";
 		this.description = "";
 		this.type = AbilityType.OFFENSIVE;
+		this.isCustom = false;
+		this.whitelist = new java.util.ArrayList<>();
 	}
 
 	public AbilityTemplate(String id, String name, String description, AbilityType type,
@@ -154,6 +163,39 @@ public class AbilityTemplate {
 
 	public void setCostPerLevel(int costPerLevel) {
 		this.costPerLevel = costPerLevel;
+	}
+
+	public boolean isCustom() {
+		return isCustom;
+	}
+
+	public void setCustom(boolean isCustom) {
+		this.isCustom = isCustom;
+	}
+
+	public List<UUID> getWhitelist() {
+		return new ArrayList<>(whitelist);
+	}
+
+	public void setWhitelist(List<UUID> whitelist) {
+		this.whitelist = whitelist != null ? new ArrayList<>(whitelist) : new ArrayList<>();
+	}
+
+	public void addToWhitelist(UUID uuid) {
+		if (uuid != null && !whitelist.contains(uuid)) {
+			whitelist.add(uuid);
+		}
+	}
+
+	public void removeFromWhitelist(UUID uuid) {
+		whitelist.remove(uuid);
+	}
+
+	public boolean isWhitelisted(UUID uuid) {
+		if (!isCustom || whitelist.isEmpty()) {
+			return true;
+		}
+		return whitelist.contains(uuid);
 	}
 
 	// =========================

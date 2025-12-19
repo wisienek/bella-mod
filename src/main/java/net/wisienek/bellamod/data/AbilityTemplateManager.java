@@ -53,6 +53,15 @@ public class AbilityTemplateManager {
 		BellaMod.LOGGER.debug("Registered ability template: {}", template.getId());
 	}
 
+	/**
+	 * Removes a template by ID.
+	 */
+	public void remove(String id) {
+		if (id != null && templates.remove(id) != null) {
+			BellaMod.LOGGER.debug("Removed ability template: {}", id);
+		}
+	}
+
 	// =========================
 	// Access
 	// =========================
@@ -91,9 +100,22 @@ public class AbilityTemplateManager {
 
 	/**
 	 * Populate from DataPackRegistry (called after datapack reload).
+	 * Preserves custom templates.
 	 */
 	public void populateFromRegistry(MinecraftServer server) {
+		Map<String, AbilityTemplate> customTemplates = new HashMap<>();
+		for (Map.Entry<String, AbilityTemplate> entry : templates.entrySet()) {
+			if (entry.getValue().isCustom()) {
+				customTemplates.put(entry.getKey(), entry.getValue());
+			}
+		}
+
 		clear();
+
+		for (Map.Entry<String, AbilityTemplate> entry : customTemplates.entrySet()) {
+			templates.put(entry.getKey(), entry.getValue());
+		}
+
 		try {
 			BellaMod.LOGGER.info("Attempting to populate from DataPackRegistry...");
 			var registryAccess = server.registryAccess();
@@ -114,9 +136,18 @@ public class AbilityTemplateManager {
 						if (template.getId() == null || template.getId().isEmpty()) {
 							template.setId(key.location().toString());
 						}
+
+						if (templates.containsKey(template.getId()) && templates.get(template.getId()).isCustom()) {
+							BellaMod.LOGGER.debug("Skipping datapack template {} - custom template exists",
+									template.getId());
+							continue;
+						}
+
+						template.setCustom(false);
 						add(template);
 					}
-					BellaMod.LOGGER.info("Populated {} templates from DataPackRegistry", templates.size());
+					BellaMod.LOGGER.info("Populated {} templates from DataPackRegistry ({} custom preserved)",
+							templates.size() - customTemplates.size(), customTemplates.size());
 				} else {
 					BellaMod.LOGGER.warn(
 							"Registry exists but is empty! Check file location: data/bellamod/bellamod/ability_templates/");
