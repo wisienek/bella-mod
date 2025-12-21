@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.wisienek.bellamod.util.TextSanitizer;
 
 /**
  * Data-only ability template loaded from datapacks (JSON).
@@ -27,6 +28,7 @@ public class AbilityTemplate {
 
 	private boolean isCustom = false;
 	private List<UUID> whitelist = new ArrayList<>();
+	private boolean whitelistMode = true;
 
 	public AbilityTemplate() {
 		this.id = "";
@@ -74,7 +76,12 @@ public class AbilityTemplate {
 				}),
 				costCodec.fieldOf("cost").forGetter(t -> new int[] {
 						t.getBaseCost(), t.getCostPerLevel()
-				})).apply(instance, (id, name, description, type, modifiers, cost) -> {
+				}),
+				Codec.BOOL.optionalFieldOf("custom", false).forGetter(AbilityTemplate::isCustom),
+				Codec.STRING.listOf().optionalFieldOf("whitelist", List.of())
+						.forGetter(t -> t.getWhitelist().stream().map(UUID::toString).toList()),
+				Codec.BOOL.optionalFieldOf("whitelist_mode", true).forGetter(AbilityTemplate::isWhitelistMode))
+				.apply(instance, (id, name, description, type, modifiers, cost, isCustom, whitelist, whitelistMode) -> {
 					AbilityTemplate template = new AbilityTemplate();
 					template.setId(id);
 					template.setName(name);
@@ -85,6 +92,9 @@ public class AbilityTemplate {
 					template.setIntelligencePerLevel(modifiers[2]);
 					template.setBaseCost(cost[0]);
 					template.setCostPerLevel(cost[1]);
+					template.setCustom(isCustom);
+					template.setWhitelist(TextSanitizer.parseUuidList(whitelist));
+					template.setWhitelistMode(whitelistMode);
 					return template;
 				});
 	});
@@ -181,6 +191,14 @@ public class AbilityTemplate {
 		this.whitelist = whitelist != null ? new ArrayList<>(whitelist) : new ArrayList<>();
 	}
 
+	public boolean isWhitelistMode() {
+		return whitelistMode;
+	}
+
+	public void setWhitelistMode(boolean whitelistMode) {
+		this.whitelistMode = whitelistMode;
+	}
+
 	public void addToWhitelist(UUID uuid) {
 		if (uuid != null && !whitelist.contains(uuid)) {
 			whitelist.add(uuid);
@@ -193,9 +211,13 @@ public class AbilityTemplate {
 
 	public boolean isWhitelisted(UUID uuid) {
 		if (!isCustom || whitelist.isEmpty()) {
-			return true;
+			return whitelistMode || whitelist.isEmpty();
 		}
-		return whitelist.contains(uuid);
+		if (uuid == null) {
+			return !whitelistMode;
+		}
+		boolean contains = whitelist.contains(uuid);
+		return whitelistMode ? contains : !contains;
 	}
 
 	// =========================

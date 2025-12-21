@@ -5,6 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.wisienek.bellamod.client.gui.AdminPanelScreen;
+import net.wisienek.bellamod.client.gui.BaseAdminPanelScreen;
 
 import java.util.UUID;
 
@@ -38,6 +39,13 @@ public class ClientPacketHandlers {
                 }
                 mc.setScreen(new AdminPanelScreen(targetUUID, targetName));
             }
+        }
+    }
+
+    public static void handleOpenBaseAdminPanel() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.setScreen(new BaseAdminPanelScreen(null));
         }
     }
 }

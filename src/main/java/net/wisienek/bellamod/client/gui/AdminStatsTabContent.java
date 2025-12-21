@@ -15,6 +15,7 @@ import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.AdminActionPacket;
+import net.wisienek.bellamod.util.TextSanitizer;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -278,7 +279,7 @@ public class AdminStatsTabContent {
                                         .build();
                                 approveBtn.setFGColor(0xFF55FF55);
                                 screen.addPublicWidget(approveBtn);
-                                abilityButtons.add(new AbilityActionButton(approveBtn, ability.getId()));
+                                abilityButtons.add(new AbilityActionButton(approveBtn));
 
                                 Button rejectBtn = Button
                                         .builder(Component.translatable("bellamod.admin.stats.reject_button"),
@@ -289,7 +290,7 @@ public class AdminStatsTabContent {
                                         .build();
                                 rejectBtn.setFGColor(0xFFFF5555);
                                 screen.addPublicWidget(rejectBtn);
-                                abilityButtons.add(new AbilityActionButton(rejectBtn, ability.getId()));
+                                abilityButtons.add(new AbilityActionButton(rejectBtn));
                             }
                         }
 
@@ -306,7 +307,7 @@ public class AdminStatsTabContent {
                                         .build();
                                 removeBtn.setFGColor(0xFFFF5555);
                                 screen.addPublicWidget(removeBtn);
-                                abilityButtons.add(new AbilityActionButton(removeBtn, ability.getId()));
+                                abilityButtons.add(new AbilityActionButton(removeBtn));
                             }
                         }
                     }
@@ -424,7 +425,9 @@ public class AdminStatsTabContent {
             AbilityTemplate template = manager.get(templateId);
             if (template != null && template.getDescription() != null && !template.getDescription().isEmpty()) {
                 tooltip.add(Component.literal(" "));
-                tooltip.add(Component.literal(template.getDescription()));
+                for (String line : template.getDescription().split("\n")) {
+                    tooltip.add(Component.literal(TextSanitizer.colorizeLegacy(line)));
+                }
             }
         }
 
@@ -476,11 +479,17 @@ public class AdminStatsTabContent {
     private static String getAbilityName(CharacterAbility a) {
         String customName = a.getCustomName();
         if (customName != null && !customName.isBlank()) {
-            return customName;
+            return TextSanitizer.colorizeLegacy(customName);
         }
         String templateId = a.getTemplateId();
-        return templateId != null && !templateId.isEmpty() ? templateId
-                : Component.translatable("bellamod.ability.unknown").getString();
+        if (templateId != null && !templateId.isEmpty()) {
+            AbilityTemplate template = AbilityTemplateManager.getInstance().get(templateId);
+            if (template != null && template.getName() != null && !template.getName().isBlank()) {
+                return TextSanitizer.colorizeLegacy(template.getName());
+            }
+            return templateId;
+        }
+        return Component.translatable("bellamod.ability.unknown").getString();
     }
 
     private static void renderLevelStars(GuiGraphics g, int x, int y, int level) {
@@ -519,11 +528,9 @@ public class AdminStatsTabContent {
 
     private static class AbilityActionButton {
         final Button button;
-        final UUID abilityId;
 
-        AbilityActionButton(Button button, UUID abilityId) {
+        AbilityActionButton(Button button) {
             this.button = button;
-            this.abilityId = abilityId;
         }
     }
 }

@@ -15,6 +15,7 @@ import net.wisienek.bellamod.data.CharacterAbility;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.AdminActionPacket;
+import net.wisienek.bellamod.util.TextSanitizer;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
@@ -144,7 +145,8 @@ public class AdminAbilitySelectionScreen extends Screen {
             }
         }
 
-        availableAbilities.sort(Comparator.comparing(e -> e.template.getName().toLowerCase()));
+        availableAbilities.sort(Comparator
+                .comparing(e -> TextSanitizer.stripLegacyFormatting(e.template.getName()).toLowerCase()));
     }
 
     private void updateAbilityButtons() {
@@ -158,8 +160,8 @@ public class AdminAbilitySelectionScreen extends Screen {
                 .filter(e -> {
                     if (filterText.isEmpty())
                         return true;
-                    String name = e.template.getName().toLowerCase();
-                    String desc = e.template.getDescription().toLowerCase();
+                    String name = TextSanitizer.stripLegacyFormatting(e.template.getName()).toLowerCase();
+                    String desc = TextSanitizer.stripLegacyFormatting(e.template.getDescription()).toLowerCase();
                     String levelStr = String.valueOf(e.level);
                     String levelText = "level " + levelStr;
                     return name.contains(filterText) || desc.contains(filterText)
@@ -175,6 +177,7 @@ public class AdminAbilitySelectionScreen extends Screen {
         int buttonSpacing = 5;
         int buttonX2 = leftPos + POPUP_WIDTH - 10 - buttonWidth;
         int buttonX1 = buttonX2 - buttonWidth - buttonSpacing;
+        int buttonX3 = buttonX1 - buttonWidth - buttonSpacing;
 
         for (AbilityEntry entry : filtered) {
             if (y + ITEM_HEIGHT >= topPos + adjustedListTop && y < topPos + LIST_BOTTOM) {
@@ -199,9 +202,23 @@ public class AdminAbilitySelectionScreen extends Screen {
                 freeBtn.setFGColor(0xFF55FF55);
                 addRenderableWidget(freeBtn);
                 abilityButtons.add(freeBtn);
+
+                Button editBtn = Button
+                        .builder(Component.translatable("bellamod.gui.edit"),
+                                b -> openEdit(entry.template))
+                        .bounds(buttonX3, buttonY, buttonWidth, buttonHeight)
+                        .tooltip(Tooltip.create(Component.translatable("bellamod.admin.ability.edit_custom")))
+                        .build();
+                editBtn.setFGColor(0xFF55AAFF);
+                addRenderableWidget(editBtn);
+                abilityButtons.add(editBtn);
             }
             y += ITEM_HEIGHT;
         }
+    }
+
+    private void openEdit(AbilityTemplate template) {
+        Minecraft.getInstance().setScreen(new CustomAbilityCreationScreen(this, template));
     }
 
     @Override
@@ -248,8 +265,8 @@ public class AdminAbilitySelectionScreen extends Screen {
                 .filter(e -> {
                     if (filterText.isEmpty())
                         return true;
-                    String name = e.template.getName().toLowerCase();
-                    String desc = e.template.getDescription().toLowerCase();
+                    String name = TextSanitizer.stripLegacyFormatting(e.template.getName()).toLowerCase();
+                    String desc = TextSanitizer.stripLegacyFormatting(e.template.getDescription()).toLowerCase();
                     String levelStr = String.valueOf(e.level);
                     String levelText = "level " + levelStr;
                     return name.contains(filterText) || desc.contains(filterText)
@@ -283,9 +300,10 @@ public class AdminAbilitySelectionScreen extends Screen {
 
     private void renderAbilityEntry(GuiGraphics g, AbilityEntry entry, int x, int y, int mouseX, int mouseY) {
         AbilityTemplate template = entry.template;
-        String name = template.getName();
+        String resetCode = "§r";
+        String name = TextSanitizer.colorizeLegacy(template.getName());
         if (entry.isLevelUp) {
-            name += " " + Component.translatable("bellamod.ability.level", entry.level).getString();
+            name += resetCode + " " + Component.translatable("bellamod.ability.level", entry.level).getString();
         }
 
         int buttonWidth = 50;
@@ -342,8 +360,8 @@ public class AdminAbilitySelectionScreen extends Screen {
                     .filter(e -> {
                         if (filterText.isEmpty())
                             return true;
-                        String name = e.template.getName().toLowerCase();
-                        String desc = e.template.getDescription().toLowerCase();
+                        String name = TextSanitizer.stripLegacyFormatting(e.template.getName()).toLowerCase();
+                        String desc = TextSanitizer.stripLegacyFormatting(e.template.getDescription()).toLowerCase();
                         String levelStr = String.valueOf(e.level);
                         String levelText = "level " + levelStr;
                         return name.contains(filterText) || desc.contains(filterText)
@@ -398,6 +416,7 @@ public class AdminAbilitySelectionScreen extends Screen {
 
     private static class AbilityEntry {
         final AbilityTemplate template;
+        @SuppressWarnings("unused")
         final CharacterAbility existing;
         final int level;
         final int cost;

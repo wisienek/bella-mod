@@ -155,6 +155,22 @@ public class BellaMod {
 					.requires(source -> source.hasPermission(2) ||
 							(source.getEntity() instanceof ServerPlayer player &&
 									PermissionHandler.canOpenAdminPanel(player)))
+					.executes(context -> {
+						ServerPlayer admin = context.getSource().getPlayerOrException();
+
+						if (!PermissionHandler.canOpenAdminPanel(admin)) {
+							context.getSource()
+									.sendFailure(Component.translatable("bellamod.admin.no_permission"));
+							return 0;
+						}
+
+						// Open base admin panel (no player context)
+						NetworkHandler.sendToClient(admin,
+								new net.wisienek.bellamod.network.packets.OpenBaseAdminPanelPacket());
+						context.getSource()
+								.sendSuccess(() -> Component.translatable("bellamod.admin.base_panel.opened"), true);
+						return 1;
+					})
 					.then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
 							.executes(context -> {
 								ServerPlayer admin = context.getSource().getPlayerOrException();

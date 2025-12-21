@@ -18,6 +18,7 @@ import net.wisienek.bellamod.data.CharacterAbility;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.RequestAbilityPacket;
+import net.wisienek.bellamod.util.TextSanitizer;
 
 import javax.annotation.Nonnull;
 import java.text.SimpleDateFormat;
@@ -173,7 +174,8 @@ public class AbilitySelectionScreen extends Screen {
             }
         }
 
-        availableAbilities.sort(Comparator.comparing(e -> e.template.getName().toLowerCase()));
+        availableAbilities.sort(
+                Comparator.comparing(e -> TextSanitizer.stripLegacyFormatting(e.template.getName()).toLowerCase()));
         net.wisienek.bellamod.BellaMod.LOGGER.info("Available abilities: {} entries", availableAbilities.size());
     }
 
@@ -240,7 +242,7 @@ public class AbilitySelectionScreen extends Screen {
 
         if (hoveredEntry != null) {
             List<Component> tooltip = new ArrayList<>();
-            String description = hoveredEntry.template.getDescription();
+            String description = TextSanitizer.colorizeLegacy(hoveredEntry.template.getDescription());
             if (!description.isEmpty()) {
                 List<Component> wrappedLines = wrapTooltipText(description);
                 tooltip.addAll(wrappedLines);
@@ -325,17 +327,18 @@ public class AbilitySelectionScreen extends Screen {
             }
         }
 
-        String name = template.getName();
+        String resetCode = "§r";
+        String name = TextSanitizer.colorizeLegacy(template.getName());
         if (isLevelUp) {
-            name += " (Level " + level + ")";
+            name += resetCode + " " + Component.translatable("bellamod.ability.level", level).getString();
         }
         if (entry.isRejected) {
-            name += " [Rejected]";
+            name += resetCode + " " + Component.translatable("bellamod.ability.status.rejected").getString();
         } else if (status == AbilityStatus.PENDING || entry.hasPending) {
-            name += " [Pending]";
+            name += resetCode + " " + Component.translatable("bellamod.ability.status.pending").getString();
         }
         if (onCooldown) {
-            name += " [Cooldown]";
+            name += resetCode + " " + Component.translatable("bellamod.ability.status.cooldown").getString();
         }
         g.drawString(font, name, x, y + 4, nameColor, false);
 
@@ -701,8 +704,8 @@ public class AbilitySelectionScreen extends Screen {
         return availableAbilities.stream()
                 .filter(e -> {
                     if (!filterText.isEmpty()) {
-                        String name = e.template.getName().toLowerCase();
-                        String desc = e.template.getDescription().toLowerCase();
+                        String name = TextSanitizer.stripLegacyFormatting(e.template.getName()).toLowerCase();
+                        String desc = TextSanitizer.stripLegacyFormatting(e.template.getDescription()).toLowerCase();
                         if (!name.contains(filterText) && !desc.contains(filterText)) {
                             return false;
                         }

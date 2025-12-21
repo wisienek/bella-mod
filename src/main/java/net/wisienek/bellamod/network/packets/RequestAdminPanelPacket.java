@@ -6,7 +6,6 @@ import net.minecraftforge.network.NetworkEvent;
 import net.wisienek.bellamod.data.CharacterDataManager;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
-import net.wisienek.bellamod.network.packets.SyncCharacterDataPacket;
 import net.wisienek.bellamod.util.PermissionHandler;
 
 import java.util.UUID;

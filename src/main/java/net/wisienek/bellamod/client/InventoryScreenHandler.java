@@ -10,7 +10,6 @@ import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.wisienek.bellamod.BellaMod;
-import net.wisienek.bellamod.client.ClientCharacterDataCache;
 import net.wisienek.bellamod.client.gui.InventoryTopTab;
 import net.wisienek.bellamod.client.gui.InventoryTopTabButton;
 import net.wisienek.bellamod.client.gui.TabbedCharacterScreen;

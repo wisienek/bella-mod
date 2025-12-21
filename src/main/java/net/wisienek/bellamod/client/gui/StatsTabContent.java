@@ -11,6 +11,7 @@ import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.AbilityType;
 import net.wisienek.bellamod.data.CharacterAbility;
 import net.wisienek.bellamod.data.PlayerCharacterData;
+import net.wisienek.bellamod.util.TextSanitizer;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -192,8 +193,10 @@ public class StatsTabContent {
 
 					String bulletPoint = Component.translatable("bellamod.gui.bullet_point").getString();
 					int nameColor = status == net.wisienek.bellamod.data.AbilityStatus.PENDING ? 0xFFFFFF55 : 0xFFFFCC;
+					String resetCode = "§r";
 					String displayName = bulletPoint + name
-							+ (status == net.wisienek.bellamod.data.AbilityStatus.PENDING ? " (Pending)" : "");
+							+ (status == net.wisienek.bellamod.data.AbilityStatus.PENDING ? resetCode + " (Pending)"
+									: "");
 					g.drawString(Minecraft.getInstance().font, Component.literal(displayName), x, innerY,
 							nameColor,
 							false);
@@ -356,11 +359,17 @@ public class StatsTabContent {
 	private static String getAbilityName(CharacterAbility a) {
 		String customName = a.getCustomName();
 		if (customName != null && !customName.isBlank()) {
-			return customName;
+			return TextSanitizer.colorizeLegacy(customName);
 		}
 		String templateId = a.getTemplateId();
-		return templateId != null && !templateId.isEmpty() ? templateId
-				: Component.translatable("bellamod.ability.unknown").getString();
+		if (templateId != null && !templateId.isEmpty()) {
+			AbilityTemplate template = AbilityTemplateManager.getInstance().get(templateId);
+			if (template != null && template.getName() != null && !template.getName().isBlank()) {
+				return TextSanitizer.colorizeLegacy(template.getName());
+			}
+			return templateId;
+		}
+		return Component.translatable("bellamod.ability.unknown").getString();
 	}
 
 	private static void renderLevelStars(GuiGraphics g, int x, int y, int level) {
@@ -388,7 +397,9 @@ public class StatsTabContent {
 			AbilityTemplate template = manager.get(templateId);
 			if (template != null && template.getDescription() != null && !template.getDescription().isEmpty()) {
 				tooltip.add(Component.literal(" "));
-				tooltip.add(Component.literal(template.getDescription()));
+				for (String line : template.getDescription().split("\n")) {
+					tooltip.add(Component.literal(TextSanitizer.colorizeLegacy(line)));
+				}
 			}
 
 		}

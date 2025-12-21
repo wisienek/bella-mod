@@ -2,19 +2,19 @@ package net.wisienek.bellamod.network.packets;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.AbilityType;
-import net.wisienek.bellamod.data.CharacterAbility;
-import net.wisienek.bellamod.data.CharacterDataManager;
-import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
-import net.wisienek.bellamod.network.packets.SyncAbilityTemplatesPacket;
+import net.wisienek.bellamod.util.AbilityTemplateFileManager;
 import net.wisienek.bellamod.util.PermissionHandler;
-import net.minecraft.server.MinecraftServer;
+import net.wisienek.bellamod.util.TextSanitizer;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -33,13 +33,15 @@ public class CreateCustomAbilityPacket {
     private final int intelligencePerLevel;
     private final int baseCost;
     private final int costPerLevel;
-    private final int level;
+    private final int maxLevel;
     private final int abilityCost;
     private final List<String> whitelist;
+    private final boolean whitelistMode;
 
     public CreateCustomAbilityPacket(UUID targetPlayerUUID, String id, String name, String description,
             AbilityType type, int strengthPerLevel, int agilityPerLevel, int intelligencePerLevel,
-            int baseCost, int costPerLevel, int level, int abilityCost, List<String> whitelist) {
+            int baseCost, int costPerLevel, int maxLevel, int abilityCost, List<String> whitelist,
+            boolean whitelistMode) {
         this.targetPlayerUUID = targetPlayerUUID;
         this.id = id;
         this.name = name;
@@ -50,9 +52,10 @@ public class CreateCustomAbilityPacket {
         this.intelligencePerLevel = intelligencePerLevel;
         this.baseCost = baseCost;
         this.costPerLevel = costPerLevel;
-        this.level = level;
+        this.maxLevel = maxLevel;
         this.abilityCost = abilityCost;
         this.whitelist = whitelist != null ? new ArrayList<>(whitelist) : new ArrayList<>();
+        this.whitelistMode = whitelistMode;
     }
 
     public static void encode(CreateCustomAbilityPacket packet, FriendlyByteBuf buf) {
@@ -66,8 +69,9 @@ public class CreateCustomAbilityPacket {
         buf.writeInt(packet.intelligencePerLevel);
         buf.writeInt(packet.baseCost);
         buf.writeInt(packet.costPerLevel);
-        buf.writeInt(packet.level);
+        buf.writeInt(packet.maxLevel);
         buf.writeInt(packet.abilityCost);
+        buf.writeBoolean(packet.whitelistMode);
         buf.writeInt(packet.whitelist.size());
         for (String entry : packet.whitelist) {
             buf.writeUtf(entry);
@@ -85,8 +89,9 @@ public class CreateCustomAbilityPacket {
         int intelligencePerLevel = buf.readInt();
         int baseCost = buf.readInt();
         int costPerLevel = buf.readInt();
-        int level = buf.readInt();
+        int maxLevel = buf.readInt();
         int abilityCost = buf.readInt();
+        boolean whitelistMode = buf.readBoolean();
         int whitelistSize = buf.readInt();
         List<String> whitelist = new ArrayList<>();
         for (int i = 0; i < whitelistSize; i++) {
@@ -94,7 +99,7 @@ public class CreateCustomAbilityPacket {
         }
         return new CreateCustomAbilityPacket(targetUUID, id, name, description, type,
                 strengthPerLevel, agilityPerLevel, intelligencePerLevel,
-                baseCost, costPerLevel, level, abilityCost, whitelist);
+                baseCost, costPerLevel, maxLevel, abilityCost, whitelist, whitelistMode);
     }
 
     public static void handle(CreateCustomAbilityPacket packet, Supplier<NetworkEvent.Context> ctx) {
@@ -109,17 +114,29 @@ public class CreateCustomAbilityPacket {
                 return;
             }
 
-            PlayerCharacterData data = CharacterDataManager.getInstance().getData(packet.targetPlayerUUID);
-            if (data == null) {
-                admin.sendSystemMessage(
-                        net.minecraft.network.chat.Component.translatable("bellamod.admin.player_not_found"));
+            MinecraftServer server = admin.getServer();
+            if (server == null) {
                 return;
             }
 
+            AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
+
+            // Preserve all formatting codes in name/description (normalize & to §)
+            String colorizedName = TextSanitizer.colorizeLegacy(packet.name);
+            String colorizedDescription = TextSanitizer.colorizeLegacy(packet.description);
+
+            // Only sluggify for ID generation (strips formatting)
+            String baseSlug = TextSanitizer.slugify(packet.name);
+            if (baseSlug.isBlank()) {
+                baseSlug = "custom-ability";
+            }
+            Path abilitiesDir = AbilityTemplateFileManager.getServerAbilitiesDir(server);
+            String uniqueSlug = ensureUniqueSlug(baseSlug, manager, abilitiesDir);
+
             AbilityTemplate template = new AbilityTemplate();
-            template.setId(packet.id);
-            template.setName(packet.name);
-            template.setDescription(packet.description);
+            template.setId(uniqueSlug);
+            template.setName(colorizedName);
+            template.setDescription(colorizedDescription);
             template.setType(packet.type);
             template.setStrengthPerLevel(packet.strengthPerLevel);
             template.setAgilityPerLevel(packet.agilityPerLevel);
@@ -127,6 +144,10 @@ public class CreateCustomAbilityPacket {
             template.setBaseCost(packet.baseCost);
             template.setCostPerLevel(packet.costPerLevel);
             template.setCustom(true);
+            template.setWhitelistMode(packet.whitelistMode);
+            template.setCostPerLevel(packet.costPerLevel);
+            template.setCustom(true);
+            template.setWhitelistMode(packet.whitelistMode);
 
             List<UUID> whitelistUUIDs = new ArrayList<>();
             if (!packet.whitelist.isEmpty()) {
@@ -135,7 +156,6 @@ public class CreateCustomAbilityPacket {
                         UUID uuid = UUID.fromString(entry);
                         whitelistUUIDs.add(uuid);
                     } catch (IllegalArgumentException e) {
-                        MinecraftServer server = admin.getServer();
                         if (server != null) {
                             ServerPlayer player = server.getPlayerList().getPlayerByName(entry);
                             if (player != null) {
@@ -150,25 +170,24 @@ public class CreateCustomAbilityPacket {
             }
             template.setWhitelist(whitelistUUIDs);
 
-            AbilityTemplateManager.getInstance().add(template);
+            manager.add(template);
 
-            CharacterAbility ability = template.createAbility(packet.level);
-            ability.setStatus(net.wisienek.bellamod.data.AbilityStatus.APPROVED);
-            ability.setCost(packet.abilityCost);
+            AbilityTemplateFileManager.saveTemplate(server, template);
 
-            data.addAbility(ability);
-            data.recalculateStats();
-
-            CharacterDataManager.getInstance().saveData(packet.targetPlayerUUID);
-            NetworkHandler.sendToClient(admin, new SyncCharacterDataPacket(data, false));
-
-            MinecraftServer server = admin.getServer();
-            if (server != null) {
-                Collection<AbilityTemplate> allTemplates = AbilityTemplateManager.getInstance().getAll();
-                NetworkHandler.broadcastToAll(server,
-                        new SyncAbilityTemplatesPacket(new ArrayList<>(allTemplates)));
-            }
+            Collection<AbilityTemplate> allTemplates = AbilityTemplateManager.getInstance().getAll();
+            NetworkHandler.broadcastToAll(server,
+                    new SyncAbilityTemplatesPacket(new ArrayList<>(allTemplates)));
         });
         ctx.get().setPacketHandled(true);
+    }
+
+    private static String ensureUniqueSlug(String baseSlug, AbilityTemplateManager manager, Path abilitiesDir) {
+        String candidate = baseSlug.isBlank() ? "custom-ability" : baseSlug;
+        int suffix = 2;
+        while (manager.has(candidate) || Files.exists(abilitiesDir.resolve(candidate + ".json"))) {
+            candidate = baseSlug + "-" + suffix;
+            suffix++;
+        }
+        return candidate;
     }
 }

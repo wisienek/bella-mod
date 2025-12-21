@@ -1,8 +1,10 @@
 package net.wisienek.bellamod.util;
 
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
@@ -19,6 +21,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -34,6 +37,30 @@ public class AbilityTemplateFileManager {
 
     private static final String RESOURCE_PATH = "data/bellamod/ability_templates/";
     private static final String SERVER_DATA_PATH = "data/bellamod/ability_templates/";
+
+    public static Path getServerAbilitiesDir(MinecraftServer server) {
+        return server.getServerDirectory().toPath().resolve(SERVER_DATA_PATH);
+    }
+
+    public static Path saveTemplate(MinecraftServer server, AbilityTemplate template) {
+        Path abilitiesDir = getServerAbilitiesDir(server);
+        try {
+            Files.createDirectories(abilitiesDir);
+            var result = AbilityTemplate.CODEC.encodeStart(JsonOps.INSTANCE, template);
+            if (result.result().isEmpty()) {
+                BellaMod.LOGGER.warn("Failed to encode ability template {}: {}", template.getId(), result.error());
+                return null;
+            }
+            JsonElement json = result.result().get();
+            String pretty = new GsonBuilder().setPrettyPrinting().create().toJson(json);
+            Path targetFile = abilitiesDir.resolve(template.getId() + ".json");
+            Files.writeString(targetFile, pretty, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+            return targetFile;
+        } catch (Exception e) {
+            BellaMod.LOGGER.error("Error saving ability template {}", template.getId(), e);
+            return null;
+        }
+    }
 
     /**
      * Copy default ability templates from mod resources to server data folder.
