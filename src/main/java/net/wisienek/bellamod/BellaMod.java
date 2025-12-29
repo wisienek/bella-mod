@@ -3,8 +3,6 @@ package net.wisienek.bellamod;
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.AddReloadListenerEvent;
@@ -34,9 +32,14 @@ import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.SyncAbilityTemplatesPacket;
 import net.wisienek.bellamod.network.packets.SyncCharacterDataPacket;
 import net.wisienek.bellamod.network.packets.SyncRaceTemplatesPacket;
+import net.wisienek.bellamod.config.ServerConfig;
 import net.wisienek.bellamod.util.AbilityTemplateFileManager;
 import net.wisienek.bellamod.util.PermissionHandler;
 import net.wisienek.bellamod.util.RaceTemplateFileManager;
+import net.wisienek.bellamod.commands.AdminPanelCommand;
+import net.wisienek.bellamod.commands.ResetCharacterCommand;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.config.ModConfig;
 import org.slf4j.Logger;
 
 @Mod(BellaMod.MOD_ID)
@@ -46,6 +49,8 @@ public class BellaMod {
 
 	public BellaMod() {
 		IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+
+		ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC, "bellamod-server.toml");
 
 		modEventBus.addListener(this::commonSetup);
 		modEventBus.addListener(BellaMod::onNewDataPackRegistry);
@@ -180,45 +185,8 @@ public class BellaMod {
 
 		@SubscribeEvent
 		public void onRegisterCommands(RegisterCommandsEvent event) {
-			event.getDispatcher().register(Commands.literal("adminpanel")
-					.requires(source -> source.hasPermission(2) ||
-							(source.getEntity() instanceof ServerPlayer player &&
-									PermissionHandler.canOpenAdminPanel(player)))
-					.executes(context -> {
-						ServerPlayer admin = context.getSource().getPlayerOrException();
-
-						if (!PermissionHandler.canOpenAdminPanel(admin)) {
-							context.getSource()
-									.sendFailure(Component.translatable("bellamod.admin.no_permission"));
-							return 0;
-						}
-
-						// Open base admin panel (no player context)
-						NetworkHandler.sendToClient(admin,
-								new net.wisienek.bellamod.network.packets.OpenBaseAdminPanelPacket());
-						context.getSource()
-								.sendSuccess(() -> Component.translatable("bellamod.admin.base_panel.opened"), true);
-						return 1;
-					})
-					.then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
-							.executes(context -> {
-								ServerPlayer admin = context.getSource().getPlayerOrException();
-								ServerPlayer target = net.minecraft.commands.arguments.EntityArgument.getPlayer(context,
-										"player");
-
-								if (!PermissionHandler.canOpenAdminPanel(admin)) {
-									context.getSource()
-											.sendFailure(Component.translatable("bellamod.admin.no_permission"));
-									return 0;
-								}
-
-								NetworkHandler.sendToClient(admin, new SyncCharacterDataPacket(
-										CharacterDataManager.getInstance().getOrCreateData(target.getUUID()), true));
-								context.getSource()
-										.sendSuccess(() -> Component.translatable("bellamod.admin.panel.opened",
-												target.getName().getString()), true);
-								return 1;
-							})));
+			AdminPanelCommand.register(event.getDispatcher());
+			ResetCharacterCommand.register(event.getDispatcher());
 		}
 	}
 
