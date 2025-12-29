@@ -1,8 +1,9 @@
-package net.wisienek.bellamod.client.gui;
+package net.wisienek.bellamod.client.gui.extensions;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -10,9 +11,17 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.Util;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.ChatFormatting;
+import net.wisienek.bellamod.client.gui.components.IconButton;
+import net.wisienek.bellamod.client.gui.components.MultilineEditBox;
+import net.wisienek.bellamod.client.gui.screens.AdminPanelScreen;
+import net.wisienek.bellamod.client.gui.screens.TabbedCharacterScreen;
 import net.wisienek.bellamod.data.PlayerCharacterData;
+import net.wisienek.bellamod.data.RaceTemplate;
+import net.wisienek.bellamod.data.RaceTemplateManager;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.UpdateProfilePacket;
+import net.wisienek.bellamod.util.TextSanitizer;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,6 +40,7 @@ public class ProfileTabContent {
 	private final List<AbstractWidget> scrollableWidgets = new ArrayList<>();
 	private final Map<AbstractWidget, Integer> widgetOriginalY = new HashMap<>();
 	private final List<LinkArea> linkAreas = new ArrayList<>();
+	private final List<RaceArea> raceAreas = new ArrayList<>();
 
 	private boolean editMode = false;
 	private int scrollOffset = 0;
@@ -41,7 +51,7 @@ public class ProfileTabContent {
 	private EditBox ageField;
 	private EditBox looksAgeField;
 	private EditBox dateOfBirthField;
-	private EditBox raceField;
+	private CycleButton<String> raceButton;
 	private MultilineEditBox descriptionField;
 	private EditBox forumCharacterSheetUrlField;
 	private EditBox adminPanelUrlField;
@@ -101,7 +111,7 @@ public class ProfileTabContent {
 		int fieldW = width - 30;
 		int fieldH = 18;
 		int labelGap = 10;
-		int groupGap = 16;
+		int groupGap = 22; // Increased for better spacing in larger panel
 		boolean isAdmin = screen instanceof AdminPanelScreen;
 
 		nameField = new EditBox(Minecraft.getInstance().font, x, y + labelGap, fieldW, fieldH,
@@ -134,11 +144,60 @@ public class ProfileTabContent {
 		addScrollableWidget(dateOfBirthField);
 		y += fieldH + groupGap + labelGap;
 
-		raceField = new EditBox(Minecraft.getInstance().font, x, y + labelGap, fieldW, fieldH,
-				Component.translatable("bellamod.character.profile.label.race"));
-		raceField.setMaxLength(64);
-		addScrollableWidget(raceField);
-		y += fieldH + groupGap + labelGap;
+		if (isAdmin) {
+			List<String> availableRaceIds = new ArrayList<>();
+			availableRaceIds.add("");
+			RaceTemplateManager manager = RaceTemplateManager.getInstance();
+			for (RaceTemplate race : manager.getAll()) {
+				availableRaceIds.add(race.getId());
+			}
+
+			String currentRaceId = "";
+			PlayerCharacterData data = screen.getData();
+			if (data != null && !data.getRace().isEmpty()) {
+				RaceTemplate currentRace = manager.get(data.getRace());
+				if (currentRace != null) {
+					currentRaceId = currentRace.getId();
+				} else {
+					for (RaceTemplate race : manager.getAll()) {
+						if (TextSanitizer.stripLegacyFormatting(race.getName()).equalsIgnoreCase(data.getRace())) {
+							currentRaceId = race.getId();
+							break;
+						}
+					}
+					if (currentRaceId.isEmpty() && !availableRaceIds.contains(data.getRace())) {
+						availableRaceIds.add(data.getRace());
+						currentRaceId = data.getRace();
+					}
+				}
+			}
+
+			if (!availableRaceIds.contains(currentRaceId)) {
+				currentRaceId = "";
+			}
+
+			raceButton = CycleButton.<String>builder(
+					raceId -> {
+						if (raceId == null || raceId.isEmpty()) {
+							return Component.translatable("bellamod.admin.race.create.parent_race.none");
+						}
+						RaceTemplate race = RaceTemplateManager.getInstance().get(raceId);
+						if (race != null) {
+							return Component.literal(TextSanitizer.stripLegacyFormatting(race.getName()));
+						}
+						return Component.literal(raceId);
+					})
+					.withValues(availableRaceIds)
+					.withInitialValue(currentRaceId)
+					.create(x, y + labelGap, fieldW, fieldH,
+							Component.translatable("bellamod.character.profile.label.race"),
+							(button, raceId) -> {
+							});
+			addScrollableWidget(raceButton);
+			y += fieldH + groupGap + labelGap;
+		} else {
+			raceButton = null;
+		}
 
 		// Description field - taller for longer text
 		int descriptionFieldH = fieldH * 3; // 3 lines tall
@@ -211,8 +270,25 @@ public class ProfileTabContent {
 			looksAgeField.setValue(Integer.toString(data.getLooksAge()));
 		}
 		dateOfBirthField.setValue(nullToEmpty(data.getDateOfBirth()));
-		if (raceField != null) {
-			raceField.setValue(nullToEmpty(data.getRace()));
+		if (raceButton != null) {
+			String raceId = "";
+			if (!data.getRace().isEmpty()) {
+				RaceTemplate race = RaceTemplateManager.getInstance().get(data.getRace());
+				if (race != null) {
+					raceId = race.getId();
+				} else {
+					for (RaceTemplate r : RaceTemplateManager.getInstance().getAll()) {
+						if (TextSanitizer.stripLegacyFormatting(r.getName()).equalsIgnoreCase(data.getRace())) {
+							raceId = r.getId();
+							break;
+						}
+					}
+					if (raceId.isEmpty()) {
+						raceId = data.getRace();
+					}
+				}
+			}
+			raceButton.setValue(raceId);
 		}
 		if (descriptionField != null) {
 			descriptionField.setValue(nullToEmpty(data.getDescription()));
@@ -247,6 +323,7 @@ public class ProfileTabContent {
 
 		boolean isAdmin = screen instanceof AdminPanelScreen;
 		linkAreas.clear();
+		raceAreas.clear();
 
 		if (!editMode) {
 			int contentAreaTop = topPos + 28;
@@ -287,9 +364,30 @@ public class ProfileTabContent {
 					data.getDateOfBirth(), availableWidth);
 
 			if (!data.getRace().isEmpty()) {
+				int raceStartY = renderY;
 				renderY += renderReadGroupWrapped(g, x, renderY,
 						Component.translatable("bellamod.character.profile.label.race"),
 						data.getRace(), availableWidth);
+				RaceTemplate raceTemplate = findRaceTemplate(data.getRace());
+				if (raceTemplate != null) {
+					var font = Minecraft.getInstance().font;
+					int labelHeight = font.lineHeight;
+					int textStartY = raceStartY + labelHeight + 2;
+					String formatted = applyFormattingCodes(data.getRace());
+					String[] paragraphs = formatted.split("\n", -1);
+					int textLines = 0;
+					for (String para : paragraphs) {
+						List<FormattedCharSequence> lines = font.split(Component.literal(para), availableWidth);
+						if (lines.isEmpty()) {
+							lines = List.of(FormattedCharSequence.forward("", Style.EMPTY));
+						}
+						textLines += lines.size();
+					}
+					int textEndY = textStartY + textLines * font.lineHeight;
+					// Store race area coordinates in actual rendered position (already adjusted for
+					// scroll)
+					raceAreas.add(new RaceArea(x, textStartY, x + availableWidth, textEndY, raceTemplate));
+				}
 			}
 			if (!data.getDescription().isEmpty()) {
 				renderY += renderReadGroupWrapped(g, x, renderY,
@@ -335,9 +433,21 @@ public class ProfileTabContent {
 			// 2px margin)
 			g.enableScissor(leftPos + 8, contentAreaTop, leftPos + width - 10, contentAreaBottom);
 
+			// Update widget visibility before rendering
+			updateScrollableWidgetPositions();
+
 			// Render all scrollable widgets (EditBoxes) within the scissor area
+			// Widgets outside visible area are already set to invisible
+			// Double-check visibility with bounds to be extra safe
 			for (AbstractWidget widget : scrollableWidgets) {
-				widget.render(g, mouseX, mouseY, partialTick);
+				if (widget.visible) {
+					int widgetY = widget.getY();
+					int widgetBottom = widgetY + widget.getHeight();
+					// Additional safety check: only render if widget overlaps visible area
+					if (widgetBottom > contentAreaTop && widgetY < contentAreaBottom) {
+						widget.render(g, mouseX, mouseY, partialTick);
+					}
+				}
 			}
 
 			g.disableScissor();
@@ -346,7 +456,7 @@ public class ProfileTabContent {
 			g.enableScissor(leftPos + 8, contentAreaTop, leftPos + width - 10, contentAreaBottom);
 
 			int labelGap = 10;
-			int groupGap = 16;
+			int groupGap = 22; // Increased for better spacing in larger panel
 			int fieldH = 18;
 
 			// Start labels from the first widget's position, accounting for scroll
@@ -379,8 +489,11 @@ public class ProfileTabContent {
 			drawLabel(g, x, labelY, Component.translatable("bellamod.character.profile.label.date_of_birth"));
 			labelY += fieldH + groupGap + labelGap;
 
-			drawLabel(g, x, labelY, Component.translatable("bellamod.character.profile.label.race"));
-			labelY += fieldH + groupGap + labelGap;
+			// Race label - only shown for admins in edit mode
+			if (isAdmin) {
+				drawLabel(g, x, labelY, Component.translatable("bellamod.character.profile.label.race"));
+				labelY += fieldH + groupGap + labelGap;
+			}
 
 			drawLabel(g, x, labelY, Component.translatable("bellamod.character.profile.label.description"));
 			labelY += (fieldH * 3) + groupGap + labelGap; // Description is 3 lines tall
@@ -407,9 +520,38 @@ public class ProfileTabContent {
 
 			int maxScroll = calculateMaxScroll();
 			if (maxScroll > 0) {
-				// Scrollbar position: leave extra margin so it doesn't overlap the edit button
-				// area
-				renderScrollbar(g, leftPos + width - 12, contentAreaTop, contentAreaBottom, scrollOffset, maxScroll);
+				renderScrollbar(g, leftPos + width - 6, contentAreaTop, contentAreaBottom, scrollOffset, maxScroll);
+			}
+		}
+
+		// Render race tooltips and link tooltips last so they appear on top of
+		// everything
+		if (!editMode) {
+			boolean linkTooltipShown = false;
+			// Check for link hover first (links should take priority)
+			for (LinkArea area : linkAreas) {
+				if (mouseX >= area.x1 && mouseX <= area.x2 && mouseY >= area.y1 && mouseY <= area.y2) {
+					List<Component> tooltip = new ArrayList<>();
+					tooltip.add(Component.translatable("bellamod.character.profile.link.tooltip"));
+					tooltip.add(Component.literal(area.url).withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY)));
+					g.renderTooltip(Minecraft.getInstance().font, tooltip, java.util.Optional.empty(), mouseX, mouseY);
+					linkTooltipShown = true;
+					break;
+				}
+			}
+
+			// Check for race hover only if link tooltip wasn't shown
+			if (!linkTooltipShown) {
+				for (RaceArea area : raceAreas) {
+					// RaceArea coordinates are already in rendered position (adjusted for scroll)
+					// So we don't need to adjust them again
+					if (mouseX >= area.x1 && mouseX <= area.x2 && mouseY >= area.y1 && mouseY <= area.y2) {
+						List<Component> tooltip = buildRaceTooltip(area.race);
+						g.renderTooltip(Minecraft.getInstance().font, tooltip, java.util.Optional.empty(), mouseX,
+								mouseY);
+						break;
+					}
+				}
 			}
 		}
 	}
@@ -439,22 +581,38 @@ public class ProfileTabContent {
 		int textY = y + lineHeight + 2;
 		int drawnLines = 0;
 		for (String para : paragraphs) {
-			Component comp = Component.literal(para);
+			Component comp = link
+					? Component.literal(para).withStyle(Style.EMPTY.withUnderlined(true).withColor(ChatFormatting.BLUE))
+					: Component.literal(para);
 			List<FormattedCharSequence> lines = font.split(comp, maxWidth);
 			if (lines.isEmpty()) {
 				lines = List.of(FormattedCharSequence.forward("", Style.EMPTY));
 			}
 			for (FormattedCharSequence seq : lines) {
-				g.drawString(font, seq, x, textY + drawnLines * lineHeight, 0xFFFFFF, false);
+				int lineY = textY + drawnLines * lineHeight;
+				int lineWidth = font.width(seq);
+				int textColor = link ? 0xFF0088FF : 0xFFFFFF; // Blue for links, white for normal text
+
+				// Render text
+				g.drawString(font, seq, x, lineY, textColor, false);
+
 				if (link) {
-					int lineWidth = font.width(seq);
-					int lineY = textY + drawnLines * lineHeight;
-					linkAreas.add(new LinkArea(x, lineY, x + lineWidth, lineY + lineHeight, value.trim()));
+					// Add link icon (paper icon) - Minecraft renders items at 16x16
+					int iconSize = 16;
+					int iconX = x + lineWidth + 4;
+					int iconY = lineY + (lineHeight - iconSize) / 2;
+					ItemStack linkIcon = new ItemStack(Items.PAPER);
+					g.renderItem(linkIcon, iconX, iconY);
+					g.renderItemDecorations(font, linkIcon, iconX, iconY);
+
+					// Expand link area to include icon
+					linkAreas.add(
+							new LinkArea(x, lineY, x + lineWidth + iconSize + 6, lineY + lineHeight, value.trim()));
 				}
 				drawnLines++;
 			}
 		}
-		int usedHeight = (textY - y) + drawnLines * lineHeight + 6; // small gap after block
+		int usedHeight = (textY - y) + drawnLines * lineHeight + 14; // increased gap after block for better spacing
 		return usedHeight;
 	}
 
@@ -505,7 +663,7 @@ public class ProfileTabContent {
 			}
 			linesCount += lines.size();
 		}
-		return lineHeight /* label */ + 2 /* gap */ + linesCount * lineHeight + 6 /* block gap */;
+		return lineHeight /* label */ + 2 /* gap */ + linesCount * lineHeight + 14 /* block gap */;
 	}
 
 	private String applyFormattingCodes(String text) {
@@ -552,6 +710,109 @@ public class ProfileTabContent {
 		}
 	}
 
+	private static class RaceArea {
+		final int x1, y1, x2, y2;
+		final RaceTemplate race;
+
+		RaceArea(int x1, int y1, int x2, int y2, RaceTemplate race) {
+			this.x1 = x1;
+			this.y1 = y1;
+			this.x2 = x2;
+			this.y2 = y2;
+			this.race = race;
+		}
+	}
+
+	private RaceTemplate findRaceTemplate(String raceValue) {
+		if (raceValue == null || raceValue.isEmpty()) {
+			return null;
+		}
+		RaceTemplateManager manager = RaceTemplateManager.getInstance();
+		RaceTemplate race = manager.get(raceValue);
+		if (race != null) {
+			return race;
+		}
+		for (RaceTemplate r : manager.getAll()) {
+			if (TextSanitizer.stripLegacyFormatting(r.getName()).equalsIgnoreCase(raceValue)) {
+				return r;
+			}
+		}
+		return null;
+	}
+
+	private List<Component> buildRaceTooltip(RaceTemplate race) {
+		List<Component> tooltip = new ArrayList<>();
+		if (race == null) {
+			return tooltip;
+		}
+
+		// Race name
+		tooltip.add(Component.literal(TextSanitizer.colorizeLegacy(race.getName())));
+
+		// Description
+		if (race.getDescription() != null && !race.getDescription().isEmpty()) {
+			tooltip.add(Component.literal(" "));
+			String[] descLines = race.getDescription().split("\n");
+			for (String line : descLines) {
+				tooltip.add(Component.literal(TextSanitizer.colorizeLegacy(line)));
+			}
+		}
+
+		tooltip.add(Component.literal(" "));
+
+		// Base stats
+		tooltip.add(Component.translatable("bellamod.admin.race.create.base_stats"));
+		tooltip.add(
+				Component.literal("  " + Component.translatable("bellamod.admin.race.create.base_strength").getString()
+						+ ": " + race.getBaseStrength()));
+		tooltip.add(
+				Component.literal("  " + Component.translatable("bellamod.admin.race.create.base_agility").getString()
+						+ ": " + race.getBaseAgility()));
+		tooltip.add(Component
+				.literal("  " + Component.translatable("bellamod.admin.race.create.base_intelligence").getString()
+						+ ": " + race.getBaseIntelligence()));
+
+		// Lifespan
+		tooltip.add(Component.literal(" "));
+		String lifespanText;
+		if (race.getAverageLifespan() == -1) {
+			lifespanText = Component.translatable("bellamod.admin.race.create.average_lifespan").getString() + ": "
+					+ Component.translatable("bellamod.admin.race.create.average_lifespan.infinite").getString();
+		} else {
+			lifespanText = Component.translatable("bellamod.admin.race.create.average_lifespan").getString() + ": "
+					+ race.getAverageLifespan() + " years";
+		}
+		tooltip.add(Component.literal(lifespanText));
+
+		// Height range
+		String[] heightRange = race.getHeightRange();
+		if (heightRange != null && heightRange.length >= 2) {
+			tooltip.add(Component.literal(Component.translatable("bellamod.admin.race.create.height_min").getString()
+					+ ": " + heightRange[0] + "cm, "
+					+ Component.translatable("bellamod.admin.race.create.height_max").getString()
+					+ ": " + heightRange[1] + "cm"));
+		}
+
+		// Specializations count
+		if (!race.getSpecializations().isEmpty()) {
+			tooltip.add(Component.literal(" "));
+			tooltip.add(
+					Component.literal(Component.translatable("bellamod.admin.race.create.specializations").getString()
+							+ ": " + race.getSpecializations().size()));
+		}
+
+		// Attributes count
+		if (!race.getPositiveAttributes().isEmpty() || !race.getNegativeAttributes().isEmpty()) {
+			tooltip.add(Component
+					.literal(Component.translatable("bellamod.admin.race.create.positive_attributes").getString()
+							+ ": " + race.getPositiveAttributes().size() + ", "
+							+ Component.translatable("bellamod.admin.race.create.negative_attributes").getString()
+							+ ": " + race.getNegativeAttributes().size()));
+		}
+
+		return tooltip;
+	}
+
 	private void save() {
 		PlayerCharacterData data = screen.getData();
 		if (data == null)
@@ -577,7 +838,25 @@ public class ProfileTabContent {
 		}
 
 		String dob = dateOfBirthField.getValue();
-		String race = raceField != null ? raceField.getValue() : "";
+		String race = "";
+		String raceId = "";
+		boolean isAdmin = screen instanceof AdminPanelScreen;
+		if (isAdmin && raceButton != null) {
+			raceId = raceButton.getValue();
+			if (raceId != null && !raceId.isEmpty()) {
+				RaceTemplate raceTemplate = RaceTemplateManager.getInstance().get(raceId);
+				if (raceTemplate != null) {
+					race = TextSanitizer.stripLegacyFormatting(raceTemplate.getName());
+				} else {
+					race = raceId;
+				}
+			}
+		} else {
+			if (data != null) {
+				race = data.getRace();
+				raceId = data.getRaceId();
+			}
+		}
 		String description = descriptionField != null ? descriptionField.getValue() : "";
 		String forumUrl = forumCharacterSheetUrlField != null ? forumCharacterSheetUrlField.getValue() : "";
 		String adminUrl = adminPanelUrlField != null ? adminPanelUrlField.getValue() : "";
@@ -586,7 +865,7 @@ public class ProfileTabContent {
 		String ooc = oocNotesField.getValue();
 
 		NetworkHandler.INSTANCE.sendToServer(new UpdateProfilePacket(
-				name, lastname, age, looksAge, dob, race, description, forumUrl, adminUrl,
+				name, lastname, age, looksAge, dob, race, raceId, description, forumUrl, adminUrl,
 				personality, appearance, ooc, data.getMonthlyZlotnik(), data.getMonthlySrebrnik(),
 				data.getMonthlyMiedziak()));
 
@@ -615,10 +894,21 @@ public class ProfileTabContent {
 	}
 
 	private void updateScrollableWidgetPositions() {
+		int contentAreaTop = topPos + 28;
+		int contentAreaBottom = topPos + height - BUTTON_AREA_HEIGHT;
+
 		for (AbstractWidget widget : scrollableWidgets) {
 			Integer originalY = widgetOriginalY.get(widget);
 			if (originalY != null) {
-				widget.setY(originalY - scrollOffset);
+				int newY = originalY - scrollOffset;
+				widget.setY(newY);
+
+				// Disable widgets that are completely outside the visible area
+				// Widget is visible if any part of it overlaps with the visible area
+				int widgetBottom = newY + widget.getHeight();
+				boolean isVisible = widgetBottom > contentAreaTop && newY < contentAreaBottom;
+				widget.active = isVisible;
+				widget.visible = isVisible;
 			}
 		}
 	}

@@ -1,4 +1,4 @@
-package net.wisienek.bellamod.client.gui;
+package net.wisienek.bellamod.client.gui.screens;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -34,8 +34,8 @@ import java.util.stream.Collectors;
 
 public class AbilitySelectionScreen extends Screen {
 
-    private static final int POPUP_WIDTH = 300;
-    private static final int POPUP_HEIGHT = 200;
+    private static final int POPUP_WIDTH = 320;
+    private static final int POPUP_HEIGHT = 250;
 
     private final Screen parent;
     private final int leftPos;
@@ -111,8 +111,6 @@ public class AbilitySelectionScreen extends Screen {
         LocalPlayer player = Minecraft.getInstance().player;
         UUID playerUUID = player != null ? player.getUUID() : null;
 
-        net.wisienek.bellamod.BellaMod.LOGGER.info("Loading abilities: {} templates found", allTemplates.size());
-
         if (allTemplates.isEmpty()) {
             net.wisienek.bellamod.BellaMod.LOGGER
                     .warn("No ability templates loaded! Check if datapacks are loaded correctly.");
@@ -176,7 +174,6 @@ public class AbilitySelectionScreen extends Screen {
 
         availableAbilities.sort(
                 Comparator.comparing(e -> TextSanitizer.stripLegacyFormatting(e.template.getName()).toLowerCase()));
-        net.wisienek.bellamod.BellaMod.LOGGER.info("Available abilities: {} entries", availableAbilities.size());
     }
 
     private void updateFilteredAbilities() {

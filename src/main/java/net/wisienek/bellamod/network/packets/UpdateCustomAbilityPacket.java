@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
+import net.wisienek.bellamod.BellaMod;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityType;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
@@ -180,6 +181,9 @@ public class UpdateCustomAbilityPacket {
 
             Collection<AbilityTemplate> allTemplates = AbilityTemplateManager.getInstance().getAll();
             NetworkHandler.broadcastToAll(server, new SyncAbilityTemplatesPacket(new ArrayList<>(allTemplates)));
+
+            BellaMod.LOGGER.info("Admin {} edited custom ability: {} (ID: {})",
+                    admin.getName().getString(), template.getName(), packet.templateId);
         });
         ctx.get().setPacketHandled(true);
     }

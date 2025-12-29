@@ -1,0 +1,156 @@
+{
+  "id": "wood_elf",
+  "name": "§2Elf Leśny",
+  "description": "Istoty wywodzące się bezpośrednio z linii elfów wysokich, jednak ich tryb życia oraz związanie się z naturą zmieniło je na przełomie wielu pokoleń. Zamieszkują głównie lasy i puszcze związane z magią natury.",
+  "base_stats": {
+    "strength": 5,
+    "agility": 15,
+    "intelligence": 10
+  },
+  "average_lifespan": 350,
+  "height_range": ["180", "200"],
+  "appearance_traits": [
+    "Longer ears than High Elves",
+    "Delicate facial features",
+    "Can grow beards (not as full as humans)",
+    "Sharp features",
+    "Graceful movements"
+  ],
+  "distinguishing_features": [
+    "Forest dwellers",
+    "Nature magic affinity",
+    "Defenders of forests",
+    "Enhanced hearing"
+  ],
+  "race_type": "BASE",
+  "parent_race_id": "",
+  "parent_race_1_id": "",
+  "parent_race_2_id": "",
+  "player_model_template": "",
+  "specializations": [
+    {
+      "id": "mharien",
+      "name": "§2Mharien (Łowca)",
+      "description": "Elfy wyspecjalizowane w technikach kamuflażu i łucznictwa. Ich precyzja i umiejętności polowania są legendarne.",
+      "pu_cost": 10,
+      "strength_bonus": 0,
+      "agility_bonus": 10,
+      "intelligence_bonus": 5,
+      "abilities": [
+        "Brak limitów broni miotanej i dystansowej",
+        "Trucizny o poziom wyższe (z lepszymi składnikami)",
+        "Perfekcyjne ukrycie (+10 do zauważenia za każde 10 pkt zręczności przewagi)",
+        "Tajemnicze techniki łowieckie"
+      ],
+      "restrictions": []
+    },
+    {
+      "id": "talan",
+      "name": "§aTalan (Drzewo)",
+      "description": "Kasta elfów parających się magią natury i pełniących funkcję jej strażników. Pierwotni druidzi.",
+      "pu_cost": 15,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 15,
+      "abilities": [
+        "Duch opiekun od urodzenia",
+        "Przeistoczenie w element natury po śmierci",
+        "Możliwość stania się entem lub driadą",
+        "Mistrzowie magii natury"
+      ],
+      "restrictions": []
+    },
+    {
+      "id": "samno",
+      "name": "§6Samno (Pracujący w drewnie)",
+      "description": "Elfi twórcy i rzemieślnicy. Ich dzieła często mają właściwości potworobójcze już od trzeciego poziomu zaawansowania.",
+      "pu_cost": 10,
+      "strength_bonus": 10,
+      "agility_bonus": 0,
+      "intelligence_bonus": 5,
+      "abilities": [
+        "Właściwości potworobójcze wyrobów (poziom 3+)",
+        "Miecze jarząc się w ciemnościach",
+        "Właściwości srebra przeciw demonom",
+        "Śpiew wypędzający upiory i demony"
+      ],
+      "restrictions": []
+    }
+  ],
+  "positive_attributes": [
+    {
+      "id": "lesna_zwinnosc",
+      "name": "§aLeśna zwinność",
+      "description": "Elfy na terenach zalesionych lub zakrzewionych otrzymują +10 zręczności do każdej akcji.",
+      "is_positive": true,
+      "is_genetic": false,
+      "pu_cost": 5,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 0,
+      "prerequisites": []
+    },
+    {
+      "id": "zjednoczenie_z_natura",
+      "name": "§2Zjednoczenie z naturą",
+      "description": "Ilość zaklęć z specjalizacji Natura zwiększa się o 1.",
+      "is_positive": true,
+      "is_genetic": false,
+      "pu_cost": 10,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 5,
+      "prerequisites": []
+    },
+    {
+      "id": "sokole_oko",
+      "name": "§eSokole oko",
+      "description": "Precyzyjne strzały w konkretne części ciała lub organy. +1 do walki bronią dystansową gdy Zoologia, Medycyna i Walka bronią dystansową są na równym poziomie.",
+      "is_positive": true,
+      "is_genetic": true,
+      "pu_cost": 5,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 0,
+      "prerequisites": ["Zoologia = Medycyna = Walka bronią dystansową"]
+    },
+    {
+      "id": "silny_jak_dab",
+      "name": "§6Silny jak dąb",
+      "description": "Niweluje 'Słabą krepę'. Wymaga 45+ pkt siły. +10 siły, -5 zręczności.",
+      "is_positive": true,
+      "is_genetic": true,
+      "pu_cost": 5,
+      "strength_bonus": 10,
+      "agility_bonus": -5,
+      "intelligence_bonus": 0,
+      "prerequisites": ["45+ punktów siły"]
+    }
+  ],
+  "negative_attributes": [
+    {
+      "id": "slaba_krzepa",
+      "name": "§cSłaba krzepa",
+      "description": "Krytyczna wytrzymałość maleje. Wystarczy 30 pkt siły przewagi (zamiast 50) aby ogłuszyć celnym uderzeniem w czuły punkt.",
+      "is_positive": false,
+      "is_genetic": true,
+      "pu_cost": 0,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 0,
+      "prerequisites": []
+    },
+    {
+      "id": "jednosc_z_natura",
+      "name": "§cJedność z naturą",
+      "description": "Elf który w bestialski sposób zerwie swoją więź z naturą otrzyma odczuwalne reperkusje adekwatne do przewinień.",
+      "is_positive": false,
+      "is_genetic": false,
+      "pu_cost": 0,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 0,
+      "prerequisites": []
+    }
+  ]
+}

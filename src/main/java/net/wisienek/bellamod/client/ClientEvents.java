@@ -6,19 +6,20 @@ import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.wisienek.bellamod.BellaMod;
-import net.wisienek.bellamod.client.gui.InventoryTopTab;
-import net.wisienek.bellamod.client.gui.TabbedCharacterScreen;
+import net.wisienek.bellamod.client.gui.extensions.InventoryTopTab;
+import net.wisienek.bellamod.client.gui.screens.TabbedCharacterScreen;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.RequestCharacterDataPacket;
 
-@Mod.EventBusSubscriber( modid = BellaMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT )
+@Mod.EventBusSubscriber(modid = BellaMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public class ClientEvents {
 
 	@SubscribeEvent
-	public static void onKeyInput (InputEvent.Key event) {
-		if ( ModKeyBindings.OPEN_CHARACTER_SCREEN.consumeClick() ) {
+	public static void onKeyInput(InputEvent.Key event) {
+		if (ModKeyBindings.OPEN_CHARACTER_SCREEN.consumeClick()) {
 			Minecraft mc = Minecraft.getInstance();
-			if ( mc.player == null ) return;
+			if (mc.player == null)
+				return;
 
 			NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
 

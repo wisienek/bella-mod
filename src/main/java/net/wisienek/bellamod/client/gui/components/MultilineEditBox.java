@@ -1,4 +1,4 @@
-package net.wisienek.bellamod.client.gui;
+package net.wisienek.bellamod.client.gui.components;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;

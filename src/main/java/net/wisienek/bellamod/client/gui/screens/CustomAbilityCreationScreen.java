@@ -1,4 +1,4 @@
-package net.wisienek.bellamod.client.gui;
+package net.wisienek.bellamod.client.gui.screens;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -8,6 +8,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.wisienek.bellamod.client.gui.components.IconButton;
+import net.wisienek.bellamod.client.gui.components.MultilineEditBox;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.AbilityType;

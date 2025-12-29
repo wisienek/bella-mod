@@ -99,6 +99,14 @@ public class RequestAbilityPacket {
                                 ? AbilityStatus.PENDING
                                 : AbilityStatus.APPROVED;
                         existing.setStatus(newStatus);
+
+                        if (newStatus == AbilityStatus.PENDING) {
+                            BellaMod.LOGGER.info("Player {} applied for ability level up: {} (level {} -> {})",
+                                    player.getName().getString(), template.getName(), currentLevel, packet.level);
+                        } else {
+                            BellaMod.LOGGER.info("Player {} auto-approved ability level up: {} (level {} -> {})",
+                                    player.getName().getString(), template.getName(), currentLevel, packet.level);
+                        }
                     } catch (Exception e) {
                         BellaMod.LOGGER.error("Error leveling up ability", e);
                         return;
@@ -123,6 +131,14 @@ public class RequestAbilityPacket {
                             ? AbilityStatus.PENDING
                             : AbilityStatus.APPROVED;
                     ability.setStatus(newStatus);
+
+                    if (newStatus == AbilityStatus.PENDING) {
+                        BellaMod.LOGGER.info("Player {} applied for ability: {} (level {})",
+                                player.getName().getString(), template.getName(), packet.level);
+                    } else {
+                        BellaMod.LOGGER.info("Player {} auto-approved ability: {} (level {})",
+                                player.getName().getString(), template.getName(), packet.level);
+                    }
                 } catch (Exception e) {
                     BellaMod.LOGGER.error("Error setting ability status", e);
                 }

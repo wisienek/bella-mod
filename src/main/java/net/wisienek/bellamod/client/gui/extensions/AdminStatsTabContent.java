@@ -1,4 +1,4 @@
-package net.wisienek.bellamod.client.gui;
+package net.wisienek.bellamod.client.gui.extensions;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -7,6 +7,10 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.wisienek.bellamod.client.gui.components.IconButton;
+import net.wisienek.bellamod.client.gui.components.StarRenderer;
+import net.wisienek.bellamod.client.gui.screens.AdminAbilitySelectionScreen;
+import net.wisienek.bellamod.client.gui.screens.TabbedCharacterScreen;
 import net.wisienek.bellamod.data.AbilityStatus;
 import net.wisienek.bellamod.data.AbilityType;
 import net.wisienek.bellamod.data.CharacterAbility;

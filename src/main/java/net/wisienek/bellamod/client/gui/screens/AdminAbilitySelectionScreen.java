@@ -1,4 +1,4 @@
-package net.wisienek.bellamod.client.gui;
+package net.wisienek.bellamod.client.gui.screens;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;

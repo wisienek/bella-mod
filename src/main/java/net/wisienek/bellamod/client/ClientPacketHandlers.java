@@ -4,8 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.wisienek.bellamod.client.gui.AdminPanelScreen;
-import net.wisienek.bellamod.client.gui.BaseAdminPanelScreen;
+import net.wisienek.bellamod.client.gui.screens.AdminPanelScreen;
+import net.wisienek.bellamod.client.gui.screens.BaseAdminPanelScreen;
 
 import java.util.UUID;
 

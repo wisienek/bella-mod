@@ -1,0 +1,25 @@
+{
+  "id": "dwarf",
+  "name": "§7Dwarf",
+  "description": "A sturdy and hardy race known for their craftsmanship and mining skills.",
+  "base_stats": {
+    "strength": 12,
+    "agility": 8,
+    "intelligence": 10
+  },
+  "average_lifespan": 200,
+  "height_range": ["140", "160"],
+  "appearance_traits": [
+    "Short stature",
+    "Dense build",
+    "Thick beards",
+    "Hardy constitution"
+  ],
+  "distinguishing_features": [
+    "Natural miners",
+    "Master craftsmen",
+    "Resistant to poison"
+  ],
+  "race_type": "BASE"
+}
+

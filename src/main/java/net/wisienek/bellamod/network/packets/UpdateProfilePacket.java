@@ -18,6 +18,7 @@ public class UpdateProfilePacket {
 	private final int looksAge;
 	private final String dateOfBirth;
 	private final String race;
+	private final String raceId;
 	private final String description;
 	private final String forumCharacterSheetUrl;
 	private final String adminPanelUrl;
@@ -30,7 +31,7 @@ public class UpdateProfilePacket {
 
 	public UpdateProfilePacket(
 			String characterName, String characterLastname, int age, int looksAge, String dateOfBirth,
-			String race, String description, String forumCharacterSheetUrl, String adminPanelUrl,
+			String race, String raceId, String description, String forumCharacterSheetUrl, String adminPanelUrl,
 			String personality, String appearance, String oocNotes,
 			int monthlyZlotnik, int monthlySrebrnik, int monthlyMiedziak) {
 		this.characterName = characterName;
@@ -39,6 +40,7 @@ public class UpdateProfilePacket {
 		this.looksAge = looksAge;
 		this.dateOfBirth = dateOfBirth;
 		this.race = race;
+		this.raceId = raceId;
 		this.description = description;
 		this.forumCharacterSheetUrl = forumCharacterSheetUrl;
 		this.adminPanelUrl = adminPanelUrl;
@@ -57,6 +59,7 @@ public class UpdateProfilePacket {
 		buf.writeInt(packet.looksAge);
 		buf.writeUtf(packet.dateOfBirth);
 		buf.writeUtf(packet.race);
+		buf.writeUtf(packet.raceId != null ? packet.raceId : "");
 		buf.writeUtf(packet.description);
 		buf.writeUtf(packet.forumCharacterSheetUrl);
 		buf.writeUtf(packet.adminPanelUrl);
@@ -71,7 +74,7 @@ public class UpdateProfilePacket {
 	public static UpdateProfilePacket decode(FriendlyByteBuf buf) {
 		return new UpdateProfilePacket(
 				buf.readUtf(), buf.readUtf(), buf.readInt(), buf.readInt(), buf.readUtf(),
-				buf.readUtf(), buf.readUtf(), buf.readUtf(), buf.readUtf(),
+				buf.readUtf(), buf.readUtf(), buf.readUtf(), buf.readUtf(), buf.readUtf(),
 				buf.readUtf(), buf.readUtf(), buf.readUtf(),
 				buf.readInt(), buf.readInt(), buf.readInt());
 	}
@@ -91,6 +94,7 @@ public class UpdateProfilePacket {
 			data.setLooksAge(packet.looksAge);
 			data.setDateOfBirth(packet.dateOfBirth);
 			data.setRace(packet.race);
+			data.setRaceId(packet.raceId != null ? packet.raceId : "");
 			data.setDescription(packet.description);
 			data.setForumCharacterSheetUrl(packet.forumCharacterSheetUrl);
 			data.setAdminPanelUrl(packet.adminPanelUrl);

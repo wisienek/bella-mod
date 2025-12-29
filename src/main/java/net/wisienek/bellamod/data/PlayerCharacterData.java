@@ -3,6 +3,7 @@ package net.wisienek.bellamod.data;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.wisienek.bellamod.util.TextSanitizer;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -367,12 +368,52 @@ public class PlayerCharacterData {
 	// =========================
 
 	public void recalculateStats() {
-		totalStrength = baseStrength;
-		totalAgility = baseAgility;
-		totalIntelligence = baseIntelligence;
+		int raceBaseStrength = baseStrength;
+		int raceBaseAgility = baseAgility;
+		int raceBaseIntelligence = baseIntelligence;
+
+		RaceTemplate raceTemplate = null;
+		if (raceId != null && !raceId.isEmpty()) {
+			raceTemplate = RaceTemplateManager.getInstance().get(raceId);
+			if (raceTemplate != null) {
+				raceBaseStrength = raceTemplate.getBaseStrength();
+				raceBaseAgility = raceTemplate.getBaseAgility();
+				raceBaseIntelligence = raceTemplate.getBaseIntelligence();
+			}
+		}
+
+		totalStrength = raceBaseStrength;
+		totalAgility = raceBaseAgility;
+		totalIntelligence = raceBaseIntelligence;
+
+		if (raceTemplate != null) {
+			for (RaceAttribute attr : raceTemplate.getPositiveAttributes()) {
+				totalStrength += attr.getStrengthBonus();
+				totalAgility += attr.getAgilityBonus();
+				totalIntelligence += attr.getIntelligenceBonus();
+			}
+			for (RaceAttribute attr : raceTemplate.getNegativeAttributes()) {
+				totalStrength += attr.getStrengthBonus();
+				totalAgility += attr.getAgilityBonus();
+				totalIntelligence += attr.getIntelligenceBonus();
+			}
+		}
+
+		// Add modifiers from selected specialization
+		if (raceTemplate != null && raceSpecialization != null && !raceSpecialization.isEmpty()) {
+			for (RaceSpecialization spec : raceTemplate.getSpecializations()) {
+				if (spec.getId().equals(raceSpecialization)) {
+					totalStrength += spec.getStrengthBonus();
+					totalAgility += spec.getAgilityBonus();
+					totalIntelligence += spec.getIntelligenceBonus();
+					break;
+				}
+			}
+		}
 
 		usedSkillPoints = 0;
 
+		// Add modifiers from abilities
 		for (CharacterAbility ability : abilities) {
 			if (ability.getStatus() == AbilityStatus.APPROVED) {
 				totalStrength += ability.getStrengthModifier();
@@ -451,6 +492,21 @@ public class PlayerCharacterData {
 
 		raceId = tag.getString("RaceId");
 		raceSpecialization = tag.getString("RaceSpecialization");
+
+		if ((raceId == null || raceId.isEmpty()) && race != null && !race.isEmpty()) {
+			RaceTemplateManager manager = RaceTemplateManager.getInstance();
+			RaceTemplate found = manager.get(race);
+			if (found == null) {
+				for (RaceTemplate r : manager.getAll()) {
+					if (TextSanitizer.stripLegacyFormatting(r.getName()).equalsIgnoreCase(race)) {
+						raceId = r.getId();
+						break;
+					}
+				}
+			} else {
+				raceId = race;
+			}
+		}
 
 		baseStrength = tag.getInt("BaseStrength");
 		if (tag.contains("BaseConstitution") && !tag.contains("BaseAgility")) {

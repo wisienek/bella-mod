@@ -28,11 +28,15 @@ import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.CharacterDataManager;
 import net.wisienek.bellamod.data.ModRegistries;
+import net.wisienek.bellamod.data.RaceTemplate;
+import net.wisienek.bellamod.data.RaceTemplateManager;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.SyncAbilityTemplatesPacket;
 import net.wisienek.bellamod.network.packets.SyncCharacterDataPacket;
+import net.wisienek.bellamod.network.packets.SyncRaceTemplatesPacket;
 import net.wisienek.bellamod.util.AbilityTemplateFileManager;
 import net.wisienek.bellamod.util.PermissionHandler;
+import net.wisienek.bellamod.util.RaceTemplateFileManager;
 import org.slf4j.Logger;
 
 @Mod(BellaMod.MOD_ID)
@@ -66,6 +70,12 @@ public class BellaMod {
 		event.dataPackRegistry(ModRegistries.ABILITY_TEMPLATES, AbilityTemplate.CODEC);
 		LOGGER.info(
 				"Ability templates data pack registry registered. Files should be in: data/bellamod/bellamod/ability_templates/");
+
+		LOGGER.info("Registering race templates data pack registry...");
+		LOGGER.info("Registry key: {}", ModRegistries.RACE_TEMPLATES.location());
+		event.dataPackRegistry(ModRegistries.RACE_TEMPLATES, RaceTemplate.CODEC);
+		LOGGER.info(
+				"Race templates data pack registry registered. Files should be in: data/bellamod/bellamod/race_templates/");
 	}
 
 	private void addCreative(BuildCreativeModeTabContentsEvent event) {
@@ -92,6 +102,19 @@ public class BellaMod {
 			LOGGER.warn("Registry key: {}", ModRegistries.ABILITY_TEMPLATES.location());
 		}
 
+		// Initialize race templates
+		RaceTemplateFileManager.copyDefaultTemplates(event.getServer());
+
+		RaceTemplateManager raceManager = RaceTemplateManager.getInstance();
+		raceManager.populateFromRegistry(event.getServer());
+
+		LOGGER.info("Race templates loaded on server: {}", raceManager.size());
+		if (raceManager.size() == 0) {
+			LOGGER.warn(
+					"No race templates found! Check if files exist in data/bellamod/bellamod/race_templates/");
+			LOGGER.warn("Registry key: {}", ModRegistries.RACE_TEMPLATES.location());
+		}
+
 		LOGGER.info("BellaMod server startup complete");
 	}
 
@@ -115,6 +138,12 @@ public class BellaMod {
 				List<AbilityTemplate> templates = new ArrayList<>(manager.getAll());
 				NetworkHandler.sendToClient(player, new SyncAbilityTemplatesPacket(templates));
 				LOGGER.info("Sent {} ability templates to player: {}", templates.size(),
+						player.getName().getString());
+
+				RaceTemplateManager raceManager = RaceTemplateManager.getInstance();
+				List<RaceTemplate> raceTemplates = new ArrayList<>(raceManager.getAll());
+				NetworkHandler.sendToClient(player, new SyncRaceTemplatesPacket(raceTemplates));
+				LOGGER.info("Sent {} race templates to player: {}", raceTemplates.size(),
 						player.getName().getString());
 			}
 		}

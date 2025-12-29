@@ -1,8 +1,11 @@
-package net.wisienek.bellamod.client.gui;
+package net.wisienek.bellamod.client.gui.screens;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
+import net.wisienek.bellamod.client.gui.extensions.AdminStatsTabContent;
+import net.wisienek.bellamod.client.gui.extensions.InventoryTopTab;
+import net.wisienek.bellamod.client.gui.extensions.ProfileTabContent;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.RequestAdminPanelPacket;

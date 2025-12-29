@@ -13,9 +13,6 @@ import java.util.function.Supplier;
 
 public class SyncKnownPlayersPacket {
 
-    public record KnownPlayer(UUID uuid, String name, boolean online) {
-    }
-
     private final List<KnownPlayer> players;
 
     public SyncKnownPlayersPacket(List<KnownPlayer> players) {

@@ -95,7 +95,7 @@ repositories {
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
-    compileOnly 'net.luckperms:api:5.4'
+    compileOnly "net.luckperms:api:5.4"
     compileOnly "top.theillusivec4.curios:curios-forge:${curios_version}:api"
 
     runtimeOnly "top.theillusivec4.curios:curios-forge:${curios_version}"

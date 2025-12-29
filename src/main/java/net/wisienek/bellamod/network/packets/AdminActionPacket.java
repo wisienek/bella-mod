@@ -1,9 +1,13 @@
 package net.wisienek.bellamod.network.packets;
 
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
+import net.wisienek.bellamod.BellaMod;
 import net.wisienek.bellamod.data.AbilityStatus;
+import net.wisienek.bellamod.data.AbilityTemplate;
+import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.CharacterAbility;
 import net.wisienek.bellamod.data.CharacterDataManager;
 import net.wisienek.bellamod.data.PlayerCharacterData;
@@ -86,15 +90,28 @@ public class AdminActionPacket {
                 return;
             }
 
+            MinecraftServer server = admin.getServer();
+            String targetName = packet.targetPlayerUUID.toString();
+            if (server != null) {
+                ServerPlayer targetPlayer = server.getPlayerList().getPlayer(packet.targetPlayerUUID);
+                if (targetPlayer != null) {
+                    targetName = targetPlayer.getName().getString();
+                }
+            }
+
             boolean changed = false;
             ActionType type = packet.actionType;
 
             if (type == ActionType.ADD_PU) {
                 data.setTotalSkillPoints(data.getTotalSkillPoints() + packet.amount);
+                BellaMod.LOGGER.info("Admin {} added {} PU to player {}",
+                        admin.getName().getString(), packet.amount, targetName);
                 changed = true;
             } else if (type == ActionType.REMOVE_PU) {
                 int newTotal = Math.max(0, data.getTotalSkillPoints() - packet.amount);
                 data.setTotalSkillPoints(newTotal);
+                BellaMod.LOGGER.info("Admin {} removed {} PU from player {}",
+                        admin.getName().getString(), packet.amount, targetName);
                 changed = true;
             } else if (type == ActionType.APPROVE_ABILITY) {
                 CharacterAbility ability = data.getAbilities().stream()
@@ -104,6 +121,11 @@ public class AdminActionPacket {
                 if (ability != null && ability.getStatus() == AbilityStatus.PENDING) {
                     ability.setStatus(AbilityStatus.APPROVED);
                     data.recalculateStats();
+                    AbilityTemplateManager templateManager = AbilityTemplateManager.getInstance();
+                    AbilityTemplate template = templateManager.get(ability.getTemplateId());
+                    String abilityName = template != null ? template.getName() : ability.getTemplateId();
+                    BellaMod.LOGGER.info("Admin {} approved ability {} (level {}) for player {}",
+                            admin.getName().getString(), abilityName, ability.getLevel(), targetName);
                     changed = true;
                 }
             } else if (type == ActionType.REJECT_ABILITY) {
@@ -117,6 +139,11 @@ public class AdminActionPacket {
                     if (templateId != null && !templateId.isEmpty()) {
                         data.clearApplicationCooldown(templateId);
                     }
+                    AbilityTemplateManager templateManager = AbilityTemplateManager.getInstance();
+                    AbilityTemplate template = templateManager.get(rejectAbility.getTemplateId());
+                    String abilityName = template != null ? template.getName() : rejectAbility.getTemplateId();
+                    BellaMod.LOGGER.info("Admin {} rejected ability {} (level {}) for player {}",
+                            admin.getName().getString(), abilityName, rejectAbility.getLevel(), targetName);
                     changed = true;
                 }
             } else if (type == ActionType.REMOVE_ABILITY) {
@@ -125,8 +152,14 @@ public class AdminActionPacket {
                         .findFirst()
                         .orElse(null);
                 if (removeAbility != null) {
+                    AbilityTemplateManager templateManager = AbilityTemplateManager.getInstance();
+                    AbilityTemplate template = templateManager.get(removeAbility.getTemplateId());
+                    String abilityName = template != null ? template.getName() : removeAbility.getTemplateId();
+                    int abilityLevel = removeAbility.getLevel();
                     data.removeAbility(packet.abilityId);
                     data.recalculateStats();
+                    BellaMod.LOGGER.info("Admin {} removed ability {} (level {}) from player {}",
+                            admin.getName().getString(), abilityName, abilityLevel, targetName);
                     changed = true;
                 }
             } else if (type == ActionType.ADD_ABILITY_WITH_COST || type == ActionType.ADD_ABILITY_FREE) {
@@ -150,8 +183,12 @@ public class AdminActionPacket {
                             if (type == ActionType.ADD_ABILITY_FREE) {
                                 newAbility.setStatus(AbilityStatus.APPROVED);
                                 newAbility.setCost(0);
+                                BellaMod.LOGGER.info("Admin {} added ability {} (level {}) for free to player {}",
+                                        admin.getName().getString(), template.getName(), packet.level, targetName);
                             } else {
                                 newAbility.setStatus(AbilityStatus.PENDING);
+                                BellaMod.LOGGER.info("Admin {} added ability {} (level {}) with cost to player {}",
+                                        admin.getName().getString(), template.getName(), packet.level, targetName);
                             }
                             data.addAbility(newAbility);
                             data.recalculateStats();

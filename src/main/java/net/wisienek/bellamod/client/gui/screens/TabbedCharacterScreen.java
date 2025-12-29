@@ -1,4 +1,4 @@
-package net.wisienek.bellamod.client.gui;
+package net.wisienek.bellamod.client.gui.screens;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -11,6 +11,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
+import net.wisienek.bellamod.client.gui.components.IconButton;
+import net.wisienek.bellamod.client.gui.components.MultilineEditBox;
+import net.wisienek.bellamod.client.gui.extensions.AdminStatsTabContent;
+import net.wisienek.bellamod.client.gui.extensions.InventoryTopTab;
+import net.wisienek.bellamod.client.gui.extensions.InventoryTopTabButton;
+import net.wisienek.bellamod.client.gui.extensions.ProfileTabContent;
+import net.wisienek.bellamod.client.gui.extensions.StatsTabContent;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.RequestCharacterDataPacket;
@@ -23,8 +30,8 @@ import javax.annotation.Nonnull;
 
 public class TabbedCharacterScreen extends Screen {
 
-	public static final int PANEL_W = 248;
-	public static final int PANEL_H = 198;
+	public static final int PANEL_W = 320;
+	public static final int PANEL_H = 250;
 
 	protected int leftPos;
 	protected int topPos;

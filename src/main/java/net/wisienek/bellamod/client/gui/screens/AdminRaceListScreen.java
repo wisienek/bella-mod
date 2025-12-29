@@ -1,4 +1,4 @@
-package net.wisienek.bellamod.client.gui;
+package net.wisienek.bellamod.client.gui.screens;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -7,8 +7,8 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.wisienek.bellamod.data.AbilityTemplate;
-import net.wisienek.bellamod.data.AbilityTemplateManager;
+import net.wisienek.bellamod.data.RaceTemplate;
+import net.wisienek.bellamod.data.RaceTemplateManager;
 import net.wisienek.bellamod.util.TextSanitizer;
 
 import javax.annotation.Nonnull;
@@ -18,25 +18,25 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class AdminAbilityListScreen extends Screen {
+public class AdminRaceListScreen extends Screen {
 
-    private static final int POPUP_WIDTH = 400;
-    private static final int POPUP_HEIGHT = 300;
+    private static final int POPUP_WIDTH = 500;
+    private static final int POPUP_HEIGHT = 350;
 
     private final Screen parent;
     private final int leftPos;
     private final int topPos;
 
     private EditBox filterBox;
-    private List<AbilityTemplate> availableAbilities = new ArrayList<>();
-    private final List<Button> abilityButtons = new ArrayList<>();
+    private List<RaceTemplate> availableRaces = new ArrayList<>();
+    private final List<Button> raceButtons = new ArrayList<>();
     private int scrollOffset = 0;
     private static final int ITEM_HEIGHT = 20;
     private static final int LIST_TOP = 50;
     private static final int LIST_BOTTOM = POPUP_HEIGHT - 30;
 
-    public AdminAbilityListScreen(Screen parent) {
-        super(Component.translatable("bellamod.admin.ability.list.title"));
+    public AdminRaceListScreen(Screen parent) {
+        super(Component.translatable("bellamod.admin.race.list.title"));
         this.parent = parent;
         Minecraft mc = Minecraft.getInstance();
         this.leftPos = (mc.getWindow().getGuiScaledWidth() - POPUP_WIDTH) / 2;
@@ -48,15 +48,24 @@ public class AdminAbilityListScreen extends Screen {
         super.init();
 
         filterBox = new EditBox(Minecraft.getInstance().font, leftPos + 10, topPos + 30, POPUP_WIDTH - 20, 18,
-                Component.translatable("bellamod.ability.selection.filter"));
+                Component.translatable("bellamod.race.selection.filter"));
         filterBox.setMaxLength(256);
         filterBox.setCanLoseFocus(true);
         filterBox.setResponder(text -> {
             scrollOffset = 0;
-            updateAbilityButtons();
+            updateRaceButtons();
         });
         addRenderableWidget(filterBox);
         setInitialFocus(filterBox);
+
+        // Create Race button
+        Button createRaceBtn = Button.builder(
+                Component.translatable("bellamod.admin.race.create"),
+                b -> Minecraft.getInstance().setScreen(new RaceCreationScreen(this, null)))
+                .bounds(leftPos + 10, topPos + POPUP_HEIGHT - 25, 100, 18)
+                .tooltip(Tooltip.create(Component.translatable("bellamod.admin.race.create.tooltip")))
+                .build();
+        addRenderableWidget(createRaceBtn);
 
         Button closeButton = Button.builder(Component.translatable("bellamod.gui.close"), b -> onClose())
                 .bounds(leftPos + POPUP_WIDTH - 70, topPos + POPUP_HEIGHT - 25, 60, 18)
@@ -64,27 +73,32 @@ public class AdminAbilityListScreen extends Screen {
                 .build();
         addRenderableWidget(closeButton);
 
-        updateAvailableAbilities();
-        updateAbilityButtons();
+        updateAvailableRaces();
+        updateRaceButtons();
     }
 
-    private void updateAvailableAbilities() {
-        availableAbilities.clear();
-        AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
-        Collection<AbilityTemplate> allTemplates = manager.getAll();
-        availableAbilities.addAll(allTemplates);
-        availableAbilities.sort(Comparator
+    public void refreshRaces() {
+        updateAvailableRaces();
+        updateRaceButtons();
+    }
+
+    private void updateAvailableRaces() {
+        availableRaces.clear();
+        RaceTemplateManager manager = RaceTemplateManager.getInstance();
+        Collection<RaceTemplate> allTemplates = manager.getAll();
+        availableRaces.addAll(allTemplates);
+        availableRaces.sort(Comparator
                 .comparing(e -> TextSanitizer.stripLegacyFormatting(e.getName()).toLowerCase()));
     }
 
-    private void updateAbilityButtons() {
-        for (Button btn : abilityButtons) {
+    private void updateRaceButtons() {
+        for (Button btn : raceButtons) {
             removeWidget(btn);
         }
-        abilityButtons.clear();
+        raceButtons.clear();
 
         String filterText = filterBox.getValue().toLowerCase();
-        List<AbilityTemplate> filtered = availableAbilities.stream()
+        List<RaceTemplate> filtered = availableRaces.stream()
                 .filter(e -> {
                     if (filterText.isEmpty())
                         return true;
@@ -99,7 +113,7 @@ public class AdminAbilityListScreen extends Screen {
         int buttonX = leftPos + POPUP_WIDTH - 10 - buttonWidth;
 
         int y = topPos + LIST_TOP - scrollOffset;
-        for (AbilityTemplate template : filtered) {
+        for (RaceTemplate template : filtered) {
             if (y + ITEM_HEIGHT >= topPos + LIST_TOP && y < topPos + LIST_BOTTOM) {
                 int buttonY = y + 3;
 
@@ -107,18 +121,18 @@ public class AdminAbilityListScreen extends Screen {
                         .builder(Component.translatable("bellamod.gui.edit"),
                                 b -> openEdit(template))
                         .bounds(buttonX, buttonY, buttonWidth, buttonHeight)
-                        .tooltip(Tooltip.create(Component.translatable("bellamod.admin.ability.edit_custom")))
+                        .tooltip(Tooltip.create(Component.translatable("bellamod.admin.race.edit")))
                         .build();
                 editBtn.setFGColor(0xFF55AAFF);
                 addRenderableWidget(editBtn);
-                abilityButtons.add(editBtn);
+                raceButtons.add(editBtn);
             }
             y += ITEM_HEIGHT;
         }
     }
 
-    private void openEdit(AbilityTemplate template) {
-        Minecraft.getInstance().setScreen(new CustomAbilityCreationScreen(this, template));
+    private void openEdit(RaceTemplate template) {
+        Minecraft.getInstance().setScreen(new RaceCreationScreen(this, template));
     }
 
     @Override
@@ -155,7 +169,7 @@ public class AdminAbilityListScreen extends Screen {
         g.drawString(font, title, leftPos + 10, topPos + 10, 0xFFFFFF, false);
 
         String filterText = filterBox.getValue().toLowerCase();
-        List<AbilityTemplate> filtered = availableAbilities.stream()
+        List<RaceTemplate> filtered = availableRaces.stream()
                 .filter(e -> {
                     if (filterText.isEmpty())
                         return true;
@@ -171,15 +185,20 @@ public class AdminAbilityListScreen extends Screen {
         int buttonX = leftPos + POPUP_WIDTH - 10 - 50;
         int nameMaxWidth = buttonX - leftPos - 20;
 
+        RaceTemplate hoveredTemplate = null;
+
         if (filtered.isEmpty()) {
-            String message = availableAbilities.isEmpty()
-                    ? Component.translatable("bellamod.ability.selection.no_abilities").getString()
-                    : Component.translatable("bellamod.ability.selection.no_matches").getString();
+            String message = availableRaces.isEmpty()
+                    ? Component.translatable("bellamod.race.selection.no_races").getString()
+                    : Component.translatable("bellamod.race.selection.no_matches").getString();
             g.drawString(font, message, leftPos + 10, topPos + LIST_TOP + 10, 0xAAAAAA, false);
         } else {
-            for (AbilityTemplate template : filtered) {
+            for (RaceTemplate template : filtered) {
                 if (y + ITEM_HEIGHT >= topPos + LIST_TOP && y < topPos + LIST_BOTTOM) {
-                    renderAbilityEntry(g, template, leftPos + 10, y, mouseX, mouseY, nameMaxWidth);
+                    boolean hovered = renderRaceEntry(g, template, leftPos + 10, y, mouseX, mouseY, nameMaxWidth);
+                    if (hovered) {
+                        hoveredTemplate = template;
+                    }
                 }
                 y += ITEM_HEIGHT;
             }
@@ -188,9 +207,43 @@ public class AdminAbilityListScreen extends Screen {
         g.disableScissor();
 
         super.render(g, mouseX, mouseY, partialTick);
+
+        if (hoveredTemplate != null) {
+            renderRaceTooltip(g, hoveredTemplate, mouseX, mouseY);
+        }
     }
 
-    private void renderAbilityEntry(GuiGraphics g, AbilityTemplate template, int x, int y, int mouseX, int mouseY,
+    private void renderRaceTooltip(GuiGraphics g, RaceTemplate template, int mouseX, int mouseY) {
+        List<Component> tooltip = new ArrayList<>();
+        String name = TextSanitizer.colorizeLegacy(template.getName());
+        tooltip.add(Component.literal(name));
+
+        if (template.getDescription() != null && !template.getDescription().isEmpty()) {
+            tooltip.add(Component.literal(" "));
+            for (String line : template.getDescription().split("\n")) {
+                tooltip.add(Component.literal(TextSanitizer.colorizeLegacy(line)));
+            }
+        }
+
+        tooltip.add(Component.literal(" "));
+        tooltip.add(Component.translatable("bellamod.admin.race.tooltip.base_stats",
+                template.getBaseStrength(), template.getBaseAgility(), template.getBaseIntelligence()));
+        String lifespanText = template.getAverageLifespan() == -1
+                ? Component.translatable("bellamod.admin.race.tooltip.lifespan.infinite").getString()
+                : Component.translatable("bellamod.admin.race.tooltip.lifespan.years", template.getAverageLifespan())
+                        .getString();
+        tooltip.add(Component.translatable("bellamod.admin.race.tooltip.lifespan", lifespanText));
+        tooltip.add(Component.translatable("bellamod.admin.race.tooltip.specializations",
+                template.getSpecializations().size()));
+        tooltip.add(Component.translatable("bellamod.admin.race.tooltip.positive_attributes",
+                template.getPositiveAttributes().size()));
+        tooltip.add(Component.translatable("bellamod.admin.race.tooltip.negative_attributes",
+                template.getNegativeAttributes().size()));
+
+        g.renderTooltip(font, tooltip, java.util.Optional.empty(), mouseX, mouseY);
+    }
+
+    private boolean renderRaceEntry(GuiGraphics g, RaceTemplate template, int x, int y, int mouseX, int mouseY,
             int nameMaxWidth) {
         String name = TextSanitizer.colorizeLegacy(template.getName());
 
@@ -206,23 +259,7 @@ public class AdminAbilityListScreen extends Screen {
         }
         g.drawString(font, displayName, x, y + 4, 0xFFFFFF, false);
 
-        // Show tooltip on hover
-        if (hovered) {
-            List<Component> tooltip = new ArrayList<>();
-            tooltip.add(Component.literal(name));
-            if (template.getDescription() != null && !template.getDescription().isEmpty()) {
-                tooltip.add(Component.literal(" "));
-                for (String line : template.getDescription().split("\n")) {
-                    tooltip.add(Component.literal(TextSanitizer.colorizeLegacy(line)));
-                }
-            }
-            tooltip.add(Component.literal(" "));
-            tooltip.add(Component.translatable("bellamod.ability.type." + template.getType().name().toLowerCase()));
-            tooltip.add(Component.literal("Base Cost: " + template.getBaseCost()));
-            tooltip.add(Component.literal("Cost/Level: " + template.getCostPerLevel()));
-            tooltip.add(Component.literal("Max Level: 5"));
-            g.renderTooltip(font, tooltip, java.util.Optional.empty(), mouseX, mouseY);
-        }
+        return hovered;
     }
 
     @Override
@@ -234,7 +271,7 @@ public class AdminAbilityListScreen extends Screen {
         if (mouseX >= leftPos + 8 && mouseX < leftPos + POPUP_WIDTH - 8 &&
                 mouseY >= topPos + LIST_TOP && mouseY < topPos + LIST_BOTTOM) {
             String filterText = filterBox.getValue().toLowerCase();
-            List<AbilityTemplate> filtered = availableAbilities.stream()
+            List<RaceTemplate> filtered = availableRaces.stream()
                     .filter(e -> {
                         if (filterText.isEmpty())
                             return true;
@@ -246,7 +283,7 @@ public class AdminAbilityListScreen extends Screen {
 
             int maxScroll = Math.max(0, filtered.size() * ITEM_HEIGHT - (LIST_BOTTOM - LIST_TOP));
             scrollOffset = (int) Math.max(0, Math.min(maxScroll, scrollOffset - delta * 10));
-            updateAbilityButtons();
+            updateRaceButtons();
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, delta);

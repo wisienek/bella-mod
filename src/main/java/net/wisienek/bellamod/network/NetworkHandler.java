@@ -22,7 +22,10 @@ import net.wisienek.bellamod.network.packets.UpdateProfilePacket;
 import net.wisienek.bellamod.network.packets.UpdateCustomAbilityPacket;
 import net.wisienek.bellamod.network.packets.RequestPendingAbilitiesPacket;
 import net.wisienek.bellamod.network.packets.SyncPendingAbilitiesPacket;
+import net.wisienek.bellamod.network.packets.CreateRacePacket;
 import net.wisienek.bellamod.network.packets.OpenBaseAdminPanelPacket;
+import net.wisienek.bellamod.network.packets.SyncRaceTemplatesPacket;
+import net.wisienek.bellamod.network.packets.UpdateRacePacket;
 
 public class NetworkHandler {
 
@@ -128,6 +131,24 @@ public class NetworkHandler {
 				.decoder(OpenBaseAdminPanelPacket::decode)
 				.encoder(OpenBaseAdminPanelPacket::encode)
 				.consumerMainThread(OpenBaseAdminPanelPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(SyncRaceTemplatesPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+				.decoder(SyncRaceTemplatesPacket::decode)
+				.encoder(SyncRaceTemplatesPacket::encode)
+				.consumerMainThread(SyncRaceTemplatesPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(CreateRacePacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(CreateRacePacket::decode)
+				.encoder(CreateRacePacket::encode)
+				.consumerMainThread(CreateRacePacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(UpdateRacePacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(UpdateRacePacket::decode)
+				.encoder(UpdateRacePacket::encode)
+				.consumerMainThread(UpdateRacePacket::handle)
 				.add();
 
 		BellaMod.LOGGER.info("Registered {} network packets", packetId);

@@ -1,4 +1,4 @@
-package net.wisienek.bellamod.client.gui;
+package net.wisienek.bellamod.client.gui.extensions;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
