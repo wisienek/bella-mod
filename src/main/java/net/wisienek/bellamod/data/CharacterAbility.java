@@ -61,6 +61,10 @@ public class CharacterAbility {
 		return id;
 	}
 
+	public void setId(UUID id) {
+		this.id = id != null ? id : UUID.randomUUID();
+	}
+
 	public String getTemplateId() {
 		return templateId;
 	}

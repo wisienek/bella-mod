@@ -52,7 +52,7 @@ public class RequestAbilityPacket {
                 return;
             }
 
-            if (template.isCustom() && !template.isWhitelisted(player.getUUID())) {
+            if (!template.isWhitelisted(player.getUUID())) {
                 player.sendSystemMessage(Component.translatable(
                         "bellamod.ability.selection.error.not_whitelisted"));
                 return;
@@ -64,13 +64,30 @@ public class RequestAbilityPacket {
                 return;
             }
 
-            int cost = template.calculateCost(packet.level);
-            if (data.getAvailableSkillPoints() < cost) {
+            int cumulativeCost = 0;
+            for (int i = 1; i <= packet.level; i++) {
+                cumulativeCost += template.calculateCost(i);
+            }
+
+            int costToPay = cumulativeCost;
+            if (packet.isLevelUp) {
+                CharacterAbility existing = data.getAbilities().stream()
+                        .filter(a -> packet.templateId.equals(a.getTemplateId()))
+                        .findFirst()
+                        .orElse(null);
+                if (existing != null) {
+                    costToPay = cumulativeCost - existing.getCost();
+                }
+            }
+
+            if (data.getAvailableSkillPoints() < costToPay) {
                 return;
             }
 
+            data.setAvailableSkillPoints(data.getAvailableSkillPoints() - costToPay);
+
             boolean needsApproval;
-            if (template.isCustom() && !template.getWhitelist().isEmpty()) {
+            if (!template.getWhitelist().isEmpty()) {
                 needsApproval = true;
             } else {
                 needsApproval = (packet.level >= 4);
@@ -91,7 +108,7 @@ public class RequestAbilityPacket {
                             return;
                         }
                         existing.setLevel(packet.level);
-                        existing.setCost(cost);
+                        existing.setCost(cumulativeCost);
                         existing.setStrengthModifier(template.calculateStrength(packet.level));
                         existing.setAgilityModifier(template.calculateAgility(packet.level));
                         existing.setIntelligenceModifier(template.calculateIntelligence(packet.level));
@@ -126,7 +143,8 @@ public class RequestAbilityPacket {
 
                 CharacterAbility ability = template.createAbility(packet.level);
                 try {
-                    // Set status based on whether approval is needed
+                    ability.setCost(cumulativeCost);
+
                     AbilityStatus newStatus = needsApproval
                             ? AbilityStatus.PENDING
                             : AbilityStatus.APPROVED;
@@ -146,7 +164,7 @@ public class RequestAbilityPacket {
 
                 // Store cooldown only for abilities that need approval (whitelisted abilities)
                 // Default abilities don't have cooldown since levels 1-3 are auto-approved
-                if (needsApproval && template.isCustom() && !template.getWhitelist().isEmpty()) {
+                if (needsApproval && !template.getWhitelist().isEmpty()) {
                     data.setLastApplicationTime(packet.templateId, System.currentTimeMillis());
                 }
             }

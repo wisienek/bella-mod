@@ -1,5 +1,9 @@
 package net.wisienek.bellamod.data;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -41,6 +45,7 @@ public class PlayerCharacterData {
 
 	private String raceId = "";
 	private String raceSpecialization = "";
+	private final List<String> selectedAttributeIds = new ArrayList<>(); // Selected positive attributes
 
 	// =========================
 	// Base Statistics (ONLY 3)
@@ -62,8 +67,7 @@ public class PlayerCharacterData {
 	// Skill Points (AP - Ability Points)
 	// =========================
 
-	private int totalSkillPoints = 0;
-	private int usedSkillPoints = 0;
+	private int availableSkillPoints = 0; // Directly tracked available PUs
 
 	// =========================
 	// Abilities
@@ -219,6 +223,16 @@ public class PlayerCharacterData {
 
 	public void setRaceId(String raceId) {
 		this.raceId = raceId;
+		// Update base stats from race template when race is set
+		if (raceId != null && !raceId.isEmpty()) {
+			RaceTemplate raceTemplate = RaceTemplateManager.getInstance().get(raceId);
+			if (raceTemplate != null) {
+				this.baseStrength = raceTemplate.getBaseStrength();
+				this.baseAgility = raceTemplate.getBaseAgility();
+				this.baseIntelligence = raceTemplate.getBaseIntelligence();
+			}
+		}
+		recalculateStats();
 	}
 
 	public String getRaceSpecialization() {
@@ -227,6 +241,18 @@ public class PlayerCharacterData {
 
 	public void setRaceSpecialization(String raceSpecialization) {
 		this.raceSpecialization = raceSpecialization;
+	}
+
+	public List<String> getSelectedAttributeIds() {
+		return new ArrayList<>(selectedAttributeIds);
+	}
+
+	public void setSelectedAttributeIds(List<String> attributeIds) {
+		this.selectedAttributeIds.clear();
+		if (attributeIds != null) {
+			this.selectedAttributeIds.addAll(attributeIds);
+		}
+		recalculateStats();
 	}
 
 	// =========================
@@ -246,15 +272,36 @@ public class PlayerCharacterData {
 	}
 
 	public int getBaseStrength() {
-		return baseStrength;
+		// Get from race template dynamically
+		if (raceId != null && !raceId.isEmpty()) {
+			RaceTemplate raceTemplate = RaceTemplateManager.getInstance().get(raceId);
+			if (raceTemplate != null) {
+				return raceTemplate.getBaseStrength();
+			}
+		}
+		return baseStrength; // Fallback to stored value (for backward compatibility)
 	}
 
 	public int getBaseAgility() {
-		return baseAgility;
+		// Get from race template dynamically
+		if (raceId != null && !raceId.isEmpty()) {
+			RaceTemplate raceTemplate = RaceTemplateManager.getInstance().get(raceId);
+			if (raceTemplate != null) {
+				return raceTemplate.getBaseAgility();
+			}
+		}
+		return baseAgility; // Fallback to stored value (for backward compatibility)
 	}
 
 	public int getBaseIntelligence() {
-		return baseIntelligence;
+		// Get from race template dynamically
+		if (raceId != null && !raceId.isEmpty()) {
+			RaceTemplate raceTemplate = RaceTemplateManager.getInstance().get(raceId);
+			if (raceTemplate != null) {
+				return raceTemplate.getBaseIntelligence();
+			}
+		}
+		return baseIntelligence; // Fallback to stored value (for backward compatibility)
 	}
 
 	// =========================
@@ -280,20 +327,12 @@ public class PlayerCharacterData {
 	// Skill Points (AP - Ability Points)
 	// =========================
 
-	public int getTotalSkillPoints() {
-		return totalSkillPoints;
-	}
-
-	public void setTotalSkillPoints(int points) {
-		this.totalSkillPoints = points;
-	}
-
-	public int getUsedSkillPoints() {
-		return usedSkillPoints;
-	}
-
 	public int getAvailableSkillPoints() {
-		return totalSkillPoints - usedSkillPoints;
+		return availableSkillPoints;
+	}
+
+	public void setAvailableSkillPoints(int points) {
+		this.availableSkillPoints = Math.max(0, points);
 	}
 
 	// =========================
@@ -368,9 +407,10 @@ public class PlayerCharacterData {
 	// =========================
 
 	public void recalculateStats() {
-		int raceBaseStrength = baseStrength;
-		int raceBaseAgility = baseAgility;
-		int raceBaseIntelligence = baseIntelligence;
+		// Get base stats from race template dynamically
+		int raceBaseStrength = 10; // Default fallback
+		int raceBaseAgility = 10; // Default fallback
+		int raceBaseIntelligence = 10; // Default fallback
 
 		RaceTemplate raceTemplate = null;
 		if (raceId != null && !raceId.isEmpty()) {
@@ -379,6 +419,9 @@ public class PlayerCharacterData {
 				raceBaseStrength = raceTemplate.getBaseStrength();
 				raceBaseAgility = raceTemplate.getBaseAgility();
 				raceBaseIntelligence = raceTemplate.getBaseIntelligence();
+				this.baseStrength = raceBaseStrength;
+				this.baseAgility = raceBaseAgility;
+				this.baseIntelligence = raceBaseIntelligence;
 			}
 		}
 
@@ -387,11 +430,15 @@ public class PlayerCharacterData {
 		totalIntelligence = raceBaseIntelligence;
 
 		if (raceTemplate != null) {
+			// Apply only SELECTED positive attributes (they cost PUs)
 			for (RaceAttribute attr : raceTemplate.getPositiveAttributes()) {
-				totalStrength += attr.getStrengthBonus();
-				totalAgility += attr.getAgilityBonus();
-				totalIntelligence += attr.getIntelligenceBonus();
+				if (selectedAttributeIds.contains(attr.getId())) {
+					totalStrength += attr.getStrengthBonus();
+					totalAgility += attr.getAgilityBonus();
+					totalIntelligence += attr.getIntelligenceBonus();
+				}
 			}
+			// Apply ALL negative attributes (they're required by default and cost no PUs)
 			for (RaceAttribute attr : raceTemplate.getNegativeAttributes()) {
 				totalStrength += attr.getStrengthBonus();
 				totalAgility += attr.getAgilityBonus();
@@ -411,15 +458,16 @@ public class PlayerCharacterData {
 			}
 		}
 
-		usedSkillPoints = 0;
+		// PU calculation removed - availableSkillPoints is now directly tracked
+		// and updated on every action (character creation, admin actions, ability
+		// learning, etc.)
 
-		// Add modifiers from abilities
+		// Only APPROVED abilities affect stats
 		for (CharacterAbility ability : abilities) {
 			if (ability.getStatus() == AbilityStatus.APPROVED) {
 				totalStrength += ability.getStrengthModifier();
 				totalAgility += ability.getAgilityModifier();
 				totalIntelligence += ability.getIntelligenceModifier();
-				usedSkillPoints += ability.getCost();
 			}
 		}
 	}
@@ -450,12 +498,15 @@ public class PlayerCharacterData {
 		tag.putString("RaceId", raceId);
 		tag.putString("RaceSpecialization", raceSpecialization);
 
-		tag.putInt("BaseStrength", baseStrength);
-		tag.putInt("BaseConstitution", baseAgility);
-		tag.putInt("BaseAgility", baseAgility);
-		tag.putInt("BaseIntelligence", baseIntelligence);
+		ListTag selectedAttributesList = new ListTag();
+		for (String attrId : selectedAttributeIds) {
+			selectedAttributesList.add(net.minecraft.nbt.StringTag.valueOf(attrId));
+		}
+		tag.put("SelectedAttributeIds", selectedAttributesList);
 
-		tag.putInt("TotalSkillPoints", totalSkillPoints);
+		// Base stats are not saved - they are dynamically calculated from race template
+
+		tag.putInt("AvailableSkillPoints", availableSkillPoints);
 
 		ListTag abilitiesList = new ListTag();
 		for (CharacterAbility ability : abilities) {
@@ -493,6 +544,14 @@ public class PlayerCharacterData {
 		raceId = tag.getString("RaceId");
 		raceSpecialization = tag.getString("RaceSpecialization");
 
+		selectedAttributeIds.clear();
+		if (tag.contains("SelectedAttributeIds", Tag.TAG_LIST)) {
+			ListTag selectedAttributesList = tag.getList("SelectedAttributeIds", Tag.TAG_STRING);
+			for (int i = 0; i < selectedAttributesList.size(); i++) {
+				selectedAttributeIds.add(selectedAttributesList.getString(i));
+			}
+		}
+
 		if ((raceId == null || raceId.isEmpty()) && race != null && !race.isEmpty()) {
 			RaceTemplateManager manager = RaceTemplateManager.getInstance();
 			RaceTemplate found = manager.get(race);
@@ -508,15 +567,24 @@ public class PlayerCharacterData {
 			}
 		}
 
-		baseStrength = tag.getInt("BaseStrength");
-		if (tag.contains("BaseConstitution") && !tag.contains("BaseAgility")) {
-			baseAgility = tag.getInt("BaseConstitution");
+		if (raceId != null && !raceId.isEmpty()) {
+			RaceTemplate raceTemplate = RaceTemplateManager.getInstance().get(raceId);
+			if (raceTemplate != null) {
+				baseStrength = raceTemplate.getBaseStrength();
+				baseAgility = raceTemplate.getBaseAgility();
+				baseIntelligence = raceTemplate.getBaseIntelligence();
+			} else {
+				baseStrength = 10;
+				baseAgility = 10;
+				baseIntelligence = 10;
+			}
 		} else {
-			baseAgility = tag.contains("BaseAgility") ? tag.getInt("BaseAgility") : 10;
+			baseStrength = 10;
+			baseAgility = 10;
+			baseIntelligence = 10;
 		}
-		baseIntelligence = tag.getInt("BaseIntelligence");
 
-		totalSkillPoints = tag.getInt("TotalSkillPoints");
+		availableSkillPoints = tag.getInt("AvailableSkillPoints");
 
 		abilities.clear();
 		ListTag abilitiesList = tag.getList("Abilities", Tag.TAG_COMPOUND);
@@ -540,5 +608,210 @@ public class PlayerCharacterData {
 
 	public UUID getPlayerUUID() {
 		return playerUUID;
+	}
+
+	// =========================
+	// JSON Serialization
+	// =========================
+
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+	public JsonObject serializeJSON() {
+		JsonObject json = new JsonObject();
+
+		json.addProperty("characterName", characterName);
+		json.addProperty("characterLastname", characterLastname);
+		json.addProperty("age", age);
+		json.addProperty("looksAge", looksAge);
+		json.addProperty("dateOfBirth", dateOfBirth);
+		json.addProperty("race", race);
+		json.addProperty("description", description);
+		json.addProperty("forumCharacterSheetUrl", forumCharacterSheetUrl);
+		json.addProperty("adminPanelUrl", adminPanelUrl);
+		json.addProperty("personality", personality);
+		json.addProperty("appearance", appearance);
+		json.addProperty("oocNotes", oocNotes);
+		json.addProperty("monthlyZlotnik", monthlyZlotnik);
+		json.addProperty("monthlySrebrnik", monthlySrebrnik);
+		json.addProperty("monthlyMiedziak", monthlyMiedziak);
+
+		json.addProperty("raceId", raceId);
+		json.addProperty("raceSpecialization", raceSpecialization);
+
+		JsonArray selectedAttributesArray = new JsonArray();
+		for (String attrId : selectedAttributeIds) {
+			selectedAttributesArray.add(attrId);
+		}
+		json.add("selectedAttributeIds", selectedAttributesArray);
+
+		// Base stats are not saved - they are dynamically calculated from race template
+
+		json.addProperty("availableSkillPoints", availableSkillPoints);
+
+		JsonArray abilitiesArray = new JsonArray();
+		for (CharacterAbility ability : abilities) {
+			JsonObject abilityJson = new JsonObject();
+			abilityJson.addProperty("id", ability.getId().toString());
+			abilityJson.addProperty("templateId", ability.getTemplateId());
+			abilityJson.addProperty("customName", ability.getCustomName());
+			abilityJson.addProperty("customDescription", ability.getCustomDescription());
+			abilityJson.addProperty("type", ability.getType().name());
+			abilityJson.addProperty("level", ability.getLevel());
+			abilityJson.addProperty("status", ability.getStatus().name());
+			abilityJson.addProperty("rejectionReason", ability.getRejectionReason());
+			abilityJson.addProperty("strengthModifier", ability.getStrengthModifier());
+			abilityJson.addProperty("agilityModifier", ability.getAgilityModifier());
+			abilityJson.addProperty("intelligenceModifier", ability.getIntelligenceModifier());
+			abilityJson.addProperty("cost", ability.getCost());
+			abilitiesArray.add(abilityJson);
+		}
+		json.add("abilities", abilitiesArray);
+
+		JsonObject cooldownsJson = new JsonObject();
+		for (Map.Entry<String, Long> entry : abilityApplicationCooldowns.entrySet()) {
+			cooldownsJson.addProperty(entry.getKey(), entry.getValue());
+		}
+		json.add("abilityApplicationCooldowns", cooldownsJson);
+
+		json.addProperty("playerUUID", playerUUID.toString());
+
+		return json;
+	}
+
+	public void deserializeJSON(JsonObject json) {
+		characterName = json.has("characterName") ? json.get("characterName").getAsString() : "";
+		characterLastname = json.has("characterLastname") ? json.get("characterLastname").getAsString() : "";
+		age = json.has("age") ? json.get("age").getAsInt() : 0;
+		looksAge = json.has("looksAge") ? json.get("looksAge").getAsInt() : age;
+		dateOfBirth = json.has("dateOfBirth") ? json.get("dateOfBirth").getAsString() : "";
+		race = json.has("race") ? json.get("race").getAsString() : "";
+		description = json.has("description") ? json.get("description").getAsString() : "";
+		forumCharacterSheetUrl = json.has("forumCharacterSheetUrl") ? json.get("forumCharacterSheetUrl").getAsString()
+				: "";
+		adminPanelUrl = json.has("adminPanelUrl") ? json.get("adminPanelUrl").getAsString() : "";
+		personality = json.has("personality") ? json.get("personality").getAsString() : "";
+		appearance = json.has("appearance") ? json.get("appearance").getAsString() : "";
+		oocNotes = json.has("oocNotes") ? json.get("oocNotes").getAsString() : "";
+		monthlyZlotnik = json.has("monthlyZlotnik") ? json.get("monthlyZlotnik").getAsInt() : 0;
+		monthlySrebrnik = json.has("monthlySrebrnik") ? json.get("monthlySrebrnik").getAsInt() : 0;
+		monthlyMiedziak = json.has("monthlyMiedziak") ? json.get("monthlyMiedziak").getAsInt() : 0;
+
+		raceId = json.has("raceId") ? json.get("raceId").getAsString() : "";
+		raceSpecialization = json.has("raceSpecialization") ? json.get("raceSpecialization").getAsString() : "";
+
+		selectedAttributeIds.clear();
+		if (json.has("selectedAttributeIds") && json.get("selectedAttributeIds").isJsonArray()) {
+			JsonArray selectedAttributesArray = json.getAsJsonArray("selectedAttributeIds");
+			for (int i = 0; i < selectedAttributesArray.size(); i++) {
+				selectedAttributeIds.add(selectedAttributesArray.get(i).getAsString());
+			}
+		}
+
+		if ((raceId == null || raceId.isEmpty()) && race != null && !race.isEmpty()) {
+			RaceTemplateManager manager = RaceTemplateManager.getInstance();
+			RaceTemplate found = manager.get(race);
+			if (found == null) {
+				for (RaceTemplate r : manager.getAll()) {
+					if (TextSanitizer.stripLegacyFormatting(r.getName()).equalsIgnoreCase(race)) {
+						raceId = r.getId();
+						break;
+					}
+				}
+			} else {
+				raceId = race;
+			}
+		}
+
+		if (raceId != null && !raceId.isEmpty()) {
+			RaceTemplate raceTemplate = RaceTemplateManager.getInstance().get(raceId);
+			if (raceTemplate != null) {
+				baseStrength = raceTemplate.getBaseStrength();
+				baseAgility = raceTemplate.getBaseAgility();
+				baseIntelligence = raceTemplate.getBaseIntelligence();
+			} else {
+				// Fallback to defaults if race template not found
+				baseStrength = 10;
+				baseAgility = 10;
+				baseIntelligence = 10;
+			}
+		} else {
+			// No race set, use defaults
+			baseStrength = 10;
+			baseAgility = 10;
+			baseIntelligence = 10;
+		}
+
+		availableSkillPoints = json.has("availableSkillPoints") ? json.get("availableSkillPoints").getAsInt() : 0;
+
+		abilities.clear();
+		if (json.has("abilities") && json.get("abilities").isJsonArray()) {
+			JsonArray abilitiesArray = json.getAsJsonArray("abilities");
+			for (int i = 0; i < abilitiesArray.size(); i++) {
+				JsonObject abilityJson = abilitiesArray.get(i).getAsJsonObject();
+				CharacterAbility ability = new CharacterAbility();
+				if (abilityJson.has("id")) {
+					ability.setId(UUID.fromString(abilityJson.get("id").getAsString()));
+				}
+				if (abilityJson.has("templateId")) {
+					ability.setTemplateId(abilityJson.get("templateId").getAsString());
+				}
+				if (abilityJson.has("customName")) {
+					ability.setCustomName(abilityJson.get("customName").getAsString());
+				}
+				if (abilityJson.has("customDescription")) {
+					ability.setCustomDescription(abilityJson.get("customDescription").getAsString());
+				}
+				if (abilityJson.has("type")) {
+					ability.setType(AbilityType.valueOf(abilityJson.get("type").getAsString()));
+				}
+				if (abilityJson.has("level")) {
+					ability.setLevel(abilityJson.get("level").getAsInt());
+				}
+				if (abilityJson.has("status")) {
+					ability.setStatus(AbilityStatus.valueOf(abilityJson.get("status").getAsString()));
+				}
+				if (abilityJson.has("rejectionReason")) {
+					ability.setRejectionReason(abilityJson.get("rejectionReason").getAsString());
+				}
+				if (abilityJson.has("strengthModifier")) {
+					ability.setStrengthModifier(abilityJson.get("strengthModifier").getAsInt());
+				}
+				if (abilityJson.has("agilityModifier")) {
+					ability.setAgilityModifier(abilityJson.get("agilityModifier").getAsInt());
+				}
+				if (abilityJson.has("intelligenceModifier")) {
+					ability.setIntelligenceModifier(abilityJson.get("intelligenceModifier").getAsInt());
+				}
+				if (abilityJson.has("cost")) {
+					ability.setCost(abilityJson.get("cost").getAsInt());
+				}
+				abilities.add(ability);
+			}
+		}
+
+		abilityApplicationCooldowns.clear();
+		if (json.has("abilityApplicationCooldowns") && json.get("abilityApplicationCooldowns").isJsonObject()) {
+			JsonObject cooldownsJson = json.getAsJsonObject("abilityApplicationCooldowns");
+			for (Map.Entry<String, com.google.gson.JsonElement> entry : cooldownsJson.entrySet()) {
+				abilityApplicationCooldowns.put(entry.getKey(), entry.getValue().getAsLong());
+			}
+		}
+
+		if (json.has("playerUUID")) {
+			playerUUID = UUID.fromString(json.get("playerUUID").getAsString());
+		}
+
+		recalculateStats();
+	}
+
+	public static String toJSONString(PlayerCharacterData data) {
+		return GSON.toJson(data.serializeJSON());
+	}
+
+	public static PlayerCharacterData fromJSONString(String jsonString, UUID playerUUID) {
+		JsonObject json = GSON.fromJson(jsonString, JsonObject.class);
+		PlayerCharacterData data = new PlayerCharacterData(playerUUID);
+		data.deserializeJSON(json);
+		return data;
 	}
 }

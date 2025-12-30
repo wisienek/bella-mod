@@ -93,4 +93,48 @@ public final class TextSanitizer {
         }
         return out;
     }
+
+    /**
+     * Converts ampersand legacy color codes (e.g. &e&l) to section sign codes.
+     * Alias for colorizeLegacy for consistency with existing code.
+     */
+    public static String applyFormattingCodes(String text) {
+        return colorizeLegacy(text);
+    }
+
+    /**
+     * Checks if a string is likely a URL by checking if it starts with http:// or
+     * https://.
+     */
+    public static boolean isLikelyUrl(String value) {
+        if (value == null || value.isEmpty()) {
+            return false;
+        }
+        String v = value.trim().toLowerCase();
+        return v.startsWith("http://") || v.startsWith("https://");
+    }
+
+    /**
+     * Processes multiline text, resetting formatting at the start of each new
+     * paragraph
+     * (after a newline) to prevent formatting from carrying over between
+     * paragraphs.
+     * Empty lines are preserved.
+     * 
+     * @param text The text to process
+     * @return Array of paragraphs with formatting reset codes inserted where needed
+     */
+    public static String[] processMultilineText(String text) {
+        if (text == null || text.isEmpty()) {
+            return new String[0];
+        }
+        String formatted = applyFormattingCodes(text);
+        String[] paragraphs = formatted.split("\n", -1);
+        for (int i = 0; i < paragraphs.length; i++) {
+            if (i > 0 && !paragraphs[i].isEmpty()) {
+                paragraphs[i] = "§r" + paragraphs[i];
+            }
+        }
+        return paragraphs;
+    }
 }

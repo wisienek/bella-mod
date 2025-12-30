@@ -26,6 +26,13 @@ import net.wisienek.bellamod.network.packets.CreateRacePacket;
 import net.wisienek.bellamod.network.packets.OpenBaseAdminPanelPacket;
 import net.wisienek.bellamod.network.packets.SyncRaceTemplatesPacket;
 import net.wisienek.bellamod.network.packets.UpdateRacePacket;
+import net.wisienek.bellamod.network.packets.SubmitCharacterCreationPacket;
+import net.wisienek.bellamod.network.packets.ResetCharacterDataPacket;
+import net.wisienek.bellamod.network.packets.RequestServerConfigPacket;
+import net.wisienek.bellamod.network.packets.SyncServerConfigPacket;
+import net.wisienek.bellamod.network.packets.UpdateServerConfigPacket;
+import net.wisienek.bellamod.network.packets.RequestInitialSkillPointsPacket;
+import net.wisienek.bellamod.network.packets.SyncInitialSkillPointsPacket;
 
 public class NetworkHandler {
 
@@ -149,6 +156,48 @@ public class NetworkHandler {
 				.decoder(UpdateRacePacket::decode)
 				.encoder(UpdateRacePacket::encode)
 				.consumerMainThread(UpdateRacePacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(SubmitCharacterCreationPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(SubmitCharacterCreationPacket::decode)
+				.encoder(SubmitCharacterCreationPacket::encode)
+				.consumerMainThread(SubmitCharacterCreationPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(ResetCharacterDataPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(ResetCharacterDataPacket::decode)
+				.encoder(ResetCharacterDataPacket::encode)
+				.consumerMainThread(ResetCharacterDataPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(RequestServerConfigPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(RequestServerConfigPacket::decode)
+				.encoder(RequestServerConfigPacket::encode)
+				.consumerMainThread(RequestServerConfigPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(SyncServerConfigPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+				.decoder(SyncServerConfigPacket::decode)
+				.encoder(SyncServerConfigPacket::encode)
+				.consumerMainThread(SyncServerConfigPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(UpdateServerConfigPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(UpdateServerConfigPacket::decode)
+				.encoder(UpdateServerConfigPacket::encode)
+				.consumerMainThread(UpdateServerConfigPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(RequestInitialSkillPointsPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(RequestInitialSkillPointsPacket::decode)
+				.encoder(RequestInitialSkillPointsPacket::encode)
+				.consumerMainThread(RequestInitialSkillPointsPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(SyncInitialSkillPointsPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+				.decoder(SyncInitialSkillPointsPacket::decode)
+				.encoder(SyncInitialSkillPointsPacket::encode)
+				.consumerMainThread(SyncInitialSkillPointsPacket::handle)
 				.add();
 
 		BellaMod.LOGGER.info("Registered {} network packets", packetId);

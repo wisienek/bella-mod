@@ -82,6 +82,26 @@ public class AbilityTemplateManager {
 	}
 
 	/**
+	 * Get all templates filtered by whitelist/blacklist for a specific player.
+	 * Custom abilities with whitelist/blacklist are filtered based on player UUID.
+	 * Non-custom abilities or custom abilities without whitelist are always
+	 * included.
+	 * 
+	 * @param playerUUID The UUID of the player to filter for, or null to include
+	 *                   all
+	 * @return Collection of templates available to the player
+	 */
+	public Collection<AbilityTemplate> getAllForPlayer(UUID playerUUID) {
+		if (playerUUID == null) {
+			return getAll();
+		}
+
+		return templates.values().stream()
+				.filter(template -> template.isWhitelisted(playerUUID))
+				.toList();
+	}
+
+	/**
 	 * Get all templates from registry (requires server instance).
 	 */
 	public Collection<AbilityTemplate> getAllFromRegistry(MinecraftServer server) {

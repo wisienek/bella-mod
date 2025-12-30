@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Simple multiline text box with wrapping and vertical scroll.
@@ -25,6 +26,7 @@ public class MultilineEditBox extends AbstractWidget {
     private final List<String> lines = new ArrayList<>();
     private final List<Integer> lineStarts = new ArrayList<>();
     private int desiredCursorX = -1; // pixel offset within line to preserve column on up/down
+    private Consumer<String> responder;
 
     public MultilineEditBox(Font font, int x, int y, int width, int height, Component message) {
         super(x, y, width, height, message);
@@ -46,6 +48,9 @@ public class MultilineEditBox extends AbstractWidget {
         }
         recomputeLines();
         ensureCursorVisible();
+        if (responder != null) {
+            responder.accept(value);
+        }
     }
 
     public String getValue() {
@@ -57,6 +62,10 @@ public class MultilineEditBox extends AbstractWidget {
         if (value.length() > maxLength) {
             setValue(value.substring(0, maxLength));
         }
+    }
+
+    public void setResponder(Consumer<String> responder) {
+        this.responder = responder;
     }
 
     // ----- rendering -----
@@ -207,6 +216,9 @@ public class MultilineEditBox extends AbstractWidget {
         cursorPos += insert.length();
         recomputeLines();
         ensureCursorVisible();
+        if (responder != null) {
+            responder.accept(value);
+        }
     }
 
     private void backspace() {
@@ -217,6 +229,9 @@ public class MultilineEditBox extends AbstractWidget {
         cursorPos--;
         recomputeLines();
         ensureCursorVisible();
+        if (responder != null) {
+            responder.accept(value);
+        }
     }
 
     private void delete() {
@@ -226,6 +241,9 @@ public class MultilineEditBox extends AbstractWidget {
         value = value.substring(0, cursorPos) + value.substring(cursorPos + 1);
         recomputeLines();
         ensureCursorVisible();
+        if (responder != null) {
+            responder.accept(value);
+        }
     }
 
     private void moveCursor(int delta) {

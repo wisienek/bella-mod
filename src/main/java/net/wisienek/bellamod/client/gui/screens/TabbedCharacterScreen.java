@@ -18,6 +18,7 @@ import net.wisienek.bellamod.client.gui.extensions.InventoryTopTab;
 import net.wisienek.bellamod.client.gui.extensions.InventoryTopTabButton;
 import net.wisienek.bellamod.client.gui.extensions.ProfileTabContent;
 import net.wisienek.bellamod.client.gui.extensions.StatsTabContent;
+import net.wisienek.bellamod.client.gui.screens.CharacterCreatorScreen;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.RequestCharacterDataPacket;
@@ -67,6 +68,11 @@ public class TabbedCharacterScreen extends Screen {
 
 		if (!ClientCharacterDataCache.hasData() && Minecraft.getInstance().player != null) {
 			NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
+		}
+
+		if (CharacterCreatorScreen.shouldShowCreator()) {
+			Minecraft.getInstance().setScreen(new CharacterCreatorScreen());
+			return;
 		}
 
 		initTopTabs();

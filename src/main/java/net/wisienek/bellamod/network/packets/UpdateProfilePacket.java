@@ -8,6 +8,8 @@ import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.util.PermissionHandler;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 
 public class UpdateProfilePacket {
@@ -19,6 +21,8 @@ public class UpdateProfilePacket {
 	private final String dateOfBirth;
 	private final String race;
 	private final String raceId;
+	private final String raceSpecialization;
+	private final List<String> selectedAttributeIds;
 	private final String description;
 	private final String forumCharacterSheetUrl;
 	private final String adminPanelUrl;
@@ -31,7 +35,8 @@ public class UpdateProfilePacket {
 
 	public UpdateProfilePacket(
 			String characterName, String characterLastname, int age, int looksAge, String dateOfBirth,
-			String race, String raceId, String description, String forumCharacterSheetUrl, String adminPanelUrl,
+			String race, String raceId, String raceSpecialization, List<String> selectedAttributeIds,
+			String description, String forumCharacterSheetUrl, String adminPanelUrl,
 			String personality, String appearance, String oocNotes,
 			int monthlyZlotnik, int monthlySrebrnik, int monthlyMiedziak) {
 		this.characterName = characterName;
@@ -41,6 +46,9 @@ public class UpdateProfilePacket {
 		this.dateOfBirth = dateOfBirth;
 		this.race = race;
 		this.raceId = raceId;
+		this.raceSpecialization = raceSpecialization != null ? raceSpecialization : "";
+		this.selectedAttributeIds = selectedAttributeIds != null ? new ArrayList<>(selectedAttributeIds)
+				: new ArrayList<>();
 		this.description = description;
 		this.forumCharacterSheetUrl = forumCharacterSheetUrl;
 		this.adminPanelUrl = adminPanelUrl;
@@ -60,6 +68,11 @@ public class UpdateProfilePacket {
 		buf.writeUtf(packet.dateOfBirth);
 		buf.writeUtf(packet.race);
 		buf.writeUtf(packet.raceId != null ? packet.raceId : "");
+		buf.writeUtf(packet.raceSpecialization != null ? packet.raceSpecialization : "");
+		buf.writeInt(packet.selectedAttributeIds.size());
+		for (String attrId : packet.selectedAttributeIds) {
+			buf.writeUtf(attrId);
+		}
 		buf.writeUtf(packet.description);
 		buf.writeUtf(packet.forumCharacterSheetUrl);
 		buf.writeUtf(packet.adminPanelUrl);
@@ -72,11 +85,34 @@ public class UpdateProfilePacket {
 	}
 
 	public static UpdateProfilePacket decode(FriendlyByteBuf buf) {
+		String characterName = buf.readUtf();
+		String characterLastname = buf.readUtf();
+		int age = buf.readInt();
+		int looksAge = buf.readInt();
+		String dateOfBirth = buf.readUtf();
+		String race = buf.readUtf();
+		String raceId = buf.readUtf();
+		String raceSpecialization = buf.readUtf();
+		int attributeCount = buf.readInt();
+		List<String> selectedAttributeIds = new ArrayList<>();
+		for (int i = 0; i < attributeCount; i++) {
+			selectedAttributeIds.add(buf.readUtf());
+		}
+		String description = buf.readUtf();
+		String forumCharacterSheetUrl = buf.readUtf();
+		String adminPanelUrl = buf.readUtf();
+		String personality = buf.readUtf();
+		String appearance = buf.readUtf();
+		String oocNotes = buf.readUtf();
+		int monthlyZlotnik = buf.readInt();
+		int monthlySrebrnik = buf.readInt();
+		int monthlyMiedziak = buf.readInt();
 		return new UpdateProfilePacket(
-				buf.readUtf(), buf.readUtf(), buf.readInt(), buf.readInt(), buf.readUtf(),
-				buf.readUtf(), buf.readUtf(), buf.readUtf(), buf.readUtf(), buf.readUtf(),
-				buf.readUtf(), buf.readUtf(), buf.readUtf(),
-				buf.readInt(), buf.readInt(), buf.readInt());
+				characterName, characterLastname, age, looksAge, dateOfBirth,
+				race, raceId, raceSpecialization, selectedAttributeIds,
+				description, forumCharacterSheetUrl, adminPanelUrl,
+				personality, appearance, oocNotes,
+				monthlyZlotnik, monthlySrebrnik, monthlyMiedziak);
 	}
 
 	public static void handle(UpdateProfilePacket packet, Supplier<NetworkEvent.Context> ctx) {
@@ -95,6 +131,8 @@ public class UpdateProfilePacket {
 			data.setDateOfBirth(packet.dateOfBirth);
 			data.setRace(packet.race);
 			data.setRaceId(packet.raceId != null ? packet.raceId : "");
+			data.setRaceSpecialization(packet.raceSpecialization != null ? packet.raceSpecialization : "");
+			data.setSelectedAttributeIds(packet.selectedAttributeIds);
 			data.setDescription(packet.description);
 			data.setForumCharacterSheetUrl(packet.forumCharacterSheetUrl);
 			data.setAdminPanelUrl(packet.adminPanelUrl);

@@ -17,6 +17,10 @@ import net.wisienek.bellamod.data.CharacterAbility;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.PlayerCharacterData;
+import net.wisienek.bellamod.data.RaceAttribute;
+import net.wisienek.bellamod.data.RaceSpecialization;
+import net.wisienek.bellamod.data.RaceTemplate;
+import net.wisienek.bellamod.data.RaceTemplateManager;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.AdminActionPacket;
 import net.wisienek.bellamod.util.TextSanitizer;
@@ -121,16 +125,31 @@ public class AdminStatsTabContent {
         g.drawString(Minecraft.getInstance().font, pointsText, x, topPos + 18,
                 availablePoints > 0 ? 0xFF55FF55 : 0xFFFF5555, false);
 
-        int statY = y + 8;
+        int statY = y + 12;
 
-        statY = renderStatLine(g, mouseX, mouseY, x, statY, "bellamod.stat.strength", data.getBaseStrength(),
-                data.getStrength(), buildSources(data, StatKey.STRENGTH));
+        // Get race template and calculate actual base stats
+        RaceTemplate raceTemplate = null;
+        int raceBaseStrength = data.getBaseStrength();
+        int raceBaseAgility = data.getBaseAgility();
+        int raceBaseIntelligence = data.getBaseIntelligence();
 
-        statY = renderStatLine(g, mouseX, mouseY, x, statY, "bellamod.stat.agility", data.getBaseAgility(),
-                data.getAgility(), buildSources(data, StatKey.AGILITY));
+        if (data.getRaceId() != null && !data.getRaceId().isEmpty()) {
+            raceTemplate = RaceTemplateManager.getInstance().get(data.getRaceId());
+            if (raceTemplate != null) {
+                raceBaseStrength = raceTemplate.getBaseStrength();
+                raceBaseAgility = raceTemplate.getBaseAgility();
+                raceBaseIntelligence = raceTemplate.getBaseIntelligence();
+            }
+        }
 
-        statY = renderStatLine(g, mouseX, mouseY, x, statY, "bellamod.stat.intelligence", data.getBaseIntelligence(),
-                data.getIntelligence(), buildSources(data, StatKey.INTELLIGENCE));
+        statY = renderStatLine(g, mouseX, mouseY, x, statY, "bellamod.stat.strength", raceBaseStrength,
+                data.getStrength(), buildSources(data, StatKey.STRENGTH, raceTemplate), raceTemplate);
+
+        statY = renderStatLine(g, mouseX, mouseY, x, statY, "bellamod.stat.agility", raceBaseAgility,
+                data.getAgility(), buildSources(data, StatKey.AGILITY, raceTemplate), raceTemplate);
+
+        statY = renderStatLine(g, mouseX, mouseY, x, statY, "bellamod.stat.intelligence", raceBaseIntelligence,
+                data.getIntelligence(), buildSources(data, StatKey.INTELLIGENCE, raceTemplate), raceTemplate);
 
         int listTop = statY + 10;
         g.drawString(Minecraft.getInstance().font, Component.translatable("bellamod.character.stats.abilities"), x,
@@ -340,71 +359,201 @@ public class AdminStatsTabContent {
         return false;
     }
 
-    private int renderStatLine(GuiGraphics g, int mouseX, int mouseY, int x, int y, String statKeyTranslation, int base,
-            int total,
-            List<AbilitySource> sources) {
+    private int renderStatLine(
+            GuiGraphics g, int mouseX, int mouseY, int x, int y, String statKeyTranslation, int base, int total,
+            List<AbilitySource> sources, RaceTemplate raceTemplate) {
         int delta = total - base;
+
         g.drawString(Minecraft.getInstance().font, Component.translatable(statKeyTranslation), x, y, 0xA0A0A0, false);
+
         String arrow = Component.translatable("bellamod.stat.value_arrow").getString();
         String deltaSign = delta >= 0 ? Component.translatable("bellamod.stat.delta_positive").getString() : "";
         String valueText = base + arrow + total + " (" + deltaSign + delta + ")";
-        int valueX = x + 110;
-        int valueW = 120;
+        // Adjust value position to use more of the wider panel
+        int valueX = x + 140;
+        int valueW = 160;
+
         int color = delta > 0 ? 0xFF55FF55 : (delta < 0 ? 0xFFFF5555 : 0xFFFFFFFF);
         g.drawString(Minecraft.getInstance().font, Component.literal(valueText), valueX, y, color, false);
-        if (delta != 0 && isHovered(mouseX, mouseY, valueX, y, valueW, 10)) {
-            screen.queueTooltip(buildTooltip(statKeyTranslation, sources), mouseX, mouseY);
+
+        // Show tooltip on hover if there are any modifiers or if we want to show base
+        // stat info
+        if (isHovered(mouseX, mouseY, valueX, y, valueW, 12)) {
+            screen.queueTooltip(buildTooltip(statKeyTranslation, base, total, sources, raceTemplate), mouseX, mouseY);
         }
-        return y + 14;
+
+        return y + 18; // Increased spacing between stat lines
     }
 
     private boolean isHovered(int mouseX, int mouseY, int x, int y, int w, int h) {
         return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
     }
 
-    private List<Component> buildTooltip(String statTranslationKey, List<AbilitySource> sources) {
+    private List<Component> buildTooltip(String statTranslationKey, int base, int total, List<AbilitySource> sources,
+            RaceTemplate raceTemplate) {
         List<Component> out = new ArrayList<>();
+
         out.add(Component.translatable(statTranslationKey));
+        out.add(Component.literal(" "));
+        out.add(Component.translatable("bellamod.stats.tooltip.calculation_breakdown")
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
+
+        // Show base stat from race
+        String bulletPoint = Component.translatable("bellamod.gui.bullet_point").getString();
+        String baseText = Component.translatable("bellamod.stats.tooltip.base_from_race").getString();
+        if (raceTemplate != null) {
+            String raceName = TextSanitizer.stripLegacyFormatting(raceTemplate.getName());
+            baseText += " (" + raceName + ")";
+        }
+        out.add(Component.literal("  " + bulletPoint + baseText + ": " + base));
+
         if (sources.isEmpty()) {
-            out.add(Component.translatable("bellamod.stats.tooltip.none"));
+            out.add(Component.literal(" "));
+            out.add(Component.translatable("bellamod.stats.tooltip.no_modifiers"));
+            out.add(Component.literal(" "));
+            out.add(Component
+                    .literal("  " + Component.translatable("bellamod.stats.tooltip.total").getString() + ": " + total));
             return out;
         }
 
-        Map<String, Integer> aggregated = new HashMap<>();
-        for (AbilitySource s : sources) {
-            aggregated.merge(s.name, s.value, Integer::sum);
+        Map<Group, List<AbilitySource>> grouped = new EnumMap<>(Group.class);
+        for (Group g : Group.values())
+            grouped.put(g, new ArrayList<>());
+        for (AbilitySource s : sources)
+            grouped.get(s.group).add(s);
+
+        for (Group group : Group.values()) {
+            List<AbilitySource> list = grouped.get(group);
+            if (list.isEmpty())
+                continue;
+
+            out.add(Component.literal(" "));
+            out.add(Component.translatable(group.translationKey));
+
+            Map<String, Integer> aggregated = new HashMap<>();
+            for (AbilitySource s : list) {
+                aggregated.merge(s.name, s.value, Integer::sum);
+            }
+
+            aggregated.entrySet().stream()
+                    .sorted(Map.Entry.comparingByKey(String.CASE_INSENSITIVE_ORDER))
+                    .forEach(entry -> {
+                        String sign = entry.getValue() >= 0
+                                ? Component.translatable("bellamod.stat.delta_positive").getString()
+                                : "";
+                        out.add(Component
+                                .literal("  " + bulletPoint + entry.getKey() + ": " + sign + entry.getValue()));
+                    });
         }
 
-        aggregated.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey(String.CASE_INSENSITIVE_ORDER))
-                .forEach(entry -> {
-                    String sign = entry.getValue() >= 0
-                            ? Component.translatable("bellamod.stat.delta_positive").getString()
-                            : "";
-                    String bulletPoint = Component.translatable("bellamod.gui.bullet_point").getString();
-                    out.add(Component.literal("  " + bulletPoint + entry.getKey() + ": " + sign + entry.getValue()));
-                });
+        // Show total at the end
+        out.add(Component.literal(" "));
+        out.add(Component
+                .literal("  " + Component.translatable("bellamod.stats.tooltip.total").getString() + ": " + total)
+                .withStyle(net.minecraft.ChatFormatting.GOLD));
 
         return out;
     }
 
-    private List<AbilitySource> buildSources(PlayerCharacterData data, StatKey stat) {
-        List<CharacterAbility> abilities = data.getAbilities();
-        if (abilities == null)
-            return List.of();
+    private List<AbilitySource> buildSources(PlayerCharacterData data, StatKey stat, RaceTemplate raceTemplate) {
         List<AbilitySource> out = new ArrayList<>();
-        for (CharacterAbility a : abilities) {
-            if (a.getStatus() != AbilityStatus.APPROVED)
-                continue;
-            int v = switch (stat) {
-                case STRENGTH -> a.getStrengthModifier();
-                case AGILITY -> a.getAgilityModifier();
-                case INTELLIGENCE -> a.getIntelligenceModifier();
-            };
-            if (v != 0)
-                out.add(new AbilitySource(getAbilityName(a), v));
+
+        // Add race base (shown as base, not as a modifier)
+        // Race base is already included in the base value shown, so we don't add it
+        // here
+
+        // Add modifiers from race attributes
+        if (raceTemplate != null) {
+            // Positive attributes
+            for (RaceAttribute attr : raceTemplate.getPositiveAttributes()) {
+                int v = switch (stat) {
+                    case STRENGTH -> attr.getStrengthBonus();
+                    case AGILITY -> attr.getAgilityBonus();
+                    case INTELLIGENCE -> attr.getIntelligenceBonus();
+                };
+                if (v != 0) {
+                    String name = TextSanitizer.stripLegacyFormatting(attr.getName());
+                    out.add(new AbilitySource(
+                            Group.RACIAL, name + " (" + Component
+                                    .translatable("bellamod.admin.race.create.positive_attributes").getString() + ")",
+                            v));
+                }
+            }
+            // Negative attributes
+            for (RaceAttribute attr : raceTemplate.getNegativeAttributes()) {
+                int v = switch (stat) {
+                    case STRENGTH -> attr.getStrengthBonus();
+                    case AGILITY -> attr.getAgilityBonus();
+                    case INTELLIGENCE -> attr.getIntelligenceBonus();
+                };
+                if (v != 0) {
+                    String name = TextSanitizer.stripLegacyFormatting(attr.getName());
+                    out.add(new AbilitySource(
+                            Group.RACIAL, name + " (" + Component
+                                    .translatable("bellamod.admin.race.create.negative_attributes").getString() + ")",
+                            v));
+                }
+            }
+        }
+
+        // Add modifiers from selected specialization
+        if (raceTemplate != null && data.getRaceSpecialization() != null && !data.getRaceSpecialization().isEmpty()) {
+            for (RaceSpecialization spec : raceTemplate.getSpecializations()) {
+                if (spec.getId().equals(data.getRaceSpecialization())) {
+                    int v = switch (stat) {
+                        case STRENGTH -> spec.getStrengthBonus();
+                        case AGILITY -> spec.getAgilityBonus();
+                        case INTELLIGENCE -> spec.getIntelligenceBonus();
+                    };
+                    if (v != 0) {
+                        String name = TextSanitizer.stripLegacyFormatting(spec.getName());
+                        out.add(new AbilitySource(
+                                Group.RACIAL, name + " (" + Component
+                                        .translatable("bellamod.admin.race.create.specializations").getString() + ")",
+                                v));
+                    }
+                    break;
+                }
+            }
+        }
+
+        // Add modifiers from abilities
+        List<CharacterAbility> abilities = data.getAbilities();
+        if (abilities != null) {
+            for (CharacterAbility a : abilities) {
+                if (a.getStatus() != AbilityStatus.APPROVED)
+                    continue;
+
+                int v = switch (stat) {
+                    case STRENGTH -> a.getStrengthModifier();
+                    case AGILITY -> a.getAgilityModifier();
+                    case INTELLIGENCE -> a.getIntelligenceModifier();
+                };
+
+                if (v != 0)
+                    out.add(new AbilitySource(detectGroup(a), getAbilityName(a), v));
+            }
         }
         return out;
+    }
+
+    private Group detectGroup(CharacterAbility a) {
+        String id = a.getTemplateId() != null ? a.getTemplateId().toLowerCase() : "";
+        if (id.startsWith("offensive_") || id.startsWith("combat_"))
+            return Group.OFFENSIVE;
+        if (id.startsWith("defensive_"))
+            return Group.DEFENSIVE;
+        if (id.startsWith("craft_") || id.startsWith("rzemioslo_"))
+            return Group.CRAFT;
+        if (id.startsWith("science_") || id.startsWith("nauka_"))
+            return Group.SCIENCE;
+        if (id.startsWith("adaptation_") || id.startsWith("przystosowanie_"))
+            return Group.ADAPTATION;
+        if (id.startsWith("magic_") || id.startsWith("magia_"))
+            return Group.MAGIC;
+        if (id.startsWith("racial_") || id.startsWith("rasowe_"))
+            return Group.RACIAL;
+        return Group.OFFENSIVE;
     }
 
     private void renderScrollbar(GuiGraphics g, int x, int y1, int y2, int scroll, int maxScroll) {
@@ -512,7 +661,23 @@ public class AdminStatsTabContent {
         STRENGTH, AGILITY, INTELLIGENCE
     }
 
-    private record AbilitySource(String name, int value) {
+    private enum Group {
+        OFFENSIVE("bellamod.ability.type.offensive"),
+        DEFENSIVE("bellamod.ability.type.defensive"),
+        CRAFT("bellamod.ability.type.craft"),
+        SCIENCE("bellamod.ability.type.science"),
+        ADAPTATION("bellamod.ability.type.adaptation"),
+        MAGIC("bellamod.ability.type.magic"),
+        RACIAL("bellamod.ability.type.racial");
+
+        final String translationKey;
+
+        Group(String translationKey) {
+            this.translationKey = translationKey;
+        }
+    }
+
+    private record AbilitySource(Group group, String name, int value) {
     }
 
     private void approveAbility(UUID abilityId) {

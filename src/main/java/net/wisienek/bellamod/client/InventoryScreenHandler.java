@@ -12,6 +12,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.wisienek.bellamod.BellaMod;
 import net.wisienek.bellamod.client.gui.extensions.InventoryTopTab;
 import net.wisienek.bellamod.client.gui.extensions.InventoryTopTabButton;
+import net.wisienek.bellamod.client.gui.screens.CharacterCreatorScreen;
 import net.wisienek.bellamod.client.gui.screens.TabbedCharacterScreen;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.RequestCharacterDataPacket;
@@ -47,11 +48,18 @@ public class InventoryScreenHandler {
 				() -> {
 					Minecraft mc = Minecraft.getInstance();
 					if (mc.player != null) {
-						if (!ClientCharacterDataCache.hasData()) {
-							NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
-						}
-						mc.setScreen(
-								new TabbedCharacterScreen(InventoryTopTab.PROFILE));
+						ClientCharacterDataCache.ensureDataLoaded(
+								() -> {
+									if (CharacterCreatorScreen.shouldShowCreator()) {
+										mc.setScreen(new CharacterCreatorScreen());
+									} else {
+										mc.setScreen(new TabbedCharacterScreen(InventoryTopTab.PROFILE));
+									}
+								},
+								() -> {
+									// Request data from server
+									NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
+								});
 					}
 				}, new ItemStack(Items.BOOK));
 		profile.setHeight(InventoryTopTabButton.SIZE - 2);
@@ -65,11 +73,19 @@ public class InventoryScreenHandler {
 				() -> {
 					Minecraft mc = Minecraft.getInstance();
 					if (mc.player != null) {
-						if (!ClientCharacterDataCache.hasData()) {
-							NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
-						}
-						mc.setScreen(
-								new TabbedCharacterScreen(InventoryTopTab.STATS));
+						ClientCharacterDataCache.ensureDataLoaded(
+								() -> {
+									// Data is loaded, now decide which screen to show
+									if (CharacterCreatorScreen.shouldShowCreator()) {
+										mc.setScreen(new CharacterCreatorScreen());
+									} else {
+										mc.setScreen(new TabbedCharacterScreen(InventoryTopTab.STATS));
+									}
+								},
+								() -> {
+									// Request data from server
+									NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
+								});
 					}
 				}, new ItemStack(Items.NETHER_STAR));
 		stats.setHeight(InventoryTopTabButton.SIZE - 2);

@@ -103,13 +103,13 @@ public class AdminActionPacket {
             ActionType type = packet.actionType;
 
             if (type == ActionType.ADD_PU) {
-                data.setTotalSkillPoints(data.getTotalSkillPoints() + packet.amount);
+                data.setAvailableSkillPoints(data.getAvailableSkillPoints() + packet.amount);
                 BellaMod.LOGGER.info("Admin {} added {} PU to player {}",
                         admin.getName().getString(), packet.amount, targetName);
                 changed = true;
             } else if (type == ActionType.REMOVE_PU) {
-                int newTotal = Math.max(0, data.getTotalSkillPoints() - packet.amount);
-                data.setTotalSkillPoints(newTotal);
+                int newAvailable = Math.max(0, data.getAvailableSkillPoints() - packet.amount);
+                data.setAvailableSkillPoints(newAvailable);
                 BellaMod.LOGGER.info("Admin {} removed {} PU from player {}",
                         admin.getName().getString(), packet.amount, targetName);
                 changed = true;
@@ -134,11 +134,13 @@ public class AdminActionPacket {
                         .findFirst()
                         .orElse(null);
                 if (rejectAbility != null && rejectAbility.getStatus() == AbilityStatus.PENDING) {
+                    data.setAvailableSkillPoints(data.getAvailableSkillPoints() + rejectAbility.getCost());
                     rejectAbility.setStatus(AbilityStatus.REJECTED);
                     String templateId = rejectAbility.getTemplateId();
                     if (templateId != null && !templateId.isEmpty()) {
                         data.clearApplicationCooldown(templateId);
                     }
+                    data.recalculateStats();
                     AbilityTemplateManager templateManager = AbilityTemplateManager.getInstance();
                     AbilityTemplate template = templateManager.get(rejectAbility.getTemplateId());
                     String abilityName = template != null ? template.getName() : rejectAbility.getTemplateId();
@@ -152,6 +154,9 @@ public class AdminActionPacket {
                         .findFirst()
                         .orElse(null);
                 if (removeAbility != null) {
+                    if (removeAbility.getStatus() != net.wisienek.bellamod.data.AbilityStatus.REJECTED) {
+                        data.setAvailableSkillPoints(data.getAvailableSkillPoints() + removeAbility.getCost());
+                    }
                     AbilityTemplateManager templateManager = AbilityTemplateManager.getInstance();
                     AbilityTemplate template = templateManager.get(removeAbility.getTemplateId());
                     String abilityName = template != null ? template.getName() : removeAbility.getTemplateId();
@@ -175,8 +180,24 @@ public class AdminActionPacket {
                             .orElse(0);
 
                     if (packet.level <= currentMaxLevel + 1) {
-                        int cost = template.calculateCost(packet.level);
-                        if (type == ActionType.ADD_ABILITY_WITH_COST && data.getAvailableSkillPoints() < cost) {
+                        int cumulativeCost = 0;
+                        for (int i = 1; i <= packet.level; i++) {
+                            cumulativeCost += template.calculateCost(i);
+                        }
+
+                        int costToPay = cumulativeCost;
+                        if (currentMaxLevel > 0) {
+                            CharacterAbility existing = data.getAbilities().stream()
+                                    .filter(a -> a.getTemplateId().equals(packet.templateId)
+                                            && a.getStatus() == AbilityStatus.APPROVED)
+                                    .findFirst()
+                                    .orElse(null);
+                            if (existing != null) {
+                                costToPay = cumulativeCost - existing.getCost();
+                            }
+                        }
+
+                        if (type == ActionType.ADD_ABILITY_WITH_COST && data.getAvailableSkillPoints() < costToPay) {
                             // insufficient points, do nothing
                         } else {
                             CharacterAbility newAbility = template.createAbility(packet.level);
@@ -186,9 +207,12 @@ public class AdminActionPacket {
                                 BellaMod.LOGGER.info("Admin {} added ability {} (level {}) for free to player {}",
                                         admin.getName().getString(), template.getName(), packet.level, targetName);
                             } else {
+                                newAbility.setCost(cumulativeCost);
                                 newAbility.setStatus(AbilityStatus.PENDING);
-                                BellaMod.LOGGER.info("Admin {} added ability {} (level {}) with cost to player {}",
-                                        admin.getName().getString(), template.getName(), packet.level, targetName);
+                                data.setAvailableSkillPoints(data.getAvailableSkillPoints() - costToPay);
+                                BellaMod.LOGGER.info("Admin {} added ability {} (level {}) with cost {} to player {}",
+                                        admin.getName().getString(), template.getName(), packet.level, costToPay,
+                                        targetName);
                             }
                             data.addAbility(newAbility);
                             data.recalculateStats();

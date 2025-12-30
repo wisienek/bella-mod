@@ -1,11 +1,12 @@
 package net.wisienek.bellamod.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
 import net.wisienek.bellamod.data.CharacterDataManager;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
@@ -15,61 +16,93 @@ import net.wisienek.bellamod.util.PermissionHandler;
 import java.util.UUID;
 
 public class ResetCharacterCommand {
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("resetcharacter")
-                .requires(source -> source.hasPermission(3) ||
-                        (source.getEntity() instanceof ServerPlayer player &&
-                                PermissionHandler.canEditAllProfiles(player)))
-                .executes(context -> {
-                    ServerPlayer admin = context.getSource().getPlayerOrException();
+        public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+                dispatcher.register(Commands.literal("resetcharacter")
+                                .requires(source -> source.hasPermission(3) ||
+                                                (source.getEntity() instanceof ServerPlayer player &&
+                                                                PermissionHandler.canEditAllProfiles(player)))
+                                .executes(context -> {
+                                        ServerPlayer admin = context.getSource().getPlayerOrException();
 
-                    if (!PermissionHandler.canEditAllProfiles(admin)) {
-                        context.getSource()
-                                .sendFailure(Component.translatable("bellamod.admin.no_permission"));
-                        return 0;
-                    }
+                                        if (!PermissionHandler.canEditAllProfiles(admin)) {
+                                                context.getSource()
+                                                                .sendFailure(Component.translatable(
+                                                                                "bellamod.admin.no_permission"));
+                                                return 0;
+                                        }
 
-                    // Reset own character
-                    UUID playerUUID = admin.getUUID();
-                    PlayerCharacterData newData = new PlayerCharacterData(playerUUID);
+                                        UUID playerUUID = admin.getUUID();
+                                        PlayerCharacterData newData = new PlayerCharacterData(playerUUID);
 
-                    CharacterDataManager.getInstance().setData(playerUUID, newData);
-                    CharacterDataManager.getInstance().saveData(playerUUID);
+                                        CharacterDataManager.getInstance().setData(playerUUID, newData);
+                                        CharacterDataManager.getInstance().saveData(playerUUID);
 
-                    NetworkHandler.sendToClient(admin, new SyncCharacterDataPacket(newData));
+                                        NetworkHandler.sendToClient(admin, new SyncCharacterDataPacket(newData));
 
-                    context.getSource()
-                            .sendSuccess(() -> Component.translatable("bellamod.character.creation.reset_success"),
-                                    true);
-                    return 1;
-                })
-                .then(Commands.argument("player", EntityArgument.player())
-                        .executes(context -> {
-                            ServerPlayer admin = context.getSource().getPlayerOrException();
-                            ServerPlayer target = EntityArgument.getPlayer(context, "player");
+                                        context.getSource()
+                                                        .sendSuccess(() -> Component.translatable(
+                                                                        "bellamod.character.creation.reset_success"),
+                                                                        true);
+                                        return 1;
+                                })
+                                .then(Commands.argument("player", StringArgumentType.string())
+                                                .executes(context -> {
+                                                        ServerPlayer admin = context.getSource().getPlayerOrException();
 
-                            if (!PermissionHandler.canEditAllProfiles(admin)) {
-                                context.getSource()
-                                        .sendFailure(Component.translatable("bellamod.admin.no_permission"));
-                                return 0;
-                            }
+                                                        if (!PermissionHandler.canEditAllProfiles(admin)) {
+                                                                context.getSource()
+                                                                                .sendFailure(Component.translatable(
+                                                                                                "bellamod.admin.no_permission"));
+                                                                return 0;
+                                                        }
 
-                            UUID targetUUID = target.getUUID();
-                            PlayerCharacterData newData = new PlayerCharacterData(targetUUID);
+                                                        String playerArg = StringArgumentType.getString(context,
+                                                                        "player");
+                                                        ServerPlayer target = null;
+                                                        UUID targetUUID = null;
+                                                        String targetName = null;
 
-                            CharacterDataManager.getInstance().setData(targetUUID, newData);
-                            CharacterDataManager.getInstance().saveData(targetUUID);
+                                                        PlayerList playerList = context.getSource().getServer()
+                                                                        .getPlayerList();
 
-                            NetworkHandler.sendToClient(target, new SyncCharacterDataPacket(newData));
+                                                        try {
+                                                                targetUUID = UUID.fromString(playerArg);
+                                                                target = playerList.getPlayer(targetUUID);
+                                                                if (target != null) {
+                                                                        targetName = target.getName().getString();
+                                                                } else {
+                                                                        targetName = playerArg;
+                                                                }
+                                                        } catch (IllegalArgumentException e) {
+                                                                target = playerList.getPlayerByName(playerArg);
+                                                                if (target == null) {
+                                                                        context.getSource()
+                                                                                        .sendFailure(Component
+                                                                                                        .translatable("bellamod.command.player_not_found",
+                                                                                                                        playerArg));
+                                                                        return 0;
+                                                                }
+                                                                targetUUID = target.getUUID();
+                                                                targetName = target.getName().getString();
+                                                        }
 
-                            context.getSource()
-                                    .sendSuccess(() -> Component.translatable(
-                                            "bellamod.character.creation.reset_player_success",
-                                            target.getName().getString()), true);
-                            admin.sendSystemMessage(Component.translatable(
-                                    "bellamod.character.creation.reset_player_success",
-                                    target.getName().getString()));
-                            return 1;
-                        })));
-    }
+                                                        PlayerCharacterData newData = new PlayerCharacterData(
+                                                                        targetUUID);
+
+                                                        CharacterDataManager.getInstance().setData(targetUUID, newData);
+                                                        CharacterDataManager.getInstance().saveData(targetUUID);
+
+                                                        if (target != null) {
+                                                                NetworkHandler.sendToClient(target,
+                                                                                new SyncCharacterDataPacket(newData));
+                                                        }
+
+                                                        final String finalTargetName = targetName;
+                                                        context.getSource()
+                                                                        .sendSuccess(() -> Component.translatable(
+                                                                                        "bellamod.character.creation.reset_player_success",
+                                                                                        finalTargetName), true);
+                                                        return 1;
+                                                })));
+        }
 }

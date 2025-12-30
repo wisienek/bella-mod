@@ -1,5 +1,8 @@
 package net.wisienek.bellamod.data;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.MinecraftServer;
@@ -8,6 +11,8 @@ import net.wisienek.bellamod.BellaMod;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -75,6 +80,13 @@ public class CharacterDataManager {
 	}
 
 	/**
+	 * Set character data (used for resetting)
+	 */
+	public void setData(UUID playerUUID, PlayerCharacterData data) {
+		characterData.put(playerUUID, data);
+	}
+
+	/**
 	 * Save character data to disk
 	 */
 	public void saveData(UUID playerUUID) {
@@ -96,43 +108,78 @@ public class CharacterDataManager {
 	}
 
 	/**
-	 * Save data to disk
+	 * Save data to disk (JSON format)
 	 */
 	private void saveToDisk(PlayerCharacterData data) {
 		try {
-			File file = getPlayerFile(data.getPlayerUUID());
-			CompoundTag tag = data.serializeNBT();
-			NbtIo.writeCompressed(tag, file);
+			File jsonFile = getPlayerJsonFile(data.getPlayerUUID());
+			jsonFile.getParentFile().mkdirs();
+
+			JsonObject json = data.serializeJSON();
+			Gson gson = new GsonBuilder().setPrettyPrinting().create();
+			String jsonString = gson.toJson(json);
+
+			Files.writeString(jsonFile.toPath(), jsonString, StandardOpenOption.CREATE,
+					StandardOpenOption.TRUNCATE_EXISTING);
+
+			File oldDatFile = getPlayerDatFile(data.getPlayerUUID());
+			if (oldDatFile.exists()) {
+				try {
+					oldDatFile.delete();
+					BellaMod.LOGGER.info("Migrated character data from .dat to .json for {}", data.getPlayerUUID());
+				} catch (Exception e) {
+					BellaMod.LOGGER.warn("Could not delete old .dat file for {}", data.getPlayerUUID(), e);
+				}
+			}
 		} catch (IOException e) {
 			BellaMod.LOGGER.error("Failed to save character data for {}", data.getPlayerUUID(), e);
 		}
 	}
 
 	/**
-	 * Load data from disk
+	 * Load data from disk (JSON format, with fallback to NBT for migration)
 	 */
 	private PlayerCharacterData loadFromDisk(UUID playerUUID) {
-		try {
-			File file = getPlayerFile(playerUUID);
-			if (!file.exists()) {
-				return null;
+		File jsonFile = getPlayerJsonFile(playerUUID);
+		if (jsonFile.exists()) {
+			try {
+				String jsonString = Files.readString(jsonFile.toPath());
+				return PlayerCharacterData.fromJSONString(jsonString, playerUUID);
+			} catch (IOException e) {
+				BellaMod.LOGGER.error("Failed to load JSON character data for {}", playerUUID, e);
 			}
-
-			CompoundTag tag = NbtIo.readCompressed(file);
-			PlayerCharacterData data = new PlayerCharacterData(playerUUID);
-			data.deserializeNBT(tag);
-			return data;
-
-		} catch (IOException e) {
-			BellaMod.LOGGER.error("Failed to load character data for {}", playerUUID, e);
-			return null;
 		}
+
+		File datFile = getPlayerDatFile(playerUUID);
+		if (datFile.exists()) {
+			try {
+				CompoundTag tag = NbtIo.readCompressed(datFile);
+				PlayerCharacterData data = new PlayerCharacterData(playerUUID);
+				data.deserializeNBT(tag);
+
+				saveToDisk(data);
+				BellaMod.LOGGER.info("Migrated character data from .dat to .json for {}", playerUUID);
+
+				return data;
+			} catch (IOException e) {
+				BellaMod.LOGGER.error("Failed to load NBT character data for {}", playerUUID, e);
+			}
+		}
+
+		return null;
 	}
 
 	/**
-	 * Get the file for a player's data
+	 * Get the JSON file for a player's data
 	 */
-	private File getPlayerFile(UUID playerUUID) {
+	private File getPlayerJsonFile(UUID playerUUID) {
+		return new File(dataFolder, playerUUID.toString() + ".json");
+	}
+
+	/**
+	 * Get the old NBT file for a player's data (for migration)
+	 */
+	private File getPlayerDatFile(UUID playerUUID) {
 		return new File(dataFolder, playerUUID.toString() + ".dat");
 	}
 

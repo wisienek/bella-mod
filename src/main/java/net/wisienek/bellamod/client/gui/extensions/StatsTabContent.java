@@ -41,6 +41,13 @@ public class StatsTabContent {
 	private int maxScroll;
 	private IconButton abilitySelectButton;
 
+	private static final int LEGEND_SQUARE_SIZE = 12;
+	private static final int LEGEND_SQUARE_SPACING = 14;
+	private static final int LEGEND_MARGIN = 5;
+	private Integer hoveredLegendColor = null;
+	private int hoveredLegendX = 0;
+	private int hoveredLegendY = 0;
+
 	public StatsTabContent(TabbedCharacterScreen screen, int leftPos, int topPos, int width, int height) {
 		this.screen = screen;
 		this.leftPos = leftPos;
@@ -215,11 +222,8 @@ public class StatsTabContent {
 					}
 
 					String bulletPoint = Component.translatable("bellamod.gui.bullet_point").getString();
-					int nameColor = status == net.wisienek.bellamod.data.AbilityStatus.PENDING ? 0xFFFFFF55 : 0xFFFFCC;
-					String resetCode = "§r";
-					String displayName = bulletPoint + name
-							+ (status == net.wisienek.bellamod.data.AbilityStatus.PENDING ? resetCode + " (Pending)"
-									: "");
+					int nameColor = getAbilityNameColor(status);
+					String displayName = bulletPoint + name;
 					g.drawString(Minecraft.getInstance().font, Component.literal(displayName), x, innerY,
 							nameColor,
 							false);
@@ -236,6 +240,8 @@ public class StatsTabContent {
 		g.disableScissor();
 
 		renderScrollbar(g, clipX2 - 6, clipY1, clipY2, scroll, maxScroll);
+
+		renderLegend(g, mouseX, mouseY, clipY1, clipY2);
 	}
 
 	private int renderStatLine(
@@ -575,5 +581,83 @@ public class StatsTabContent {
 	}
 
 	private record AbilitySource(Group group, String name, int value) {
+	}
+
+	private int getAbilityNameColor(AbilityStatus status) {
+		if (status == AbilityStatus.APPROVED) {
+			return 0xFF5555FF;
+		} else if (status == AbilityStatus.PENDING) {
+			return 0xFFFFFF55;
+		} else if (status == AbilityStatus.REJECTED) {
+			return 0xFFFF5555;
+		}
+		return 0xFFFFCC;
+	}
+
+	private void renderLegend(GuiGraphics g, int mouseX, int mouseY, int listTop, int listBottom) {
+		int legendX = leftPos - LEGEND_SQUARE_SIZE - LEGEND_MARGIN;
+		int legendStartY = listTop;
+
+		List<LegendEntry> legendEntries = new ArrayList<>();
+		legendEntries.add(new LegendEntry(0xFF5555FF, null));
+		legendEntries.add(new LegendEntry(0xFFFFFF55, null));
+		legendEntries.add(new LegendEntry(0xFFFF5555, null));
+
+		hoveredLegendColor = null;
+
+		for (int i = 0; i < legendEntries.size(); i++) {
+			int currentY = legendStartY;
+			for (int j = 0; j < i; j++) {
+				currentY += LEGEND_SQUARE_SPACING;
+			}
+			int squareY = currentY;
+			int squareX = legendX;
+
+			ItemStack iconStack = legendEntries.get(i).iconStack;
+			if (iconStack != null && !iconStack.isEmpty()) {
+				int iconX = squareX + (LEGEND_SQUARE_SIZE - 16) / 2;
+				int iconY = squareY + (LEGEND_SQUARE_SIZE - 16) / 2;
+				g.renderItem(iconStack, iconX, iconY);
+			} else {
+				g.fill(squareX, squareY, squareX + LEGEND_SQUARE_SIZE, squareY + LEGEND_SQUARE_SIZE, 0xFF000000);
+				g.fill(squareX + 1, squareY + 1, squareX + LEGEND_SQUARE_SIZE - 1, squareY + LEGEND_SQUARE_SIZE - 1,
+						legendEntries.get(i).color | 0xFF000000);
+			}
+
+			if (mouseX >= squareX && mouseX < squareX + LEGEND_SQUARE_SIZE &&
+					mouseY >= squareY && mouseY < squareY + LEGEND_SQUARE_SIZE) {
+				hoveredLegendColor = legendEntries.get(i).color;
+				hoveredLegendX = mouseX;
+				hoveredLegendY = mouseY;
+			}
+		}
+
+		if (hoveredLegendColor != null) {
+			Component tooltipText = getLegendTooltip(hoveredLegendColor);
+			if (tooltipText != null) {
+				screen.queueTooltip(List.of(tooltipText), hoveredLegendX, hoveredLegendY);
+			}
+		}
+	}
+
+	private Component getLegendTooltip(int color) {
+		if (color == 0xFF5555FF) {
+			return Component.translatable("bellamod.ability.selection.legend.blue");
+		} else if (color == 0xFFFFFF55) {
+			return Component.translatable("bellamod.ability.selection.legend.yellow");
+		} else if (color == 0xFFFF5555) {
+			return Component.translatable("bellamod.ability.status.rejected");
+		}
+		return null;
+	}
+
+	private static class LegendEntry {
+		final int color;
+		final ItemStack iconStack;
+
+		LegendEntry(int color, ItemStack iconStack) {
+			this.color = color;
+			this.iconStack = iconStack;
+		}
 	}
 }

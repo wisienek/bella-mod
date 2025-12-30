@@ -36,7 +36,7 @@ public class AbilityTemplate {
 		this.description = "";
 		this.type = AbilityType.OFFENSIVE;
 		this.isCustom = false;
-		this.whitelist = new java.util.ArrayList<>();
+		this.whitelist = new ArrayList<>();
 	}
 
 	public AbilityTemplate(String id, String name, String description, AbilityType type,
@@ -210,8 +210,8 @@ public class AbilityTemplate {
 	}
 
 	public boolean isWhitelisted(UUID uuid) {
-		if (!isCustom || whitelist.isEmpty()) {
-			return whitelistMode || whitelist.isEmpty();
+		if (whitelist.isEmpty()) {
+			return true;
 		}
 		if (uuid == null) {
 			return !whitelistMode;

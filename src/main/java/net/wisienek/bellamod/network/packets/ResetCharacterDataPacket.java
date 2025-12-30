@@ -4,6 +4,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
+import net.wisienek.bellamod.config.ServerConfig;
 import net.wisienek.bellamod.data.CharacterDataManager;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
@@ -37,6 +38,8 @@ public class ResetCharacterDataPacket {
             UUID playerUUID = player.getUUID();
 
             PlayerCharacterData newData = new PlayerCharacterData(playerUUID);
+            int initialSkillPoints = ServerConfig.getInitialSkillPoints();
+            newData.setAvailableSkillPoints(initialSkillPoints);
 
             CharacterDataManager.getInstance().setData(playerUUID, newData);
             CharacterDataManager.getInstance().saveData(playerUUID);

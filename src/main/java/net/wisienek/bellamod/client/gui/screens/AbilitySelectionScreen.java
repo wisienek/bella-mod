@@ -106,10 +106,9 @@ public class AbilitySelectionScreen extends Screen {
             playerAbilities = List.of();
 
         AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
-        Collection<AbilityTemplate> allTemplates = manager.getAll();
-
         LocalPlayer player = Minecraft.getInstance().player;
         UUID playerUUID = player != null ? player.getUUID() : null;
+        Collection<AbilityTemplate> allTemplates = manager.getAllForPlayer(playerUUID);
 
         if (allTemplates.isEmpty()) {
             net.wisienek.bellamod.BellaMod.LOGGER
@@ -118,9 +117,6 @@ public class AbilitySelectionScreen extends Screen {
         }
 
         for (AbilityTemplate template : allTemplates) {
-            if (template.isCustom() && playerUUID != null && !template.isWhitelisted(playerUUID)) {
-                continue;
-            }
 
             List<CharacterAbility> matchingAbilities = playerAbilities.stream()
                     .filter(a -> template.getId().equals(a.getTemplateId()))
@@ -253,8 +249,7 @@ public class AbilitySelectionScreen extends Screen {
                 tooltip.add(Component.translatable("bellamod.ability.selection.rejected_status"));
                 if (data != null) {
                     boolean isAdmin = parent instanceof AdminPanelScreen;
-                    boolean isWhitelisted = hoveredEntry.template.isCustom()
-                            && !hoveredEntry.template.getWhitelist().isEmpty();
+                    boolean isWhitelisted = !hoveredEntry.template.getWhitelist().isEmpty();
                     if (isWhitelisted && !isAdmin && !data.canApplyForAbility(hoveredEntry.template.getId())) {
                         long nextAvailable = data.getNextAvailableTime(hoveredEntry.template.getId());
                         java.util.TimeZone tz = java.util.TimeZone.getTimeZone("UTC");
@@ -660,7 +655,7 @@ public class AbilitySelectionScreen extends Screen {
         }
 
         boolean isAdmin = parent instanceof AdminPanelScreen;
-        boolean isWhitelisted = entry.template.isCustom() && !entry.template.getWhitelist().isEmpty();
+        boolean isWhitelisted = !entry.template.getWhitelist().isEmpty();
         if (!entry.isLevelUp && isWhitelisted && !isAdmin && !data.canApplyForAbility(entry.template.getId())) {
             long nextAvailable = data.getNextAvailableTime(entry.template.getId());
             TimeZone tz = TimeZone.getTimeZone("UTC");

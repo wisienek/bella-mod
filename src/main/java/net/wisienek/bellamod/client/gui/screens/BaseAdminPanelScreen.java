@@ -12,7 +12,7 @@ import javax.annotation.Nonnull;
 public class BaseAdminPanelScreen extends Screen {
 
         private static final int POPUP_WIDTH = 400;
-        private static final int POPUP_HEIGHT = 350;
+        private static final int POPUP_HEIGHT = 380;
 
         private final Screen parent;
         private int leftPos;
@@ -101,6 +101,16 @@ public class BaseAdminPanelScreen extends Screen {
                                                                 "bellamod.admin.base_panel.create_race.tooltip")))
                                 .build();
                 addRenderableWidget(createRaceBtn);
+
+                Button serverConfigBtn = Button.builder(
+                                Component.translatable("bellamod.admin.base_panel.server_config"),
+                                b -> Minecraft.getInstance().setScreen(new ServerConfigScreen(this)))
+                                .bounds(centerX, startY + (buttonHeight + buttonSpacing) * 6, buttonWidth, buttonHeight)
+                                .tooltip(Tooltip.create(
+                                                Component.translatable(
+                                                                "bellamod.admin.base_panel.server_config.tooltip")))
+                                .build();
+                addRenderableWidget(serverConfigBtn);
 
                 // Close button
                 Button closeButton = Button.builder(Component.translatable("bellamod.gui.close"), b -> onClose())
