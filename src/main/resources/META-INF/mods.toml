@@ -29,3 +29,10 @@ mandatory=false
 versionRange="[5.4,)"
 ordering="NONE"
 side="SERVER"
+
+[[dependencies.${mod_id}]]
+modId="curios"
+mandatory=true
+versionRange="[5.0.0,)"
+ordering="NONE"
+side="BOTH"

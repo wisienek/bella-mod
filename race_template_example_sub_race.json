@@ -1,0 +1,105 @@
+{
+  "id": "high_elf",
+  "name": "§bHigh Elf",
+  "description": "High Elves are an ancient and noble sub-race of elves, known for their mastery of magic and extended lifespans. They are taller and more magically attuned than their common elven cousins.",
+  "base_stats": {
+    "strength": 8,
+    "agility": 12,
+    "intelligence": 15
+  },
+  "average_lifespan": -1,
+  "height_range": ["170", "200"],
+  "appearance_traits": [
+    "Pointed ears",
+    "Slender build",
+    "Pale or golden skin",
+    "Bright, intelligent eyes",
+    "Graceful movements"
+  ],
+  "distinguishing_features": [
+    "Natural magic affinity",
+    "Extended lifespan (immortal)",
+    "Superior magical abilities",
+    "Elven grace"
+  ],
+  "race_type": "SUB_RACE",
+  "parent_race_id": "elf",
+  "parent_race_1_id": "",
+  "parent_race_2_id": "",
+  "player_model_template": "",
+  "specializations": [
+    {
+      "id": "high_elf_archmage",
+      "name": "§dArchmage",
+      "description": "A High Elf who has dedicated their life to mastering the arcane arts.",
+      "pu_cost": 5,
+      "strength_bonus": -1,
+      "agility_bonus": 0,
+      "intelligence_bonus": 4,
+      "abilities": [
+        "Advanced spellcasting",
+        "Mana efficiency",
+        "Spell research"
+      ],
+      "restrictions": [
+        "Reduced physical strength"
+      ]
+    },
+    {
+      "id": "high_elf_ranger",
+      "name": "§2Ranger",
+      "description": "A High Elf who combines magic with archery and nature skills.",
+      "pu_cost": 3,
+      "strength_bonus": 0,
+      "agility_bonus": 3,
+      "intelligence_bonus": 2,
+      "abilities": [
+        "Nature magic",
+        "Enhanced archery",
+        "Forest affinity"
+      ],
+      "restrictions": []
+    }
+  ],
+  "positive_attributes": [
+    {
+      "id": "high_elf_immortality",
+      "name": "§aImmortality",
+      "description": "High Elves do not age and can live indefinitely unless killed.",
+      "is_positive": true,
+      "is_genetic": true,
+      "pu_cost": 0,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 0,
+      "prerequisites": []
+    },
+    {
+      "id": "high_elf_magic_affinity",
+      "name": "§bMagic Affinity",
+      "description": "High Elves have a natural talent for magic.",
+      "is_positive": true,
+      "is_genetic": true,
+      "pu_cost": 4,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 2,
+      "prerequisites": []
+    }
+  ],
+  "negative_attributes": [
+    {
+      "id": "high_elf_weakness",
+      "name": "§cPhysical Weakness",
+      "description": "High Elves are physically weaker than most other races.",
+      "is_positive": false,
+      "is_genetic": true,
+      "pu_cost": 0,
+      "strength_bonus": -2,
+      "agility_bonus": 0,
+      "intelligence_bonus": 0,
+      "prerequisites": []
+    }
+  ]
+}
+

@@ -1,0 +1,16 @@
+{
+  "id": "defensive_dodge",
+  "name": "Uniki",
+  "description": "Umiejętność unikania ataków. Zwiększa zręczność.",
+  "type": "defensive",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 3,
+    "intelligence_per_level": 0
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

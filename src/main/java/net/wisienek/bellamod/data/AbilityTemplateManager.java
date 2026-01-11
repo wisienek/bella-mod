@@ -1,240 +1,204 @@
 package net.wisienek.bellamod.data;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.Tag;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.storage.LevelResource;
 import net.wisienek.bellamod.BellaMod;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.*;
 
 /**
- * Manager for ability templates
- * Stores reusable ability templates on the server
+ * Runtime registry for AbilityTemplates loaded from datapacks.
+ * Populated via DataPackRegistry.
  */
 public class AbilityTemplateManager {
 
-	private static final String TEMPLATES_FILE = "ability_templates.dat";
 	private static AbilityTemplateManager INSTANCE;
 
 	private final Map<String, AbilityTemplate> templates = new HashMap<>();
-	private MinecraftServer server;
-	private File templatesFile;
 
-	private AbilityTemplateManager () { }
+	private AbilityTemplateManager() {
+	}
 
-	public static AbilityTemplateManager getInstance () {
-		if ( INSTANCE == null ) {
+	public static AbilityTemplateManager getInstance() {
+		if (INSTANCE == null) {
 			INSTANCE = new AbilityTemplateManager();
 		}
 		return INSTANCE;
 	}
 
+	// =========================
+	// Registry control
+	// =========================
+
 	/**
-	 * Initialize with server instance
+	 * Clears all loaded templates.
+	 * Called on datapack reload.
 	 */
-	public void initialize (MinecraftServer server) {
-		this.server = server;
-		File dataFolder = new File(server.getWorldPath(LevelResource.ROOT).toFile(), "bellamod_data");
-
-		if ( !dataFolder.exists() ) {
-			dataFolder.mkdirs();
-		}
-
-		this.templatesFile = new File(dataFolder, TEMPLATES_FILE);
-		loadTemplates();
-
-		// Create default templates if none exist
-		if ( templates.isEmpty() ) {
-			createDefaultTemplates();
-			saveTemplates();
-		}
-
-		BellaMod.LOGGER.info("Ability Template Manager initialized with {} templates", templates.size());
+	public void clear() {
+		templates.clear();
+		BellaMod.LOGGER.info("Cleared ability templates");
 	}
 
 	/**
-	 * Get a template by ID
+	 * Registers a template.
 	 */
-	public AbilityTemplate getTemplate (String id) {
+	public void add(AbilityTemplate template) {
+		if (template == null || template.getId() == null || template.getId().isBlank()) {
+			BellaMod.LOGGER.warn("Attempted to register invalid ability template");
+			return;
+		}
+
+		templates.put(template.getId(), template);
+		BellaMod.LOGGER.debug("Registered ability template: {}", template.getId());
+	}
+
+	/**
+	 * Removes a template by ID.
+	 */
+	public void remove(String id) {
+		if (id != null && templates.remove(id) != null) {
+			BellaMod.LOGGER.debug("Removed ability template: {}", id);
+		}
+	}
+
+	// =========================
+	// Access
+	// =========================
+
+	/**
+	 * Get template by ID.
+	 */
+	public AbilityTemplate get(String id) {
 		return templates.get(id);
 	}
 
 	/**
-	 * Get all templates
+	 * All templates.
+	 * Tries to get from DataPackRegistry first, then falls back to internal map.
 	 */
-	public Collection<AbilityTemplate> getAllTemplates () {
-		return new ArrayList<>(templates.values());
+	public Collection<AbilityTemplate> getAll() {
+		return Collections.unmodifiableCollection(templates.values());
 	}
 
 	/**
-	 * Get templates by category
+	 * Get all templates filtered by whitelist/blacklist for a specific player.
+	 * Custom abilities with whitelist/blacklist are filtered based on player UUID.
+	 * Non-custom abilities or custom abilities without whitelist are always
+	 * included.
+	 * 
+	 * @param playerUUID The UUID of the player to filter for, or null to include
+	 *                   all
+	 * @return Collection of templates available to the player
 	 */
-	public List<AbilityTemplate> getTemplatesByCategory (AbilityCategory category) {
-		return templates.values().stream().filter(t -> t.getCategory() == category).toList();
+	public Collection<AbilityTemplate> getAllForPlayer(UUID playerUUID) {
+		if (playerUUID == null) {
+			return getAll();
+		}
+
+		return templates.values().stream()
+				.filter(template -> template.isWhitelisted(playerUUID))
+				.toList();
 	}
 
 	/**
-	 * Add or update a template
+	 * Get all templates from registry (requires server instance).
 	 */
-	public void addTemplate (AbilityTemplate template) {
-		templates.put(template.getId(), template);
-		saveTemplates();
-		BellaMod.LOGGER.info("Added/Updated template: {}", template.getId());
+	public Collection<AbilityTemplate> getAllFromRegistry(MinecraftServer server) {
+		try {
+			Registry<AbilityTemplate> registry = server.registryAccess()
+					.registry(ModRegistries.ABILITY_TEMPLATES).orElse(null);
+			if (registry != null && registry.size() > 0) {
+				BellaMod.LOGGER.debug("Getting {} templates from DataPackRegistry", registry.size());
+				return registry.stream().toList();
+			}
+		} catch (Exception e) {
+			BellaMod.LOGGER.warn("Error getting templates from registry", e);
+		}
+		return Collections.emptyList();
 	}
 
 	/**
-	 * Remove a template
+	 * Populate from DataPackRegistry (called after datapack reload).
+	 * Preserves custom templates.
 	 */
-	public void removeTemplate (String id) {
-		templates.remove(id);
-		saveTemplates();
-		BellaMod.LOGGER.info("Removed template: {}", id);
-	}
+	public void populateFromRegistry(MinecraftServer server) {
+		Map<String, AbilityTemplate> customTemplates = new HashMap<>();
+		for (Map.Entry<String, AbilityTemplate> entry : templates.entrySet()) {
+			if (entry.getValue().isCustom()) {
+				customTemplates.put(entry.getKey(), entry.getValue());
+			}
+		}
 
-	/**
-	 * Load templates from disk
-	 */
-	private void loadTemplates () {
-		if ( !templatesFile.exists() ) {
-			BellaMod.LOGGER.info("No templates file found, will create default templates");
-			return;
+		clear();
+
+		for (Map.Entry<String, AbilityTemplate> entry : customTemplates.entrySet()) {
+			templates.put(entry.getKey(), entry.getValue());
 		}
 
 		try {
-			CompoundTag root = NbtIo.readCompressed(templatesFile);
-			ListTag templatesList = root.getList("Templates", Tag.TAG_COMPOUND);
+			BellaMod.LOGGER.info("Attempting to populate from DataPackRegistry...");
+			var registryAccess = server.registryAccess();
+			BellaMod.LOGGER.info("Registry access obtained");
 
-			templates.clear();
-			for ( int i = 0; i < templatesList.size(); i++ ) {
-				AbilityTemplate template = new AbilityTemplate();
-				template.deserializeNBT(templatesList.getCompound(i));
-				templates.put(template.getId(), template);
+			var registryOpt = registryAccess.registry(ModRegistries.ABILITY_TEMPLATES);
+			if (registryOpt.isPresent()) {
+				Registry<AbilityTemplate> registry = registryOpt.get();
+				BellaMod.LOGGER.info("Registry found, size: {}", registry.size());
+
+				if (registry.size() > 0) {
+					for (var entry : registry.entrySet()) {
+						AbilityTemplate template = entry.getValue();
+						ResourceKey<AbilityTemplate> key = entry.getKey();
+						BellaMod.LOGGER.debug("Found template: {} -> {}", key.location(), template.getId());
+
+						// Use the ResourceLocation as ID if template ID is empty
+						if (template.getId() == null || template.getId().isEmpty()) {
+							template.setId(key.location().toString());
+						}
+
+						if (templates.containsKey(template.getId()) && templates.get(template.getId()).isCustom()) {
+							BellaMod.LOGGER.debug("Skipping datapack template {} - custom template exists",
+									template.getId());
+							continue;
+						}
+
+						template.setCustom(false);
+						add(template);
+					}
+					BellaMod.LOGGER.info("Populated {} templates from DataPackRegistry ({} custom preserved)",
+							templates.size() - customTemplates.size(), customTemplates.size());
+				} else {
+					BellaMod.LOGGER.warn(
+							"Registry exists but is empty! Check file location: data/bellamod/bellamod/ability_templates/");
+				}
+			} else {
+				BellaMod.LOGGER.warn("Registry not found! Is DataPackRegistryEvent.NewRegistry being called?");
 			}
-
-			BellaMod.LOGGER.info("Loaded {} ability templates", templates.size());
-
-		} catch ( IOException e ) {
-			BellaMod.LOGGER.error("Failed to load ability templates", e);
+		} catch (Exception e) {
+			BellaMod.LOGGER.error("Error populating from registry", e);
 		}
 	}
 
 	/**
-	 * Save templates to disk
+	 * Templates by type (Offensive / Defensive / Craft / Science / Adaptation /
+	 * Magic / Racial).
 	 */
-	private void saveTemplates () {
-		try {
-			CompoundTag root = new CompoundTag();
-			ListTag templatesList = new ListTag();
-
-			for ( AbilityTemplate template : templates.values() ) {
-				templatesList.add(template.serializeNBT());
-			}
-
-			root.put("Templates", templatesList);
-			NbtIo.writeCompressed(root, templatesFile);
-
-		} catch ( IOException e ) {
-			BellaMod.LOGGER.error("Failed to save ability templates", e);
-		}
+	public List<AbilityTemplate> getByType(AbilityType type) {
+		return templates.values().stream().filter(t -> t.getType() == type).toList();
 	}
 
 	/**
-	 * Create default ability templates
+	 * Check existence.
 	 */
-	private void createDefaultTemplates () {
-		BellaMod.LOGGER.info("Creating default ability templates...");
+	public boolean has(String id) {
+		return templates.containsKey(id);
+	}
 
-		// Combat abilities
-		AbilityTemplate swordmaster = new AbilityTemplate("combat_swordmaster", "Mistrzostwo miecza",
-		                                                  AbilityCategory.COMBAT);
-		swordmaster.setDescription("Zaawansowana technika walki mieczem");
-		swordmaster.setStrengthPerLevel(2);
-		swordmaster.setAgilityPerLevel(1);
-		swordmaster.setBaseCost(10);
-		swordmaster.setCostPerLevel(5);
-		addTemplate(swordmaster);
-
-		AbilityTemplate archery = new AbilityTemplate("combat_archery", "Łucznictwo", AbilityCategory.COMBAT);
-		archery.setDescription("Umiejętność posługiwania się łukiem");
-		archery.setAgilityPerLevel(3);
-		archery.setBaseCost(10);
-		archery.setCostPerLevel(5);
-		addTemplate(archery);
-
-		AbilityTemplate heavyArmor = new AbilityTemplate("combat_heavy_armor", "Ciężka zbroja", AbilityCategory.COMBAT);
-		heavyArmor.setDescription("Trening w noszeniu ciężkiej zbroi");
-		heavyArmor.setStrengthPerLevel(2);
-		heavyArmor.setBaseCost(8);
-		heavyArmor.setCostPerLevel(4);
-		addTemplate(heavyArmor);
-
-		// Magic abilities
-		AbilityTemplate fireMagic = new AbilityTemplate("magic_fire", "Piromancja", AbilityCategory.MAGIC);
-		fireMagic.setDescription("Kontrola nad żywiołem ognia");
-		fireMagic.setIntelligencePerLevel(3);
-		fireMagic.setBaseCost(15);
-		fireMagic.setCostPerLevel(7);
-		addTemplate(fireMagic);
-
-		AbilityTemplate healing = new AbilityTemplate("magic_healing", "Uzdrawianie", AbilityCategory.MAGIC);
-		healing.setDescription("Magia leczenia ran i chorób");
-		healing.setIntelligencePerLevel(2);
-		healing.setBaseCost(12);
-		healing.setCostPerLevel(6);
-		addTemplate(healing);
-
-		AbilityTemplate illusion = new AbilityTemplate("magic_illusion", "Iluzje", AbilityCategory.MAGIC);
-		illusion.setDescription("Tworzenie złudzeń i manipulacja percepcją");
-		illusion.setIntelligencePerLevel(2);
-		illusion.setAgilityPerLevel(1);
-		illusion.setBaseCost(12);
-		illusion.setCostPerLevel(6);
-		addTemplate(illusion);
-
-		// Craft abilities
-		AbilityTemplate blacksmith = new AbilityTemplate("craft_blacksmith", "Kowalstwo", AbilityCategory.CRAFT);
-		blacksmith.setDescription("Umiejętność kucia broni i zbroi");
-		blacksmith.setStrengthPerLevel(1);
-		blacksmith.setIntelligencePerLevel(2);
-		blacksmith.setBaseCost(10);
-		blacksmith.setCostPerLevel(5);
-		addTemplate(blacksmith);
-
-		AbilityTemplate alchemy = new AbilityTemplate("craft_alchemy", "Alchemia", AbilityCategory.CRAFT);
-		alchemy.setDescription("Tworzenie mikstur i eliksirów");
-		alchemy.setIntelligencePerLevel(3);
-		alchemy.setBaseCost(12);
-		alchemy.setCostPerLevel(6);
-		addTemplate(alchemy);
-
-		AbilityTemplate enchanting = new AbilityTemplate("craft_enchanting", "Zaklinanie", AbilityCategory.CRAFT);
-		enchanting.setDescription("Nakładanie magicznych właściwości na przedmioty");
-		enchanting.setIntelligencePerLevel(2);
-		enchanting.setBaseCost(15);
-		enchanting.setCostPerLevel(7);
-		addTemplate(enchanting);
-
-		// Racial abilities
-		AbilityTemplate elfAgility = new AbilityTemplate("racial_elf_agility", "Zwinność elfa", AbilityCategory.RACIAL);
-		elfAgility.setDescription("Wrodzona zwinność i refleks elfów");
-		elfAgility.setAgilityPerLevel(2);
-		elfAgility.setBaseCost(0);
-		elfAgility.setCostPerLevel(0);
-		addTemplate(elfAgility);
-
-		AbilityTemplate dwarfStrength = new AbilityTemplate("racial_dwarf_strength", "Siła krasnoluda",
-		                                                    AbilityCategory.RACIAL);
-		dwarfStrength.setDescription("Naturalna siła i wytrzymałość krasnoludów");
-		dwarfStrength.setStrengthPerLevel(2);
-		dwarfStrength.setBaseCost(0);
-		dwarfStrength.setCostPerLevel(0);
-		addTemplate(dwarfStrength);
-
-		BellaMod.LOGGER.info("Created {} default templates", templates.size());
+	/**
+	 * Template count.
+	 */
+	public int size() {
+		return templates.size();
 	}
 }

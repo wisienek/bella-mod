@@ -1,0 +1,16 @@
+{
+  "id": "offensive_sword_two_handed",
+  "name": "Walka mieczem dwuręcznym",
+  "description": "Umiejętność walki mieczem dwuręcznym. Zwiększa siłę.",
+  "type": "offensive",
+  "modifiers": {
+    "strength_per_level": 3,
+    "agility_per_level": 0,
+    "intelligence_per_level": 0
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

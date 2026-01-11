@@ -1,0 +1,16 @@
+{
+  "id": "offensive_sword_one_handed",
+  "name": "Walka mieczem jednoręcznym",
+  "description": "Umiejętność walki mieczem jednoręcznym. Zwiększa siłę i zręczność.",
+  "type": "offensive",
+  "modifiers": {
+    "strength_per_level": 2,
+    "agility_per_level": 1,
+    "intelligence_per_level": 0
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

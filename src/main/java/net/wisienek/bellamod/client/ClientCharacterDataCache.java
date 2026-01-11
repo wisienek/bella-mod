@@ -3,63 +3,75 @@ package net.wisienek.bellamod.client;
 import net.minecraft.nbt.CompoundTag;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
-/**
- * Client-side cache for character data
- * Stores the current player's character data received from server
- */
+import javax.annotation.Nonnull;
+
 public class ClientCharacterDataCache {
 
-	private static PlayerCharacterData characterData = null;
+	private static PlayerCharacterData data;
+	private static boolean isLoading = false;
+	private static final List<Runnable> pendingCallbacks = new ArrayList<>();
 
-	/**
-	 * Get the cached character data
-	 *
-	 * @return The cached data, or null if not loaded
-	 */
-	public static PlayerCharacterData getCharacterData () {
-		return characterData;
+	public static boolean hasData() {
+		return data != null;
+	}
+
+	public static boolean isLoading() {
+		return isLoading;
+	}
+
+	public static PlayerCharacterData getData() {
+		return data;
 	}
 
 	/**
-	 * Set the character data directly
-	 *
-	 * @param data The character data to cache
+	 * Request data to be loaded. If data is already available, callback is executed
+	 * immediately.
+	 * If data is loading, callback is queued. If no request is in progress, starts
+	 * loading.
+	 * 
+	 * @param onDataLoaded Callback to execute when data is loaded
+	 * @param requestData  Function to call to request data from server
 	 */
-	public static void setCharacterData (PlayerCharacterData data) {
-		characterData = data;
-	}
-
-	/**
-	 * Set character data from NBT (used by network packets)
-	 *
-	 * @param nbt The NBT data to deserialize
-	 */
-	public static void setData (CompoundTag nbt) {
-		if ( nbt != null ) {
-			UUID playerUUID = nbt.getUUID("PlayerUUID");
-			characterData = new PlayerCharacterData(playerUUID);
-			characterData.deserializeNBT(nbt);
+	public static void ensureDataLoaded(@Nonnull Runnable onDataLoaded, @Nonnull Runnable requestData) {
+		if (hasData()) {
+			onDataLoaded.run();
+			return;
 		}
-		else {
-			characterData = null;
+
+		synchronized (pendingCallbacks) {
+			pendingCallbacks.add(onDataLoaded);
+		}
+
+		if (!isLoading) {
+			isLoading = true;
+			requestData.run();
 		}
 	}
 
-	/**
-	 * Clear the cached data
-	 */
-	public static void clear () {
-		characterData = null;
+	public static void setData(@Nonnull CompoundTag tag) {
+		UUID uuid = tag.contains("PlayerUUID") ? tag.getUUID("PlayerUUID") : new UUID(0L, 0L);
+		PlayerCharacterData d = new PlayerCharacterData(uuid);
+		d.deserializeNBT(tag);
+		data = d;
+		isLoading = false;
+
+		synchronized (pendingCallbacks) {
+			for (Runnable callback : pendingCallbacks) {
+				callback.run();
+			}
+			pendingCallbacks.clear();
+		}
 	}
 
-	/**
-	 * Check if data is cached
-	 *
-	 * @return true if data exists, false otherwise
-	 */
-	public static boolean hasData () {
-		return characterData != null;
+	public static void clear() {
+		data = null;
+		isLoading = false;
+		synchronized (pendingCallbacks) {
+			pendingCallbacks.clear();
+		}
 	}
 }

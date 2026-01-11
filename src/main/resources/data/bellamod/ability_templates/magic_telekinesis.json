@@ -1,0 +1,16 @@
+{
+  "id": "magic_telekinesis",
+  "name": "Telekineza",
+  "description": "Szkoła telekinezy. Zwiększa inteligencję.",
+  "type": "magic",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 0,
+    "intelligence_per_level": 3
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

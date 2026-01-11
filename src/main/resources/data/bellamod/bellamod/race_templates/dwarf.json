@@ -1,0 +1,219 @@
+{
+    "id": "dwarf",
+    "name": "§7Krasnolud",
+    "description": "Niegdyś jedna z najliczniej występujących ras na Koris i Wschodnich Pustkowiach. Cechują się niezwykłymi zdolnościami kowalskimi i rzemieślniczymi. Wytrzymali i silni, zdolni do znoszenia trudnych warunków życia.",
+    "base_stats": {
+      "strength": 15,
+      "agility": 5,
+      "intelligence": 10
+    },
+    "average_lifespan": 350,
+    "height_range": ["130", "150"],
+    "appearance_traits": [
+      "Short stature",
+      "Very stocky build",
+      "Protective fat layer over steel-hard muscles",
+      "Thick, long beards (males)",
+      "Light facial hair (females)",
+      "Braided beards with jewelry"
+    ],
+    "distinguishing_features": [
+      "Master blacksmiths and craftsmen",
+      "Work with meteorite steel and mithril",
+      "Resistant to extreme temperatures",
+      "Slow but precise movements"
+    ],
+    "race_type": "BASE",
+    "parent_race_id": "",
+    "parent_race_1_id": "",
+    "parent_race_2_id": "",
+    "player_model_template": "",
+    "specializations": [
+      {
+        "id": "weglobrody",
+        "name": "§8Węglobrody",
+        "description": "Krasnoludy z Koris zajmujące się górnictwem, geologią i budownictwem. Silniejsze od reszty krasnoludów.",
+        "pu_cost": 15,
+        "strength_bonus": 15,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "abilities": [
+          "Wyczuwanie zapachów metali",
+          "Określenie wagi do pół kilo (promień 4 metry)",
+          "Eksperci górnictwa i budownictwa podziemnego"
+        ],
+        "restrictions": [
+          "Czarne brody i włosy jak węgiel",
+          "Niski wzrost (135-145cm)"
+        ]
+      },
+      {
+        "id": "srebrnobrody",
+        "name": "§fSrebrnobrody",
+        "description": "Krasnoludy z Koris specjalizujące się w handlu, rzemiośle i dyplomacji. Ich wyroby cenione w całym kontynencie.",
+        "pu_cost": 15,
+        "strength_bonus": 10,
+        "agility_bonus": 0,
+        "intelligence_bonus": 5,
+        "abilities": [
+          "Wyroby jubilerskie automatycznie energo-nośne",
+          "Właściwości energo-nośne x2",
+          "Możliwość potęgowania magią",
+          "Innowacyjne narzędzia technologiczne"
+        ],
+        "restrictions": [
+          "Srebrne brody i włosy",
+          "Wzrost 140-150cm",
+          "Szkalowani za upadek Aradoth (1005 III Era)"
+        ]
+      },
+      {
+        "id": "ognistobrody",
+        "name": "§cOgnistobrody",
+        "description": "Ostatni z trzech klanów. Słyną z wyrobów kowalskich, płatnerskich i technologii pieców magmowych. Najwięcej krasnoludzkich magów.",
+        "pu_cost": 20,
+        "strength_bonus": 5,
+        "agility_bonus": 0,
+        "intelligence_bonus": 10,
+        "abilities": [
+          "Oczy świecą mocniej wraz z poziomem magii",
+          "Arcymistrz rozświetla pokój 2m²",
+          "Kontrola świecenia oczu",
+          "Zaklęcia na przedmiotach Srebrnobrodych wieczne"
+        ],
+        "restrictions": [
+          "Ogniście rude brody i włosy",
+          "Wzrost 145-155cm",
+          "Oczy koloru rozpalonej miedzi"
+        ]
+      },
+      {
+        "id": "burobrody",
+        "name": "§7Burobrodzi",
+        "description": "Krasnoludy nie należące do głównych klanów. Niższa klasa społeczna. Wszechstronna praca i trzon armii.",
+        "pu_cost": 10,
+        "strength_bonus": 15,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "abilities": [
+          "+10 siły w ciężkim pancerzu (obrona)",
+          "+10 siły z bronią obuchową (atak)",
+          "Mogą nauczyć się jednej broni obuchowej więcej",
+          "Wszechstronność w pracy"
+        ],
+        "restrictions": []
+      },
+      {
+        "id": "krasnolud_glebinowy",
+        "name": "§8Krasnolud głębinowy",
+        "description": "Tajemniczy odłam krasnoludów z podmroku. Posiadają znaczne bogactwa i wyjątkowe stopy metali przewyższające mithril.",
+        "pu_cost": 10,
+        "strength_bonus": 5,
+        "agility_bonus": 0,
+        "intelligence_bonus": 5,
+        "abilities": [
+          "Głębinowy zmysł: Widzenie w ciemności jak na wieczornej ulicy, polaryzacja rud metali (+5 zręczności)",
+          "Gorzelnik podmroku: Alkohole o poziom lepsze z dobrymi składnikami (+5 inteligencji)",
+          "Alchemiczny zmysł: Jedna dodatkowa szkoła alchemiczna (+5 inteligencji)",
+          "Wyjątkowa sztuka piwowarska"
+        ],
+        "restrictions": [
+          "Ciemna skóra jak drowy",
+          "Czarne lub białe brody",
+          "Szorstki charakter"
+        ]
+      },
+      {
+        "id": "krasnolud_cesarski",
+        "name": "§6Krasnolud Cesarski",
+        "description": "Krasnoludy spoza Koris, osadzone przez Cesarstwo. Bardziej gładkie rysy i smuklejsza budowa. Zajmują się polowaniami.",
+        "pu_cost": 10,
+        "strength_bonus": 5,
+        "agility_bonus": 10,
+        "intelligence_bonus": 0,
+        "abilities": [
+          "Ułatwienie w negocjacjach (/próba 80)",
+          "Ciężkie kusze, arbalesty i broń miotana",
+          "+10 zręczności z kuszą lub bronią miotaną",
+          "Jednoręczne miecze i lekkie tarcze"
+        ],
+        "restrictions": []
+      }
+    ],
+    "positive_attributes": [
+      {
+        "id": "odpornosc_na_ogien",
+        "name": "§cOdporność na ogień",
+        "description": "Ogień naturalny nie czyni krzywdy. Ogień magiczny pomniejszony o II poziomy mocy (zaklęcie 5/5 działa jak 3/5).",
+        "is_positive": true,
+        "is_genetic": false,
+        "pu_cost": 5,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "kamienna_skora",
+        "name": "§7Kamienna skóra",
+        "description": "Żelazna broń I tieru i szpony potworów I poziomu nie rozcinają skóry. Broń obuchowa zadaje o 5 pkt siły mniej obrażeń.",
+        "is_positive": true,
+        "is_genetic": true,
+        "pu_cost": 5,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "magiczny_kowal",
+        "name": "§dMagiczny kowal",
+        "description": "Metale i sprzęt wykuty przez krasnoluda maga stają się natychmiast energo-nośne. Jeśli jest zaklinaczem, metale uzyskują właściwości jego aury lub specjalizacji.",
+        "is_positive": true,
+        "is_genetic": false,
+        "pu_cost": 10,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "sprinter",
+        "name": "§aSprinter",
+        "description": "Niweluje 'Krótkie nóżki'. Wymaga 60 pkt zręczności. 9 pkt na 1 metr (5 pkt podczas sprintu bez innej akcji).",
+        "is_positive": true,
+        "is_genetic": true,
+        "pu_cost": 5,
+        "strength_bonus": 0,
+        "agility_bonus": 5,
+        "intelligence_bonus": 0,
+        "prerequisites": ["60+ punktów zręczności"]
+      }
+    ],
+    "negative_attributes": [
+      {
+        "id": "smocza_goraczka",
+        "name": "§cSmocza gorączka",
+        "description": "Utrata koncentracji przy bodźcach związanych ze skarbem, rzadkimi metalami lub legendarnymi insygniami. Utrata 15 pkt inteligencji i utrudnienie rzutów zaklęć. (Można wywołać iluzją lub eliksirami)",
+        "is_positive": false,
+        "is_genetic": false,
+        "pu_cost": 0,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "krotkie_nozki",
+        "name": "§cKrótkie nóżki",
+        "description": "Zamiast 10 pkt zręczności na 1 metr, krasnoludy potrzebują 15 pkt zręczności na 1 metr.",
+        "is_positive": false,
+        "is_genetic": true,
+        "pu_cost": 0,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      }
+    ]
+  }

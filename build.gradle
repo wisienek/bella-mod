@@ -27,6 +27,8 @@ minecraft {
             property 'forge.logging.markers', 'REGISTRIES'
             property 'forge.logging.console.level', 'debug'
             property 'forge.enabledGameTestNamespaces', mod_id
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
 
             mods {
                 "${mod_id}" {
@@ -84,12 +86,19 @@ repositories {
         name = "lucko-repo"
         url = "https://repo.lucko.me/"
     }
+    maven {
+        name = "Illusive Soulworks maven"
+        url = "https://maven.theillusivec4.top/"
+    }
 }
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
-    compileOnly 'net.luckperms:api:5.4'
+    compileOnly "net.luckperms:api:5.4"
+    compileOnly "top.theillusivec4.curios:curios-forge:${curios_version}:api"
+
+    runtimeOnly "top.theillusivec4.curios:curios-forge:${curios_version}"
 }
 
 def resourceTargets = ['META-INF/mods.toml', 'pack.mcmeta']
@@ -125,6 +134,49 @@ jar {
 }
 
 jar.finalizedBy('reobfJar')
+
+task copyToModsDirectories {
+    doLast {
+        def reobfJarFile = file("${buildDir}/reobfJar/output.jar")
+        def libsJarFile = file("${buildDir}/libs/${mod_id}-${version}.jar")
+        
+        def jarFile = reobfJarFile.exists() ? reobfJarFile : libsJarFile
+        
+        if (jarFile.exists()) {
+            def targetDir1 = file("C:/Users/x/curseforge/minecraft/Instances/bello v2/mods")
+            def targetDir2 = file("C:/Users/x/Desktop/bv2/mods")
+            
+            targetDir1.mkdirs()
+            targetDir2.mkdirs()
+            
+            copy {
+                from jarFile
+                into targetDir1
+                rename { "${mod_id}-${version}.jar" }
+            }
+            
+            copy {
+                from jarFile
+                into targetDir2
+                rename { "${mod_id}-${version}.jar" }
+            }
+            
+            println "Copied ${jarFile.name} to mod directories"
+        } else {
+            println "Warning: JAR file not found. Tried: ${reobfJarFile} and ${libsJarFile}"
+        }
+    }
+}
+
+afterEvaluate {
+    def reobfJarTask = tasks.findByName('reobfJar')
+    if (reobfJarTask != null) {
+        reobfJarTask.finalizedBy 'copyToModsDirectories'
+        tasks.named('copyToModsDirectories').configure {
+            dependsOn 'reobfJar'
+        }
+    }
+}
 
 publishing {
     publications {

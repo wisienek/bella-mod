@@ -1,0 +1,16 @@
+{
+  "id": "craft_blacksmithing",
+  "name": "Kowalstwo",
+  "description": "Umiejętność kowalstwa i obróbki metali. Zwiększa siłę i inteligencję.",
+  "type": "craft",
+  "modifiers": {
+    "strength_per_level": 1,
+    "agility_per_level": 0,
+    "intelligence_per_level": 2
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

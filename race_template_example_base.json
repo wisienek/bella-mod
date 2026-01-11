@@ -1,0 +1,87 @@
+{
+  "id": "human",
+  "name": "§fHuman",
+  "description": "Humans are the most adaptable and widespread race in the world. They possess no inherent magical abilities but make up for it with their versatility and determination.",
+  "base_stats": {
+    "strength": 10,
+    "agility": 10,
+    "intelligence": 10
+  },
+  "average_lifespan": 80,
+  "height_range": ["160", "190"],
+  "appearance_traits": [
+    "Varied skin tones",
+    "Diverse hair colors",
+    "Average build",
+    "No distinctive features"
+  ],
+  "distinguishing_features": [
+    "Most adaptable race",
+    "No racial magic",
+    "Quick learners"
+  ],
+  "race_type": "BASE",
+  "parent_race_id": "",
+  "parent_race_1_id": "",
+  "parent_race_2_id": "",
+  "player_model_template": "",
+  "specializations": [
+    {
+      "id": "human_warrior",
+      "name": "§cWarrior",
+      "description": "A human trained in combat and warfare.",
+      "pu_cost": 2,
+      "strength_bonus": 2,
+      "agility_bonus": 1,
+      "intelligence_bonus": 0,
+      "abilities": [
+        "Combat proficiency",
+        "Weapon mastery"
+      ],
+      "restrictions": []
+    },
+    {
+      "id": "human_scholar",
+      "name": "§bScholar",
+      "description": "A human dedicated to learning and knowledge.",
+      "pu_cost": 2,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 3,
+      "abilities": [
+        "Research bonus",
+        "Knowledge retention"
+      ],
+      "restrictions": []
+    }
+  ],
+  "positive_attributes": [
+    {
+      "id": "human_adaptability",
+      "name": "§aAdaptability",
+      "description": "Humans can learn new skills faster than other races.",
+      "is_positive": true,
+      "is_genetic": true,
+      "pu_cost": 3,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 1,
+      "prerequisites": []
+    }
+  ],
+  "negative_attributes": [
+    {
+      "id": "human_no_magic",
+      "name": "§cNo Racial Magic",
+      "description": "Humans have no inherent magical abilities.",
+      "is_positive": false,
+      "is_genetic": true,
+      "pu_cost": 0,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 0,
+      "prerequisites": []
+    }
+  ]
+}
+

@@ -1,0 +1,16 @@
+{
+  "id": "adaptation_pickpocket",
+  "name": "Kradzież kieszonkowa",
+  "description": "Umiejętność kradzieży kieszonkowej. Zwiększa zręczność.",
+  "type": "adaptation",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 3,
+    "intelligence_per_level": 0
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  }
+}
+

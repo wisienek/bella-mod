@@ -5,96 +5,67 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
-import net.wisienek.bellamod.BellaMod;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 
 import java.util.function.Supplier;
 
-/**
- * Packet sent from server to client to synchronize character data
- * This is sent when:
- * - Player opens character screen
- * - Player updates their profile
- * - Admin modifies player's data
- */
 public class SyncCharacterDataPacket {
 
 	private final CompoundTag data;
+	private final boolean isAdminPanel;
 
-	/**
-	 * Create packet from PlayerCharacterData
-	 *
-	 * @param characterData The character data to send
-	 */
-	public SyncCharacterDataPacket (PlayerCharacterData characterData) {
+	public SyncCharacterDataPacket(PlayerCharacterData characterData) {
 		this.data = characterData.serializeNBT();
+		this.isAdminPanel = false;
 	}
 
-	/**
-	 * Create packet from raw NBT data
-	 *
-	 * @param data The NBT data
-	 */
-	public SyncCharacterDataPacket (CompoundTag data) {
+	public SyncCharacterDataPacket(PlayerCharacterData characterData, boolean isAdminPanel) {
+		this.data = characterData.serializeNBT();
+		this.isAdminPanel = isAdminPanel;
+	}
+
+	public SyncCharacterDataPacket(CompoundTag data) {
 		this.data = data;
+		this.isAdminPanel = false;
 	}
 
-	/**
-	 * Encode packet data to buffer
-	 *
-	 * @param packet The packet instance
-	 * @param buf    The buffer to write to
-	 */
-	public static void encode (SyncCharacterDataPacket packet, FriendlyByteBuf buf) {
+	public SyncCharacterDataPacket(CompoundTag data, boolean isAdminPanel) {
+		this.data = data;
+		this.isAdminPanel = isAdminPanel;
+	}
+
+	public static void encode(SyncCharacterDataPacket packet, FriendlyByteBuf buf) {
 		buf.writeNbt(packet.data);
+		buf.writeBoolean(packet.isAdminPanel);
 	}
 
-	/**
-	 * Decode packet data from buffer
-	 *
-	 * @param buf The buffer to read from
-	 * @return New packet instance
-	 */
-	public static SyncCharacterDataPacket decode (FriendlyByteBuf buf) {
-		CompoundTag data = buf.readNbt();
-		return new SyncCharacterDataPacket(data);
+	public static SyncCharacterDataPacket decode(FriendlyByteBuf buf) {
+		return new SyncCharacterDataPacket(buf.readNbt(), buf.readBoolean());
 	}
 
-	/**
-	 * Handle the packet on the client side
-	 *
-	 * @param packet The packet instance
-	 * @param ctx    The network context
-	 */
-	public static void handle (SyncCharacterDataPacket packet, Supplier<NetworkEvent.Context> ctx) {
-		ctx.get().enqueueWork(() -> {
-			DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-				if ( packet.data != null ) {
-					ClientCharacterDataCache.setData(packet.data);
-
-					BellaMod.LOGGER.debug("Received and cached character data from server");
-
-					if ( packet.data.contains("CharacterName") ) {
-						String name = packet.data.getString("CharacterName");
-						BellaMod.LOGGER.debug("Character name: {}", name);
+	public static void handle(SyncCharacterDataPacket packet, Supplier<NetworkEvent.Context> ctx) {
+		ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+			if (packet.isAdminPanel) {
+				try {
+					Class<?> handlerClass = Class.forName("net.wisienek.bellamod.client.ClientPacketHandlers");
+					handlerClass.getMethod("handleSyncCharacterData", CompoundTag.class).invoke(null, packet.data);
+				} catch (ClassNotFoundException e) {
+					if (packet.data != null) {
+						ClientCharacterDataCache.setData(packet.data);
+					}
+				} catch (Exception e) {
+					net.wisienek.bellamod.BellaMod.LOGGER.error("Error handling admin panel request", e);
+					if (packet.data != null) {
+						ClientCharacterDataCache.setData(packet.data);
 					}
 				}
-				else {
-					BellaMod.LOGGER.warn("Received SyncCharacterDataPacket with null data!");
+			} else {
+				if (packet.data != null) {
+					ClientCharacterDataCache.setData(packet.data);
 				}
-			});
-		});
-
+			}
+		}));
 		ctx.get().setPacketHandled(true);
-	}
-
-	/**
-	 * Get the NBT data from this packet
-	 *
-	 * @return The character data as NBT
-	 */
-	public CompoundTag getData () {
-		return data;
 	}
 }

@@ -1,0 +1,102 @@
+{
+  "id": "half_elf",
+  "name": "§eHalf-Elf",
+  "description": "Half-Elves are the result of unions between humans and elves. They combine the adaptability of humans with the grace and magical affinity of elves, though to a lesser degree than pure elves.",
+  "base_stats": {
+    "strength": 9,
+    "agility": 11,
+    "intelligence": 12
+  },
+  "average_lifespan": 150,
+  "height_range": ["165", "185"],
+  "appearance_traits": [
+    "Slightly pointed ears",
+    "Mixed human and elven features",
+    "Varied skin tones",
+    "Graceful but not as much as full elves"
+  ],
+  "distinguishing_features": [
+    "Combines human and elven traits",
+    "Moderate magical ability",
+    "Longer lifespan than humans",
+    "More adaptable than pure elves"
+  ],
+  "race_type": "MIXED",
+  "parent_race_id": "",
+  "parent_race_1_id": "human",
+  "parent_race_2_id": "elf",
+  "player_model_template": "",
+  "specializations": [
+    {
+      "id": "half_elf_diplomat",
+      "name": "§6Diplomat",
+      "description": "A Half-Elf who bridges the gap between human and elven societies.",
+      "pu_cost": 3,
+      "strength_bonus": 0,
+      "agility_bonus": 1,
+      "intelligence_bonus": 2,
+      "abilities": [
+        "Cultural understanding",
+        "Negotiation skills",
+        "Language proficiency"
+      ],
+      "restrictions": []
+    },
+    {
+      "id": "half_elf_spellblade",
+      "name": "§5Spellblade",
+      "description": "A Half-Elf who combines swordplay with magic.",
+      "pu_cost": 4,
+      "strength_bonus": 1,
+      "agility_bonus": 2,
+      "intelligence_bonus": 2,
+      "abilities": [
+        "Magic-enhanced combat",
+        "Spell-sword techniques",
+        "Versatile fighting style"
+      ],
+      "restrictions": []
+    }
+  ],
+  "positive_attributes": [
+    {
+      "id": "half_elf_versatility",
+      "name": "§aVersatility",
+      "description": "Half-Elves combine the best traits of both parent races.",
+      "is_positive": true,
+      "is_genetic": true,
+      "pu_cost": 3,
+      "strength_bonus": 0,
+      "agility_bonus": 1,
+      "intelligence_bonus": 1,
+      "prerequisites": []
+    },
+    {
+      "id": "half_elf_extended_life",
+      "name": "§eExtended Lifespan",
+      "description": "Half-Elves live longer than humans but not as long as full elves.",
+      "is_positive": true,
+      "is_genetic": true,
+      "pu_cost": 2,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 0,
+      "prerequisites": []
+    }
+  ],
+  "negative_attributes": [
+    {
+      "id": "half_elf_identity_crisis",
+      "name": "§cIdentity Crisis",
+      "description": "Half-Elves often struggle to fit into either human or elven society.",
+      "is_positive": false,
+      "is_genetic": false,
+      "pu_cost": 0,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 0,
+      "prerequisites": []
+    }
+  ]
+}
+
