@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.wisienek.bellamod.client.RaceCreationData;
+import net.wisienek.bellamod.client.gui.GuiScaleHelper;
 import net.wisienek.bellamod.client.gui.components.IconButton;
 import net.wisienek.bellamod.data.RaceTemplate;
 import net.wisienek.bellamod.data.RaceTemplateManager;
@@ -24,8 +25,8 @@ import javax.annotation.Nonnull;
 
 public class RaceCreationScreen extends Screen {
 
-    private static final int POPUP_WIDTH = 500;
-    private static final int POPUP_HEIGHT = 500;
+    private static final int BASE_POPUP_WIDTH = 500;
+    private static final int BASE_POPUP_HEIGHT = 500;
 
     public enum Page {
         MAIN, SPECIALIZATIONS, ATTRIBUTES
@@ -38,6 +39,8 @@ public class RaceCreationScreen extends Screen {
 
     private int leftPos;
     private int topPos;
+    private int popupWidth;
+    private int popupHeight;
     private Page currentPage = Page.MAIN;
 
     private RaceMainPage mainPage;
@@ -50,6 +53,7 @@ public class RaceCreationScreen extends Screen {
     private Button nextPageButton;
 
     private String errorMessage = null;
+    private int mainScrollOffset = 0;
     private int specializationsScrollOffset = 0;
     private int attributesScrollOffset = 0;
 
@@ -65,9 +69,10 @@ public class RaceCreationScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        Minecraft mc = Minecraft.getInstance();
-        this.leftPos = (mc.getWindow().getGuiScaledWidth() - POPUP_WIDTH) / 2;
-        this.topPos = (mc.getWindow().getGuiScaledHeight() - POPUP_HEIGHT) / 2;
+        popupWidth = GuiScaleHelper.scaledWidth(BASE_POPUP_WIDTH);
+        popupHeight = GuiScaleHelper.scaledHeight(BASE_POPUP_HEIGHT);
+        this.leftPos = GuiScaleHelper.centerX(popupWidth);
+        this.topPos = GuiScaleHelper.centerY(popupHeight);
 
         initNavigationButtons();
         initActionButtons();
@@ -79,7 +84,7 @@ public class RaceCreationScreen extends Screen {
         int buttonHeight = 20;
         int margin = 4;
         int navY = topPos + 10;
-        int nextButtonX = leftPos + POPUP_WIDTH - buttonWidth - margin;
+        int nextButtonX = leftPos + popupWidth - buttonWidth - margin;
         int prevButtonX = nextButtonX - buttonWidth - 2;
 
         nextPageButton = Button.builder(Component.literal("->"), button -> nextPage())
@@ -100,8 +105,8 @@ public class RaceCreationScreen extends Screen {
     private void initActionButtons() {
         int buttonSize = 20;
         int buttonSpacing = 6;
-        int buttonsX = leftPos + POPUP_WIDTH - buttonSize * 2 - buttonSpacing - 4;
-        int buttonY = topPos + POPUP_HEIGHT - buttonSize - 10;
+        int buttonsX = leftPos + popupWidth - buttonSize * 2 - buttonSpacing - 4;
+        int buttonY = topPos + popupHeight - buttonSize - 6;
 
         cancelButton = new IconButton(buttonsX, buttonY, buttonSize, buttonSize,
                 Component.translatable("bellamod.gui.cancel"),
@@ -116,10 +121,19 @@ public class RaceCreationScreen extends Screen {
         addRenderableWidget(createButton);
     }
 
+    private int getContentAreaTop() {
+        return topPos + 40;
+    }
+
+    private int getContentAreaBottom() {
+        return topPos + popupHeight - 35;
+    }
+
     private void initCurrentPage() {
         int contentX = leftPos + 12;
-        int contentY = topPos + 44;
-        int contentWidth = POPUP_WIDTH - 24;
+        int contentY = getContentAreaTop() + 14;
+        int contentWidth = popupWidth - 24;
+        int contentHeight = getContentAreaBottom() - getContentAreaTop() - 14;
 
         switch (currentPage) {
             case MAIN -> {
@@ -127,12 +141,14 @@ public class RaceCreationScreen extends Screen {
                 mainPage.init(widget -> addRenderableWidget((GuiEventListener & Renderable & NarratableEntry) widget));
             }
             case SPECIALIZATIONS -> {
-                specializationsPage = new RaceSpecializationsPage(this, data, font, contentX, contentY, contentWidth);
+                specializationsPage = new RaceSpecializationsPage(this, data, font, contentX, contentY, contentWidth,
+                        contentHeight);
                 specializationsPage
                         .init(widget -> addRenderableWidget((GuiEventListener & Renderable & NarratableEntry) widget));
             }
             case ATTRIBUTES -> {
-                attributesPage = new RaceAttributesPage(this, data, font, contentX, contentY, contentWidth);
+                attributesPage = new RaceAttributesPage(this, data, font, contentX, contentY, contentWidth,
+                        contentHeight);
                 attributesPage
                         .init(widget -> addRenderableWidget((GuiEventListener & Renderable & NarratableEntry) widget));
             }
@@ -194,47 +210,75 @@ public class RaceCreationScreen extends Screen {
 
         int bgColor = 0xFF2B2B2B;
         int borderColor = 0xFF000000;
-        g.fill(leftPos, topPos, leftPos + POPUP_WIDTH, topPos + POPUP_HEIGHT, borderColor);
-        g.fill(leftPos + 1, topPos + 1, leftPos + POPUP_WIDTH - 1, topPos + POPUP_HEIGHT - 1, bgColor);
+        g.fill(leftPos, topPos, leftPos + popupWidth, topPos + popupHeight, borderColor);
+        g.fill(leftPos + 1, topPos + 1, leftPos + popupWidth - 1, topPos + popupHeight - 1, bgColor);
 
         String pageText = Component.translatable("bellamod.admin.race.create.page." +
                 currentPage.name().toLowerCase()).getString();
-        g.drawString(font, pageText, leftPos + POPUP_WIDTH - font.width(pageText) - 100, topPos + 15, 0xAAAAAA, false);
+        g.drawString(font, pageText, leftPos + popupWidth - font.width(pageText) - 100, topPos + 15, 0xAAAAAA, false);
 
         g.drawString(font, title, leftPos + 10, topPos + 10, 0xFFFFFF, false);
 
+        int contentAreaTop = getContentAreaTop();
+        int contentAreaBottom = getContentAreaBottom();
+
         switch (currentPage) {
             case MAIN -> {
-                if (mainPage != null)
-                    mainPage.render(g, mouseX, mouseY, partialTick);
+                if (mainPage != null) {
+                    g.enableScissor(leftPos + 8, contentAreaTop, leftPos + popupWidth - 8, contentAreaBottom);
+                    g.pose().pushPose();
+                    g.pose().translate(0, -mainScrollOffset, 0);
+                    mainPage.renderWidgets(g, mouseX, mouseY + mainScrollOffset, partialTick);
+                    mainPage.renderLabels(g, mouseX, mouseY + mainScrollOffset, partialTick);
+                    g.pose().popPose();
+                    g.disableScissor();
+                    mainPage.renderTooltips(g, mouseX, mouseY, partialTick, contentAreaTop, contentAreaBottom,
+                            mainScrollOffset);
+                }
             }
             case SPECIALIZATIONS -> {
-                if (specializationsPage != null)
+                if (specializationsPage != null) {
+                    g.enableScissor(leftPos + 8, contentAreaTop, leftPos + popupWidth - 8, contentAreaBottom);
                     specializationsPage.render(g, mouseX, mouseY, partialTick);
+                    g.disableScissor();
+                }
             }
             case ATTRIBUTES -> {
-                if (attributesPage != null)
+                if (attributesPage != null) {
+                    g.enableScissor(leftPos + 8, contentAreaTop, leftPos + popupWidth - 8, contentAreaBottom);
                     attributesPage.render(g, mouseX, mouseY, partialTick);
+                    g.disableScissor();
+                }
             }
         }
 
+        if (prevPageButton != null)
+            prevPageButton.render(g, mouseX, mouseY, partialTick);
+        if (nextPageButton != null)
+            nextPageButton.render(g, mouseX, mouseY, partialTick);
+        if (cancelButton != null)
+            cancelButton.render(g, mouseX, mouseY, partialTick);
+        if (createButton != null)
+            createButton.render(g, mouseX, mouseY, partialTick);
+
         if (errorMessage != null) {
-            int errorY = topPos + POPUP_HEIGHT - 50;
+            int errorY = topPos + popupHeight - 28;
             int errorWidth = font.width(errorMessage);
-            int errorX = leftPos + (POPUP_WIDTH - errorWidth) / 2;
+            int errorX = leftPos + (popupWidth - errorWidth) / 2;
             g.fill(errorX - 2, errorY - 1, errorX + errorWidth + 2, errorY + 9, 0xCC000000);
             g.drawString(font, errorMessage, errorX, errorY, 0xFFFF5555, false);
         }
-
-        super.render(g, mouseX, mouseY, partialTick);
     }
 
     @Override
     public void onClose() {
         if (parent instanceof AdminRaceListScreen) {
-            ((AdminRaceListScreen) parent).refreshRaces();
+            AdminRaceListScreen listScreen = (AdminRaceListScreen) parent;
+            Minecraft.getInstance().setScreen(parent);
+            listScreen.refreshRaces();
+        } else {
+            Minecraft.getInstance().setScreen(parent);
         }
-        Minecraft.getInstance().setScreen(parent);
     }
 
     @Override
@@ -244,13 +288,75 @@ public class RaceCreationScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        int contentAreaTop = getContentAreaTop();
+        int contentAreaBottom = getContentAreaBottom();
+
         boolean handled = switch (currentPage) {
+            case MAIN -> {
+                if (mouseX >= leftPos + 8 && mouseX < leftPos + popupWidth - 8 &&
+                        mouseY >= contentAreaTop && mouseY < contentAreaBottom) {
+                    int maxScroll = Math.max(0, calculateMainPageHeight() - (contentAreaBottom - contentAreaTop));
+                    mainScrollOffset = (int) Math.max(0, Math.min(maxScroll, mainScrollOffset - delta * 10));
+                    yield true;
+                }
+                yield false;
+            }
             case SPECIALIZATIONS ->
                 specializationsPage != null && specializationsPage.mouseScrolled(mouseX, mouseY, delta);
             case ATTRIBUTES -> attributesPage != null && attributesPage.mouseScrolled(mouseX, mouseY, delta);
-            case MAIN -> false;
         };
-        return handled || super.mouseScrolled(mouseX, mouseY, delta);
+        if (handled)
+            return true;
+        return super.mouseScrolled(mouseX, currentPage == Page.MAIN ? mouseY + mainScrollOffset : mouseY, delta);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (prevPageButton != null && prevPageButton.visible && prevPageButton.isMouseOver(mouseX, mouseY)) {
+            return prevPageButton.mouseClicked(mouseX, mouseY, button);
+        }
+        if (nextPageButton != null && nextPageButton.visible && nextPageButton.isMouseOver(mouseX, mouseY)) {
+            return nextPageButton.mouseClicked(mouseX, mouseY, button);
+        }
+        if (cancelButton != null && cancelButton.isMouseOver(mouseX, mouseY)) {
+            return cancelButton.mouseClicked(mouseX, mouseY, button);
+        }
+        if (createButton != null && createButton.isMouseOver(mouseX, mouseY)) {
+            return createButton.mouseClicked(mouseX, mouseY, button);
+        }
+
+        int contentAreaTop = getContentAreaTop();
+        int contentAreaBottom = getContentAreaBottom();
+        if (currentPage == Page.MAIN && mouseY >= contentAreaTop && mouseY < contentAreaBottom) {
+            return super.mouseClicked(mouseX, mouseY + mainScrollOffset, button);
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        int contentAreaTop = getContentAreaTop();
+        int contentAreaBottom = getContentAreaBottom();
+        if (currentPage == Page.MAIN && mouseY >= contentAreaTop && mouseY < contentAreaBottom) {
+            return super.mouseReleased(mouseX, mouseY + mainScrollOffset, button);
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        int contentAreaTop = getContentAreaTop();
+        int contentAreaBottom = getContentAreaBottom();
+        if (currentPage == Page.MAIN && mouseY >= contentAreaTop && mouseY < contentAreaBottom) {
+            return super.mouseDragged(mouseX, mouseY + mainScrollOffset, button, dragX, dragY);
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    private int calculateMainPageHeight() {
+        if (mainPage == null)
+            return 0;
+        return mainPage.getContentHeight();
     }
 
     public void refreshPage() {

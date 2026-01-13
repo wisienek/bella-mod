@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
 import net.wisienek.bellamod.data.AbilityStatus;
+import net.wisienek.bellamod.client.gui.GuiScaleHelper;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.CharacterAbility;
@@ -27,13 +28,15 @@ import java.util.stream.Collectors;
 
 public class AdminAbilitySelectionScreen extends Screen {
 
-    private static final int POPUP_WIDTH = 350;
-    private static final int POPUP_HEIGHT = 250;
+    private static final int BASE_POPUP_WIDTH = 350;
+    private static final int BASE_POPUP_HEIGHT = 250;
 
     private final Screen parent;
     private final UUID targetPlayerUUID;
     private final int leftPos;
     private final int topPos;
+    private final int popupWidth;
+    private final int popupHeight;
 
     private EditBox filterBox;
     private List<AbilityEntry> availableAbilities = new ArrayList<>();
@@ -42,23 +45,25 @@ public class AdminAbilitySelectionScreen extends Screen {
     private int tickCounter = 0;
     private static final int ITEM_HEIGHT = 20;
     private static final int LIST_TOP = 50;
-    private static final int LIST_BOTTOM = POPUP_HEIGHT - 30;
+    private int listBottom;
     private static final int REFRESH_INTERVAL = 20;
 
     public AdminAbilitySelectionScreen(Screen parent, UUID targetPlayerUUID) {
         super(Component.translatable("bellamod.admin.ability.selection.title"));
         this.parent = parent;
         this.targetPlayerUUID = targetPlayerUUID;
-        Minecraft mc = Minecraft.getInstance();
-        this.leftPos = (mc.getWindow().getGuiScaledWidth() - POPUP_WIDTH) / 2;
-        this.topPos = (mc.getWindow().getGuiScaledHeight() - POPUP_HEIGHT) / 2;
+        this.popupWidth = GuiScaleHelper.scaledWidth(BASE_POPUP_WIDTH);
+        this.popupHeight = GuiScaleHelper.scaledHeight(BASE_POPUP_HEIGHT);
+        this.leftPos = GuiScaleHelper.centerX(popupWidth);
+        this.topPos = GuiScaleHelper.centerY(popupHeight);
+        this.listBottom = popupHeight - 30;
     }
 
     @Override
     protected void init() {
         super.init();
 
-        filterBox = new EditBox(Minecraft.getInstance().font, leftPos + 10, topPos + 30, POPUP_WIDTH - 20, 18,
+        filterBox = new EditBox(Minecraft.getInstance().font, leftPos + 10, topPos + 30, popupWidth - 20, 18,
                 Component.translatable("bellamod.ability.selection.filter"));
         filterBox.setMaxLength(256);
         filterBox.setCanLoseFocus(true);
@@ -70,12 +75,12 @@ public class AdminAbilitySelectionScreen extends Screen {
         setInitialFocus(filterBox);
 
         Button closeButton = Button.builder(Component.translatable("bellamod.gui.close"), b -> onClose())
-                .bounds(leftPos + POPUP_WIDTH - 70, topPos + POPUP_HEIGHT - 25, 60, 18)
+                .bounds(leftPos + popupWidth - 70, topPos + popupHeight - 25, 60, 18)
                 .tooltip(Tooltip.create(Component.translatable("bellamod.gui.close")))
                 .build();
         addRenderableWidget(closeButton);
 
-        int buttonY = topPos + POPUP_HEIGHT - 25;
+        int buttonY = topPos + popupHeight - 25;
         int buttonSpacing = 5;
 
         Button createCustomButton = Button
@@ -175,12 +180,12 @@ public class AdminAbilitySelectionScreen extends Screen {
         int buttonWidth = 50;
         int buttonHeight = 14;
         int buttonSpacing = 5;
-        int buttonX2 = leftPos + POPUP_WIDTH - 10 - buttonWidth;
+        int buttonX2 = leftPos + popupWidth - 10 - buttonWidth;
         int buttonX1 = buttonX2 - buttonWidth - buttonSpacing;
         int buttonX3 = buttonX1 - buttonWidth - buttonSpacing;
 
         for (AbilityEntry entry : filtered) {
-            if (y + ITEM_HEIGHT >= topPos + adjustedListTop && y < topPos + LIST_BOTTOM) {
+            if (y + ITEM_HEIGHT >= topPos + adjustedListTop && y < topPos + listBottom) {
                 int buttonY = y + 3;
 
                 Button withCostBtn = Button
@@ -230,27 +235,27 @@ public class AdminAbilitySelectionScreen extends Screen {
         int darkGoldColor = 0xFFB8860B;
 
         g.fill(leftPos - borderThickness, topPos - borderThickness,
-                leftPos + POPUP_WIDTH + borderThickness, topPos, darkGoldColor);
-        g.fill(leftPos - borderThickness, topPos + POPUP_HEIGHT,
-                leftPos + POPUP_WIDTH + borderThickness, topPos + POPUP_HEIGHT + borderThickness, darkGoldColor);
+                leftPos + popupWidth + borderThickness, topPos, darkGoldColor);
+        g.fill(leftPos - borderThickness, topPos + popupHeight,
+                leftPos + popupWidth + borderThickness, topPos + popupHeight + borderThickness, darkGoldColor);
         g.fill(leftPos - borderThickness, topPos,
-                leftPos, topPos + POPUP_HEIGHT, darkGoldColor);
-        g.fill(leftPos + POPUP_WIDTH, topPos,
-                leftPos + POPUP_WIDTH + borderThickness, topPos + POPUP_HEIGHT, darkGoldColor);
+                leftPos, topPos + popupHeight, darkGoldColor);
+        g.fill(leftPos + popupWidth, topPos,
+                leftPos + popupWidth + borderThickness, topPos + popupHeight, darkGoldColor);
 
         g.fill(leftPos - borderThickness + 1, topPos - borderThickness + 1,
-                leftPos + POPUP_WIDTH + borderThickness - 1, topPos + 1, goldColor);
-        g.fill(leftPos - borderThickness + 1, topPos + POPUP_HEIGHT - 1,
-                leftPos + POPUP_WIDTH + borderThickness - 1, topPos + POPUP_HEIGHT + borderThickness - 1, goldColor);
+                leftPos + popupWidth + borderThickness - 1, topPos + 1, goldColor);
+        g.fill(leftPos - borderThickness + 1, topPos + popupHeight - 1,
+                leftPos + popupWidth + borderThickness - 1, topPos + popupHeight + borderThickness - 1, goldColor);
         g.fill(leftPos - borderThickness + 1, topPos + 1,
-                leftPos + 1, topPos + POPUP_HEIGHT - 1, goldColor);
-        g.fill(leftPos + POPUP_WIDTH - 1, topPos + 1,
-                leftPos + POPUP_WIDTH + borderThickness - 1, topPos + POPUP_HEIGHT - 1, goldColor);
+                leftPos + 1, topPos + popupHeight - 1, goldColor);
+        g.fill(leftPos + popupWidth - 1, topPos + 1,
+                leftPos + popupWidth + borderThickness - 1, topPos + popupHeight - 1, goldColor);
 
         int bgColor = 0xFF2B2B2B;
         int borderColor = 0xFF000000;
-        g.fill(leftPos, topPos, leftPos + POPUP_WIDTH, topPos + POPUP_HEIGHT, borderColor);
-        g.fill(leftPos + 1, topPos + 1, leftPos + POPUP_WIDTH - 1, topPos + POPUP_HEIGHT - 1, bgColor);
+        g.fill(leftPos, topPos, leftPos + popupWidth, topPos + popupHeight, borderColor);
+        g.fill(leftPos + 1, topPos + 1, leftPos + popupWidth - 1, topPos + popupHeight - 1, bgColor);
 
         g.drawString(font, title, leftPos + 10, topPos + 10, 0xFFFFFF, false);
 
@@ -258,7 +263,7 @@ public class AdminAbilitySelectionScreen extends Screen {
         int availableAP = data != null ? data.getAvailableSkillPoints() : 0;
         String apText = Component.translatable("bellamod.ability.selection.points_available", availableAP).getString();
         int apTextWidth = font.width(apText);
-        g.drawString(font, apText, leftPos + POPUP_WIDTH - 10 - apTextWidth, topPos + 10, 0xFF55FF55, false);
+        g.drawString(font, apText, leftPos + popupWidth - 10 - apTextWidth, topPos + 10, 0xFF55FF55, false);
 
         String filterText = filterBox.getValue().toLowerCase();
         List<AbilityEntry> filtered = availableAbilities.stream()
@@ -276,7 +281,7 @@ public class AdminAbilitySelectionScreen extends Screen {
 
         int filterBoxBottom = topPos + 30 + 18;
         int adjustedListTop = Math.max(LIST_TOP, filterBoxBottom - topPos + 5);
-        g.enableScissor(leftPos + 8, topPos + adjustedListTop, leftPos + POPUP_WIDTH - 8, topPos + LIST_BOTTOM);
+        g.enableScissor(leftPos + 8, topPos + adjustedListTop, leftPos + popupWidth - 8, topPos + listBottom);
 
         int y = topPos + adjustedListTop - scrollOffset;
         if (filtered.isEmpty()) {
@@ -286,7 +291,7 @@ public class AdminAbilitySelectionScreen extends Screen {
             g.drawString(font, message, leftPos + 10, topPos + adjustedListTop + 10, 0xAAAAAA, false);
         } else {
             for (AbilityEntry entry : filtered) {
-                if (y + ITEM_HEIGHT >= topPos + adjustedListTop && y < topPos + LIST_BOTTOM) {
+                if (y + ITEM_HEIGHT >= topPos + adjustedListTop && y < topPos + listBottom) {
                     renderAbilityEntry(g, entry, leftPos + 10, y, mouseX, mouseY);
                 }
                 y += ITEM_HEIGHT;
@@ -308,7 +313,7 @@ public class AdminAbilitySelectionScreen extends Screen {
 
         int buttonWidth = 50;
         int buttonSpacing = 5;
-        int buttonX2 = leftPos + POPUP_WIDTH - 10 - buttonWidth;
+        int buttonX2 = leftPos + popupWidth - 10 - buttonWidth;
         int buttonX1 = buttonX2 - buttonWidth - buttonSpacing;
 
         String costText = entry.cost + " AP";
@@ -353,8 +358,8 @@ public class AdminAbilitySelectionScreen extends Screen {
         int filterBoxBottom = topPos + 30 + 18;
         int adjustedListTop = Math.max(LIST_TOP, filterBoxBottom - topPos + 5);
 
-        if (mouseX >= leftPos + 8 && mouseX < leftPos + POPUP_WIDTH - 8 &&
-                mouseY >= topPos + adjustedListTop && mouseY < topPos + LIST_BOTTOM) {
+        if (mouseX >= leftPos + 8 && mouseX < leftPos + popupWidth - 8 &&
+                mouseY >= topPos + adjustedListTop && mouseY < topPos + listBottom) {
             String filterText = filterBox.getValue().toLowerCase();
             List<AbilityEntry> filtered = availableAbilities.stream()
                     .filter(e -> {
@@ -369,7 +374,7 @@ public class AdminAbilitySelectionScreen extends Screen {
                     })
                     .collect(Collectors.toList());
 
-            int maxScroll = Math.max(0, filtered.size() * ITEM_HEIGHT - (LIST_BOTTOM - LIST_TOP));
+            int maxScroll = Math.max(0, filtered.size() * ITEM_HEIGHT - (listBottom - LIST_TOP));
             scrollOffset = (int) Math.max(0, Math.min(maxScroll, scrollOffset - delta * 10));
             updateAbilityButtons();
             return true;

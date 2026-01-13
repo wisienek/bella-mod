@@ -40,25 +40,27 @@ public class RaceAttributesPage {
     private Consumer<Renderable> addWidgetConsumer;
 
     public RaceAttributesPage(RaceCreationScreen parent, RaceCreationData data, Font font,
-            int x, int y, int width) {
+            int x, int y, int width, int availableHeight) {
         this.parent = parent;
         this.data = data;
         this.font = font;
         this.x = x;
         this.y = y;
         this.width = width;
-        // Calculate available height: screen height - top margin - bottom margin
-        this.availableHeight = 500 - 44 - LIST_BOTTOM_MARGIN - LIST_START_OFFSET;
+        this.availableHeight = Math.max(0, availableHeight - LIST_BOTTOM_MARGIN);
     }
+
+    private IconButton addPositiveButton;
+    private IconButton addNegativeButton;
 
     public void init(Consumer<Renderable> addWidget) {
         this.addWidgetConsumer = addWidget;
-        IconButton addPositiveButton = new IconButton(x, y, width / 2 - 4, FIELD_HEIGHT,
+        addPositiveButton = new IconButton(x, y, width / 2 - 4, FIELD_HEIGHT,
                 Component.translatable("bellamod.admin.race.create.add_positive_attribute"),
                 () -> addAttribute(true), null);
         addWidget.accept(addPositiveButton);
 
-        IconButton addNegativeButton = new IconButton(x + width / 2 + 4, y, width / 2 - 4, FIELD_HEIGHT,
+        addNegativeButton = new IconButton(x + width / 2 + 4, y, width / 2 - 4, FIELD_HEIGHT,
                 Component.translatable("bellamod.admin.race.create.add_negative_attribute"),
                 () -> addAttribute(false), null);
         addWidget.accept(addNegativeButton);
@@ -204,6 +206,10 @@ public class RaceAttributesPage {
     }
 
     public void render(@Nonnull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (addPositiveButton != null)
+            addPositiveButton.render(g, mouseX, mouseY, partialTick);
+        if (addNegativeButton != null)
+            addNegativeButton.render(g, mouseX, mouseY, partialTick);
         for (AttributeEntry entry : entries) {
             String name = entry.attr.getName();
             if (name == null || name.isEmpty()) {
@@ -211,6 +217,9 @@ public class RaceAttributesPage {
             }
             int color = entry.isPositive ? 0x55FF55 : 0xFF5555;
             g.drawString(font, name, entry.x + 5, entry.y + 5, color, false);
+        }
+        for (Renderable widget : listWidgets) {
+            widget.render(g, mouseX, mouseY, partialTick);
         }
     }
 

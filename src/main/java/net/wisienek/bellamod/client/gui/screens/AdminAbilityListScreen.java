@@ -7,8 +7,11 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.wisienek.bellamod.client.gui.GuiScaleHelper;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
+import net.wisienek.bellamod.network.NetworkHandler;
+import net.wisienek.bellamod.network.packets.DeleteAbilityPacket;
 import net.wisienek.bellamod.util.TextSanitizer;
 
 import javax.annotation.Nonnull;
@@ -20,12 +23,14 @@ import java.util.stream.Collectors;
 
 public class AdminAbilityListScreen extends Screen {
 
-    private static final int POPUP_WIDTH = 400;
-    private static final int POPUP_HEIGHT = 300;
+    private static final int BASE_POPUP_WIDTH = 400;
+    private static final int BASE_POPUP_HEIGHT = 300;
 
     private final Screen parent;
-    private final int leftPos;
-    private final int topPos;
+    private int leftPos;
+    private int topPos;
+    private int popupWidth;
+    private int popupHeight;
 
     private EditBox filterBox;
     private List<AbilityTemplate> availableAbilities = new ArrayList<>();
@@ -33,21 +38,23 @@ public class AdminAbilityListScreen extends Screen {
     private int scrollOffset = 0;
     private static final int ITEM_HEIGHT = 20;
     private static final int LIST_TOP = 50;
-    private static final int LIST_BOTTOM = POPUP_HEIGHT - 30;
+    private AbilityTemplate pendingDelete = null;
 
     public AdminAbilityListScreen(Screen parent) {
         super(Component.translatable("bellamod.admin.ability.list.title"));
         this.parent = parent;
-        Minecraft mc = Minecraft.getInstance();
-        this.leftPos = (mc.getWindow().getGuiScaledWidth() - POPUP_WIDTH) / 2;
-        this.topPos = (mc.getWindow().getGuiScaledHeight() - POPUP_HEIGHT) / 2;
     }
 
     @Override
     protected void init() {
         super.init();
 
-        filterBox = new EditBox(Minecraft.getInstance().font, leftPos + 10, topPos + 30, POPUP_WIDTH - 20, 18,
+        popupWidth = GuiScaleHelper.scaledWidth(BASE_POPUP_WIDTH);
+        popupHeight = GuiScaleHelper.scaledHeight(BASE_POPUP_HEIGHT);
+        leftPos = GuiScaleHelper.centerX(popupWidth);
+        topPos = GuiScaleHelper.centerY(popupHeight);
+
+        filterBox = new EditBox(Minecraft.getInstance().font, leftPos + 10, topPos + 30, popupWidth - 20, 18,
                 Component.translatable("bellamod.ability.selection.filter"));
         filterBox.setMaxLength(256);
         filterBox.setCanLoseFocus(true);
@@ -59,11 +66,16 @@ public class AdminAbilityListScreen extends Screen {
         setInitialFocus(filterBox);
 
         Button closeButton = Button.builder(Component.translatable("bellamod.gui.close"), b -> onClose())
-                .bounds(leftPos + POPUP_WIDTH - 70, topPos + POPUP_HEIGHT - 25, 60, 18)
+                .bounds(leftPos + popupWidth - 70, topPos + popupHeight - 25, 60, 18)
                 .tooltip(Tooltip.create(Component.translatable("bellamod.gui.close")))
                 .build();
         addRenderableWidget(closeButton);
 
+        updateAvailableAbilities();
+        updateAbilityButtons();
+    }
+
+    public void refreshAbilities() {
         updateAvailableAbilities();
         updateAbilityButtons();
     }
@@ -96,11 +108,14 @@ public class AdminAbilityListScreen extends Screen {
 
         int buttonWidth = 50;
         int buttonHeight = 14;
-        int buttonX = leftPos + POPUP_WIDTH - 10 - buttonWidth;
+        int buttonSpacing = 5;
+        int buttonX = leftPos + popupWidth - 10 - buttonWidth;
+        int deleteButtonX = buttonX - buttonWidth - buttonSpacing;
+        int listBottom = popupHeight - 30;
 
         int y = topPos + LIST_TOP - scrollOffset;
         for (AbilityTemplate template : filtered) {
-            if (y + ITEM_HEIGHT >= topPos + LIST_TOP && y < topPos + LIST_BOTTOM) {
+            if (y + ITEM_HEIGHT >= topPos + LIST_TOP && y < topPos + listBottom) {
                 int buttonY = y + 3;
 
                 Button editBtn = Button
@@ -112,6 +127,18 @@ public class AdminAbilityListScreen extends Screen {
                 editBtn.setFGColor(0xFF55AAFF);
                 addRenderableWidget(editBtn);
                 abilityButtons.add(editBtn);
+
+                if (template.isCustom()) {
+                    Button deleteBtn = Button
+                            .builder(Component.translatable("bellamod.gui.delete"),
+                                    b -> confirmDelete(template))
+                            .bounds(deleteButtonX, buttonY, buttonWidth, buttonHeight)
+                            .tooltip(Tooltip.create(Component.translatable("bellamod.admin.ability.delete.tooltip")))
+                            .build();
+                    deleteBtn.setFGColor(0xFFFF5555);
+                    addRenderableWidget(deleteBtn);
+                    abilityButtons.add(deleteBtn);
+                }
             }
             y += ITEM_HEIGHT;
         }
@@ -119,6 +146,18 @@ public class AdminAbilityListScreen extends Screen {
 
     private void openEdit(AbilityTemplate template) {
         Minecraft.getInstance().setScreen(new CustomAbilityCreationScreen(this, template));
+    }
+
+    private void confirmDelete(AbilityTemplate template) {
+        pendingDelete = template;
+        Minecraft.getInstance().setScreen(new ConfirmationScreen(this,
+                Component.translatable("bellamod.admin.ability.delete.confirm.title"),
+                Component.translatable("bellamod.admin.ability.delete.confirm.message", template.getName()),
+                () -> {
+                    NetworkHandler.sendToServer(new DeleteAbilityPacket(template.getId()));
+                    pendingDelete = null;
+                },
+                () -> pendingDelete = null));
     }
 
     @Override
@@ -130,27 +169,27 @@ public class AdminAbilityListScreen extends Screen {
         int darkGoldColor = 0xFFB8860B;
 
         g.fill(leftPos - borderThickness, topPos - borderThickness,
-                leftPos + POPUP_WIDTH + borderThickness, topPos, darkGoldColor);
-        g.fill(leftPos - borderThickness, topPos + POPUP_HEIGHT,
-                leftPos + POPUP_WIDTH + borderThickness, topPos + POPUP_HEIGHT + borderThickness, darkGoldColor);
+                leftPos + popupWidth + borderThickness, topPos, darkGoldColor);
+        g.fill(leftPos - borderThickness, topPos + popupHeight,
+                leftPos + popupWidth + borderThickness, topPos + popupHeight + borderThickness, darkGoldColor);
         g.fill(leftPos - borderThickness, topPos,
-                leftPos, topPos + POPUP_HEIGHT, darkGoldColor);
-        g.fill(leftPos + POPUP_WIDTH, topPos,
-                leftPos + POPUP_WIDTH + borderThickness, topPos + POPUP_HEIGHT, darkGoldColor);
+                leftPos, topPos + popupHeight, darkGoldColor);
+        g.fill(leftPos + popupWidth, topPos,
+                leftPos + popupWidth + borderThickness, topPos + popupHeight, darkGoldColor);
 
         g.fill(leftPos - borderThickness + 1, topPos - borderThickness + 1,
-                leftPos + POPUP_WIDTH + borderThickness - 1, topPos + 1, goldColor);
-        g.fill(leftPos - borderThickness + 1, topPos + POPUP_HEIGHT - 1,
-                leftPos + POPUP_WIDTH + borderThickness - 1, topPos + POPUP_HEIGHT + borderThickness - 1, goldColor);
+                leftPos + popupWidth + borderThickness - 1, topPos + 1, goldColor);
+        g.fill(leftPos - borderThickness + 1, topPos + popupHeight - 1,
+                leftPos + popupWidth + borderThickness - 1, topPos + popupHeight + borderThickness - 1, goldColor);
         g.fill(leftPos - borderThickness + 1, topPos + 1,
-                leftPos + 1, topPos + POPUP_HEIGHT - 1, goldColor);
-        g.fill(leftPos + POPUP_WIDTH - 1, topPos + 1,
-                leftPos + POPUP_WIDTH + borderThickness - 1, topPos + POPUP_HEIGHT - 1, goldColor);
+                leftPos + 1, topPos + popupHeight - 1, goldColor);
+        g.fill(leftPos + popupWidth - 1, topPos + 1,
+                leftPos + popupWidth + borderThickness - 1, topPos + popupHeight - 1, goldColor);
 
         int bgColor = 0xFF2B2B2B;
         int borderColor = 0xFF000000;
-        g.fill(leftPos, topPos, leftPos + POPUP_WIDTH, topPos + POPUP_HEIGHT, borderColor);
-        g.fill(leftPos + 1, topPos + 1, leftPos + POPUP_WIDTH - 1, topPos + POPUP_HEIGHT - 1, bgColor);
+        g.fill(leftPos, topPos, leftPos + popupWidth, topPos + popupHeight, borderColor);
+        g.fill(leftPos + 1, topPos + 1, leftPos + popupWidth - 1, topPos + popupHeight - 1, bgColor);
 
         g.drawString(font, title, leftPos + 10, topPos + 10, 0xFFFFFF, false);
 
@@ -165,11 +204,14 @@ public class AdminAbilityListScreen extends Screen {
                 })
                 .collect(Collectors.toList());
 
-        g.enableScissor(leftPos + 8, topPos + LIST_TOP, leftPos + POPUP_WIDTH - 8, topPos + LIST_BOTTOM);
+        int listBottom = popupHeight - 30;
+        g.enableScissor(leftPos + 8, topPos + LIST_TOP, leftPos + popupWidth - 8, topPos + listBottom);
 
         int y = topPos + LIST_TOP - scrollOffset;
-        int buttonX = leftPos + POPUP_WIDTH - 10 - 50;
-        int nameMaxWidth = buttonX - leftPos - 20;
+        int buttonWidth = 50;
+        int buttonSpacing = 5;
+        int buttonX = leftPos + popupWidth - 10 - buttonWidth;
+        int nameMaxWidth = buttonX - leftPos - 20 - (buttonWidth + buttonSpacing);
 
         AbilityTemplate hoveredTemplate = null;
 
@@ -180,7 +222,7 @@ public class AdminAbilityListScreen extends Screen {
             g.drawString(font, message, leftPos + 10, topPos + LIST_TOP + 10, 0xAAAAAA, false);
         } else {
             for (AbilityTemplate template : filtered) {
-                if (y + ITEM_HEIGHT >= topPos + LIST_TOP && y < topPos + LIST_BOTTOM) {
+                if (y + ITEM_HEIGHT >= topPos + LIST_TOP && y < topPos + listBottom) {
                     boolean hovered = renderAbilityEntry(g, template, leftPos + 10, y, mouseX, mouseY, nameMaxWidth);
                     if (hovered) {
                         hoveredTemplate = template;
@@ -242,8 +284,9 @@ public class AdminAbilityListScreen extends Screen {
             return false;
         }
 
-        if (mouseX >= leftPos + 8 && mouseX < leftPos + POPUP_WIDTH - 8 &&
-                mouseY >= topPos + LIST_TOP && mouseY < topPos + LIST_BOTTOM) {
+        int listBottom = popupHeight - 30;
+        if (mouseX >= leftPos + 8 && mouseX < leftPos + popupWidth - 8 &&
+                mouseY >= topPos + LIST_TOP && mouseY < topPos + listBottom) {
             String filterText = filterBox.getValue().toLowerCase();
             List<AbilityTemplate> filtered = availableAbilities.stream()
                     .filter(e -> {
@@ -255,7 +298,7 @@ public class AdminAbilityListScreen extends Screen {
                     })
                     .collect(Collectors.toList());
 
-            int maxScroll = Math.max(0, filtered.size() * ITEM_HEIGHT - (LIST_BOTTOM - LIST_TOP));
+            int maxScroll = Math.max(0, filtered.size() * ITEM_HEIGHT - (listBottom - LIST_TOP));
             scrollOffset = (int) Math.max(0, Math.min(maxScroll, scrollOffset - delta * 10));
             updateAbilityButtons();
             return true;

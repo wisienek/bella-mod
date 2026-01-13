@@ -146,4 +146,22 @@ public class RaceTemplateFileManager {
 
         return templateIds;
     }
+
+    public static boolean deleteTemplate(MinecraftServer server, String templateId) {
+        Path racesDir = getServerRacesDir(server);
+        Path targetFile = racesDir.resolve(templateId + ".json");
+        try {
+            if (Files.exists(targetFile)) {
+                Files.delete(targetFile);
+                BellaMod.LOGGER.info("Deleted race template file: {}", targetFile);
+                return true;
+            } else {
+                BellaMod.LOGGER.warn("Race template file not found: {}", targetFile);
+                return false;
+            }
+        } catch (IOException e) {
+            BellaMod.LOGGER.error("Error deleting race template file {}", targetFile, e);
+            return false;
+        }
+    }
 }

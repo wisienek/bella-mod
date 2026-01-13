@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.wisienek.bellamod.client.gui.GuiScaleHelper;
 import net.wisienek.bellamod.client.gui.components.IconButton;
 import net.wisienek.bellamod.client.gui.components.MultilineEditBox;
 import net.wisienek.bellamod.data.RaceSpecialization;
@@ -20,8 +21,8 @@ import javax.annotation.Nonnull;
  */
 public class SpecializationEditScreen extends Screen {
 
-        private static final int POPUP_WIDTH = 400;
-        private static final int POPUP_HEIGHT = 500;
+        private static final int BASE_POPUP_WIDTH = 400;
+        private static final int BASE_POPUP_HEIGHT = 500;
         private static final int LABEL_COLOR = 0xA0A0A0;
         private static final int FIELD_HEIGHT = 18;
         private static final int LABEL_HEIGHT = 10;
@@ -33,6 +34,8 @@ public class SpecializationEditScreen extends Screen {
 
         private int leftPos;
         private int topPos;
+        private int popupWidth;
+        private int popupHeight;
 
         private EditBox idField;
         private EditBox nameField;
@@ -58,13 +61,14 @@ public class SpecializationEditScreen extends Screen {
         @Override
         protected void init() {
                 super.init();
-                Minecraft mc = Minecraft.getInstance();
-                this.leftPos = (mc.getWindow().getGuiScaledWidth() - POPUP_WIDTH) / 2;
-                this.topPos = (mc.getWindow().getGuiScaledHeight() - POPUP_HEIGHT) / 2;
+                this.popupWidth = GuiScaleHelper.scaledWidth(BASE_POPUP_WIDTH);
+                this.popupHeight = GuiScaleHelper.scaledHeight(BASE_POPUP_HEIGHT);
+                this.leftPos = GuiScaleHelper.centerX(popupWidth);
+                this.topPos = GuiScaleHelper.centerY(popupHeight);
 
                 int contentX = leftPos + 12;
-                int contentY = topPos + 44;
-                int contentWidth = POPUP_WIDTH - 24;
+                int contentY = topPos + 50;
+                int contentWidth = popupWidth - 24;
 
                 // ID field
                 idField = new EditBox(font, contentX, contentY, contentWidth, FIELD_HEIGHT,
@@ -177,8 +181,8 @@ public class SpecializationEditScreen extends Screen {
         private void initActionButtons() {
                 int buttonSize = 20;
                 int buttonSpacing = 6;
-                int buttonsX = leftPos + POPUP_WIDTH - buttonSize * 2 - buttonSpacing - 12;
-                int buttonY = topPos + POPUP_HEIGHT - buttonSize - 10;
+                int buttonsX = leftPos + popupWidth - buttonSize * 2 - buttonSpacing - 12;
+                int buttonY = topPos + popupHeight - buttonSize - 10;
 
                 cancelButton = new IconButton(buttonsX, buttonY, buttonSize, buttonSize,
                                 Component.translatable("bellamod.gui.cancel"),
@@ -249,10 +253,14 @@ public class SpecializationEditScreen extends Screen {
 
                 int bgColor = 0xFF2B2B2B;
                 int borderColor = 0xFF000000;
-                g.fill(leftPos, topPos, leftPos + POPUP_WIDTH, topPos + POPUP_HEIGHT, borderColor);
-                g.fill(leftPos + 1, topPos + 1, leftPos + POPUP_WIDTH - 1, topPos + POPUP_HEIGHT - 1, bgColor);
+                g.fill(leftPos, topPos, leftPos + popupWidth, topPos + popupHeight, borderColor);
+                g.fill(leftPos + 1, topPos + 1, leftPos + popupWidth - 1, topPos + popupHeight - 1, bgColor);
 
                 g.drawString(font, title, leftPos + 10, topPos + 10, 0xFFFFFF, false);
+
+                int contentAreaTop = topPos + 35;
+                int contentAreaBottom = topPos + popupHeight - 35;
+                g.enableScissor(leftPos + 8, contentAreaTop, leftPos + popupWidth - 8, contentAreaBottom);
 
                 // Draw labels
                 drawLabel(g, Component.translatable("bellamod.admin.race.create.specialization.id"),
@@ -270,10 +278,12 @@ public class SpecializationEditScreen extends Screen {
                 drawLabel(g, Component.translatable("bellamod.admin.race.create.specialization.restrictions"),
                                 restrictionsField.getX(), restrictionsField.getY() - LABEL_HEIGHT - LABEL_GAP);
 
+                g.disableScissor();
+
                 if (errorMessage != null) {
-                        int errorY = topPos + POPUP_HEIGHT - 50;
+                        int errorY = topPos + popupHeight - 50;
                         int errorWidth = font.width(errorMessage);
-                        int errorX = leftPos + (POPUP_WIDTH - errorWidth) / 2;
+                        int errorX = leftPos + (popupWidth - errorWidth) / 2;
                         g.fill(errorX - 2, errorY - 1, errorX + errorWidth + 2, errorY + 9, 0xCC000000);
                         g.drawString(font, errorMessage, errorX, errorY, 0xFFFF5555, false);
                 }

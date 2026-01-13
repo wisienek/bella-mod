@@ -10,6 +10,7 @@ import net.wisienek.bellamod.client.ClientPendingAbilitiesCache;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.network.NetworkHandler;
+import net.wisienek.bellamod.client.gui.GuiScaleHelper;
 import net.wisienek.bellamod.network.packets.AdminActionPacket;
 import net.wisienek.bellamod.network.packets.RequestAdminPanelPacket;
 import net.wisienek.bellamod.network.packets.RequestPendingAbilitiesPacket;
@@ -21,12 +22,14 @@ import java.util.stream.Collectors;
 
 public class PendingAbilitiesScreen extends Screen {
 
-    private static final int POPUP_WIDTH = 500;
-    private static final int POPUP_HEIGHT = 350;
+    private static final int BASE_POPUP_WIDTH = 500;
+    private static final int BASE_POPUP_HEIGHT = 350;
 
     private final Screen parent;
     private final int leftPos;
     private final int topPos;
+    private final int popupWidth;
+    private final int popupHeight;
 
     private List<ClientPendingAbilitiesCache.PendingAbility> pendingAbilities = new ArrayList<>();
     private Map<UUID, List<ClientPendingAbilitiesCache.PendingAbility>> groupedByPlayer = new HashMap<>();
@@ -34,15 +37,17 @@ public class PendingAbilitiesScreen extends Screen {
     private int scrollOffset = 0;
     private static final int ITEM_HEIGHT = 20;
     private static final int LIST_TOP = 50;
-    private static final int LIST_BOTTOM = POPUP_HEIGHT - 60;
+    private int listBottom;
     private boolean dataRequested = false;
 
     public PendingAbilitiesScreen(Screen parent) {
         super(Component.translatable("bellamod.admin.pending_abilities.title"));
         this.parent = parent;
-        Minecraft mc = Minecraft.getInstance();
-        this.leftPos = (mc.getWindow().getGuiScaledWidth() - POPUP_WIDTH) / 2;
-        this.topPos = (mc.getWindow().getGuiScaledHeight() - POPUP_HEIGHT) / 2;
+        this.popupWidth = GuiScaleHelper.scaledWidth(BASE_POPUP_WIDTH);
+        this.popupHeight = GuiScaleHelper.scaledHeight(BASE_POPUP_HEIGHT);
+        this.leftPos = GuiScaleHelper.centerX(popupWidth);
+        this.topPos = GuiScaleHelper.centerY(popupHeight);
+        this.listBottom = popupHeight - 60;
     }
 
     @Override
@@ -58,7 +63,7 @@ public class PendingAbilitiesScreen extends Screen {
         updateAbilityButtons();
 
         Button closeButton = Button.builder(Component.translatable("bellamod.gui.close"), b -> onClose())
-                .bounds(leftPos + POPUP_WIDTH - 70, topPos + POPUP_HEIGHT - 25, 60, 18)
+                .bounds(leftPos + popupWidth - 70, topPos + popupHeight - 25, 60, 18)
                 .tooltip(Tooltip.create(Component.translatable("bellamod.gui.close")))
                 .build();
         addRenderableWidget(closeButton);
@@ -67,7 +72,7 @@ public class PendingAbilitiesScreen extends Screen {
         Button approveAllBtn = Button.builder(
                 Component.translatable("bellamod.admin.pending_abilities.approve_all"),
                 b -> approveAll())
-                .bounds(leftPos + 10, topPos + POPUP_HEIGHT - 25, 100, 18)
+                .bounds(leftPos + 10, topPos + popupHeight - 25, 100, 18)
                 .tooltip(Tooltip.create(Component.translatable("bellamod.admin.pending_abilities.approve_all.tooltip")))
                 .build();
         approveAllBtn.setFGColor(0xFF55FF55);
@@ -76,7 +81,7 @@ public class PendingAbilitiesScreen extends Screen {
         Button rejectAllBtn = Button.builder(
                 Component.translatable("bellamod.admin.pending_abilities.reject_all"),
                 b -> rejectAll())
-                .bounds(leftPos + 120, topPos + POPUP_HEIGHT - 25, 100, 18)
+                .bounds(leftPos + 120, topPos + popupHeight - 25, 100, 18)
                 .tooltip(Tooltip.create(Component.translatable("bellamod.admin.pending_abilities.reject_all.tooltip")))
                 .build();
         rejectAllBtn.setFGColor(0xFFFF5555);
@@ -126,7 +131,7 @@ public class PendingAbilitiesScreen extends Screen {
         }
         abilityButtons.clear();
 
-        int buttonX = leftPos + POPUP_WIDTH - 10 - 50;
+        int buttonX = leftPos + popupWidth - 10 - 50;
         int buttonWidth = 20;
         int buttonSpacing = 5;
         int buttonHeight = 14;
@@ -145,7 +150,7 @@ public class PendingAbilitiesScreen extends Screen {
 
             List<ClientPendingAbilitiesCache.PendingAbility> playerAbilities = groupedByPlayer.get(playerUUID);
             for (ClientPendingAbilitiesCache.PendingAbility ability : playerAbilities) {
-                if (y + ITEM_HEIGHT >= topPos + LIST_TOP && y < topPos + LIST_BOTTOM) {
+                if (y + ITEM_HEIGHT >= topPos + LIST_TOP && y < topPos + listBottom) {
                     int buttonY = y + 3;
 
                     // Approve button
@@ -193,38 +198,38 @@ public class PendingAbilitiesScreen extends Screen {
         int darkGoldColor = 0xFFB8860B;
 
         g.fill(leftPos - borderThickness, topPos - borderThickness,
-                leftPos + POPUP_WIDTH + borderThickness, topPos, darkGoldColor);
-        g.fill(leftPos - borderThickness, topPos + POPUP_HEIGHT,
-                leftPos + POPUP_WIDTH + borderThickness, topPos + POPUP_HEIGHT + borderThickness, darkGoldColor);
+                leftPos + popupWidth + borderThickness, topPos, darkGoldColor);
+        g.fill(leftPos - borderThickness, topPos + popupHeight,
+                leftPos + popupWidth + borderThickness, topPos + popupHeight + borderThickness, darkGoldColor);
         g.fill(leftPos - borderThickness, topPos,
-                leftPos, topPos + POPUP_HEIGHT, darkGoldColor);
-        g.fill(leftPos + POPUP_WIDTH, topPos,
-                leftPos + POPUP_WIDTH + borderThickness, topPos + POPUP_HEIGHT, darkGoldColor);
+                leftPos, topPos + popupHeight, darkGoldColor);
+        g.fill(leftPos + popupWidth, topPos,
+                leftPos + popupWidth + borderThickness, topPos + popupHeight, darkGoldColor);
 
         g.fill(leftPos - borderThickness + 1, topPos - borderThickness + 1,
-                leftPos + POPUP_WIDTH + borderThickness - 1, topPos + 1, goldColor);
-        g.fill(leftPos - borderThickness + 1, topPos + POPUP_HEIGHT - 1,
-                leftPos + POPUP_WIDTH + borderThickness - 1, topPos + POPUP_HEIGHT + borderThickness - 1, goldColor);
+                leftPos + popupWidth + borderThickness - 1, topPos + 1, goldColor);
+        g.fill(leftPos - borderThickness + 1, topPos + popupHeight - 1,
+                leftPos + popupWidth + borderThickness - 1, topPos + popupHeight + borderThickness - 1, goldColor);
         g.fill(leftPos - borderThickness + 1, topPos + 1,
-                leftPos + 1, topPos + POPUP_HEIGHT - 1, goldColor);
-        g.fill(leftPos + POPUP_WIDTH - 1, topPos + 1,
-                leftPos + POPUP_WIDTH + borderThickness - 1, topPos + POPUP_HEIGHT - 1, goldColor);
+                leftPos + 1, topPos + popupHeight - 1, goldColor);
+        g.fill(leftPos + popupWidth - 1, topPos + 1,
+                leftPos + popupWidth + borderThickness - 1, topPos + popupHeight - 1, goldColor);
 
         int bgColor = 0xFF2B2B2B;
         int borderColor = 0xFF000000;
-        g.fill(leftPos, topPos, leftPos + POPUP_WIDTH, topPos + POPUP_HEIGHT, borderColor);
-        g.fill(leftPos + 1, topPos + 1, leftPos + POPUP_WIDTH - 1, topPos + POPUP_HEIGHT - 1, bgColor);
+        g.fill(leftPos, topPos, leftPos + popupWidth, topPos + popupHeight, borderColor);
+        g.fill(leftPos + 1, topPos + 1, leftPos + popupWidth - 1, topPos + popupHeight - 1, bgColor);
 
         g.drawString(font, title, leftPos + 10, topPos + 10, 0xFFFFFF, false);
 
         String countText = Component.translatable("bellamod.admin.pending_abilities.count", pendingAbilities.size())
                 .getString();
-        g.drawString(font, countText, leftPos + POPUP_WIDTH - 10 - font.width(countText), topPos + 10, 0xAAAAAA, false);
+        g.drawString(font, countText, leftPos + popupWidth - 10 - font.width(countText), topPos + 10, 0xAAAAAA, false);
 
-        g.enableScissor(leftPos + 8, topPos + LIST_TOP, leftPos + POPUP_WIDTH - 8, topPos + LIST_BOTTOM);
+        g.enableScissor(leftPos + 8, topPos + LIST_TOP, leftPos + popupWidth - 8, topPos + listBottom);
 
         int y = topPos + LIST_TOP - scrollOffset;
-        int buttonX = leftPos + POPUP_WIDTH - 10 - 50;
+        int buttonX = leftPos + popupWidth - 10 - 50;
         int nameMaxWidth = buttonX - leftPos - 20;
 
         if (groupedByPlayer.isEmpty()) {
@@ -257,7 +262,7 @@ public class PendingAbilitiesScreen extends Screen {
 
                 // Render abilities for this player
                 for (ClientPendingAbilitiesCache.PendingAbility ability : playerAbilities) {
-                    if (y + ITEM_HEIGHT >= topPos + LIST_TOP && y < topPos + LIST_BOTTOM) {
+                    if (y + ITEM_HEIGHT >= topPos + LIST_TOP && y < topPos + listBottom) {
                         renderAbilityEntry(g, ability, leftPos + 20, y, mouseX, mouseY, nameMaxWidth - 10);
                     }
                     y += ITEM_HEIGHT;
@@ -308,7 +313,7 @@ public class PendingAbilitiesScreen extends Screen {
         if (super.mouseClicked(mouseX, mouseY, button))
             return true;
 
-        int nameMaxWidth = leftPos + POPUP_WIDTH - 10 - 50 - leftPos - 20;
+        int nameMaxWidth = leftPos + popupWidth - 10 - 50 - leftPos - 20;
 
         List<UUID> sortedPlayers = groupedByPlayer.keySet().stream()
                 .sorted(Comparator.comparing(uuid -> {
@@ -339,10 +344,10 @@ public class PendingAbilitiesScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (mouseX >= leftPos + 8 && mouseX < leftPos + POPUP_WIDTH - 8 &&
-                mouseY >= topPos + LIST_TOP && mouseY < topPos + LIST_BOTTOM) {
+        if (mouseX >= leftPos + 8 && mouseX < leftPos + popupWidth - 8 &&
+                mouseY >= topPos + LIST_TOP && mouseY < topPos + listBottom) {
             int totalHeight = calculateTotalHeight();
-            int maxScroll = Math.max(0, totalHeight - (LIST_BOTTOM - LIST_TOP));
+            int maxScroll = Math.max(0, totalHeight - (listBottom - LIST_TOP));
             scrollOffset = (int) Math.max(0, Math.min(maxScroll, scrollOffset - delta * 10));
             updateAbilityButtons();
             return true;

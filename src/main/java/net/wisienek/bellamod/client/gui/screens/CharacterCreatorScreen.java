@@ -10,6 +10,7 @@ import net.wisienek.bellamod.client.gui.extensions.GenericInfoStepContent;
 import net.wisienek.bellamod.client.gui.extensions.RaceSelectionStepContent;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
 import net.wisienek.bellamod.client.ClientServerConfigCache;
+import net.wisienek.bellamod.client.gui.GuiScaleHelper;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.PlayerCharacterData;
@@ -30,10 +31,12 @@ import java.util.Set;
 
 public class CharacterCreatorScreen extends Screen {
 
-    private static final int PANEL_WIDTH = 400;
-    private static final int PANEL_HEIGHT = 380;
+    private static final int BASE_PANEL_WIDTH = 400;
+    private static final int BASE_PANEL_HEIGHT = 380;
     private int leftPos;
     private int topPos;
+    private int panelWidth;
+    private int panelHeight;
 
     private int currentStep = 0;
     private static final int STEP_GENERIC_INFO = 0;
@@ -84,8 +87,10 @@ public class CharacterCreatorScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        leftPos = (width - PANEL_WIDTH) / 2;
-        topPos = (height - PANEL_HEIGHT) / 2;
+        panelWidth = GuiScaleHelper.scaledWidth(BASE_PANEL_WIDTH);
+        panelHeight = GuiScaleHelper.scaledHeight(BASE_PANEL_HEIGHT);
+        leftPos = GuiScaleHelper.centerX(panelWidth);
+        topPos = GuiScaleHelper.centerY(panelHeight);
 
         if (!configRequested) {
             configRequested = true;
@@ -102,7 +107,7 @@ public class CharacterCreatorScreen extends Screen {
     private void initCurrentStep() {
         switch (currentStep) {
             case STEP_GENERIC_INFO:
-                genericInfoStep = new GenericInfoStepContent(this, leftPos, topPos, PANEL_WIDTH, PANEL_HEIGHT,
+                genericInfoStep = new GenericInfoStepContent(this, leftPos, topPos, panelWidth, panelHeight,
                         v -> cachedName = v, v -> cachedLastname = v, v -> cachedAge = v, v -> cachedLooksAge = v,
                         v -> cachedDateOfBirth = v, v -> cachedForumUrl = v, v -> cachedDescription = v,
                         v -> cachedPersonality = v, v -> cachedAppearance = v, v -> cachedOocNotes = v,
@@ -113,7 +118,7 @@ public class CharacterCreatorScreen extends Screen {
                 genericInfoStep.init();
                 break;
             case STEP_RACE_SELECTION:
-                raceSelectionStep = new RaceSelectionStepContent(this, leftPos, topPos, PANEL_WIDTH, PANEL_HEIGHT,
+                raceSelectionStep = new RaceSelectionStepContent(this, leftPos, topPos, panelWidth, panelHeight,
                         () -> selectedRace, r -> selectedRace = r,
                         () -> selectedRaceId, id -> selectedRaceId = id,
                         () -> selectedSpecializationId, id -> selectedSpecializationId = id,
@@ -125,7 +130,7 @@ public class CharacterCreatorScreen extends Screen {
                 raceSelectionStep.init();
                 break;
             case STEP_ABILITIES:
-                abilitiesStep = new AbilitiesStepContent(this, leftPos, topPos, PANEL_WIDTH, PANEL_HEIGHT,
+                abilitiesStep = new AbilitiesStepContent(this, leftPos, topPos, panelWidth, panelHeight,
                         () -> selectedAbilities,
                         () -> availablePoints,
                         unused -> calculateTotalCost(),
@@ -135,7 +140,7 @@ public class CharacterCreatorScreen extends Screen {
                 abilitiesStep.init();
                 break;
             case STEP_CONFIRMATION:
-                confirmationStep = new ConfirmationStepContent(this, leftPos, topPos, PANEL_WIDTH, PANEL_HEIGHT,
+                confirmationStep = new ConfirmationStepContent(this, leftPos, topPos, panelWidth, panelHeight,
                         () -> cachedName, () -> cachedLastname, () -> cachedAge, () -> cachedLooksAge,
                         () -> cachedDateOfBirth, () -> cachedForumUrl,
                         () -> cachedDescription.isEmpty()
@@ -167,15 +172,15 @@ public class CharacterCreatorScreen extends Screen {
 
         int bgColor = 0xFF2B2B2B;
         int borderColor = 0xFF000000;
-        g.fill(leftPos, topPos, leftPos + PANEL_WIDTH, topPos + PANEL_HEIGHT, borderColor);
-        g.fill(leftPos + 1, topPos + 1, leftPos + PANEL_WIDTH - 1, topPos + PANEL_HEIGHT - 1, bgColor);
+        g.fill(leftPos, topPos, leftPos + panelWidth, topPos + panelHeight, borderColor);
+        g.fill(leftPos + 1, topPos + 1, leftPos + panelWidth - 1, topPos + panelHeight - 1, bgColor);
 
         String title = getStepTitle();
         g.drawString(font, title, leftPos + 20, topPos + 10, 0xFFFFFF, false);
 
         String stepText = Component.translatable("bellamod.character.creation.step", currentStep + 1, 4).getString();
         int stepTextWidth = font.width(stepText);
-        g.drawString(font, stepText, leftPos + PANEL_WIDTH - stepTextWidth - 20, topPos + 10, 0xAAAAAA, false);
+        g.drawString(font, stepText, leftPos + panelWidth - stepTextWidth - 20, topPos + 10, 0xAAAAAA, false);
 
         switch (currentStep) {
             case STEP_GENERIC_INFO:
@@ -201,9 +206,9 @@ public class CharacterCreatorScreen extends Screen {
         }
 
         if (errorMessage != null && errorMessageTimer > 0) {
-            int errorY = topPos + PANEL_HEIGHT - 50;
+            int errorY = topPos + panelHeight - 50;
             int errorWidth = font.width(errorMessage);
-            int errorX = leftPos + (PANEL_WIDTH - errorWidth) / 2;
+            int errorX = leftPos + (panelWidth - errorWidth) / 2;
             g.fill(errorX - 2, errorY - 1, errorX + errorWidth + 2, errorY + 9, 0xCC000000);
             g.drawString(font, errorMessage, errorX, errorY, 0xFFFF5555, false);
             errorMessageTimer--;
@@ -266,6 +271,29 @@ public class CharacterCreatorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        switch (currentStep) {
+            case STEP_GENERIC_INFO:
+                if (genericInfoStep != null && genericInfoStep.mouseClicked(mouseX, mouseY, button)) {
+                    return true;
+                }
+                break;
+            case STEP_RACE_SELECTION:
+                if (raceSelectionStep != null && raceSelectionStep.handleButtonClick(mouseX, mouseY, button)) {
+                    return true;
+                }
+                break;
+            case STEP_ABILITIES:
+                if (abilitiesStep != null && abilitiesStep.handleButtonClick(mouseX, mouseY, button)) {
+                    return true;
+                }
+                break;
+            case STEP_CONFIRMATION:
+                if (confirmationStep != null && confirmationStep.mouseClicked(mouseX, mouseY, button)) {
+                    return true;
+                }
+                break;
+        }
+
         if (super.mouseClicked(mouseX, mouseY, button))
             return true;
 

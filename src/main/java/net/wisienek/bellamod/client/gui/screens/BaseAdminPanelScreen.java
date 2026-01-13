@@ -6,17 +6,20 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.wisienek.bellamod.client.gui.GuiScaleHelper;
 
 import javax.annotation.Nonnull;
 
 public class BaseAdminPanelScreen extends Screen {
 
-        private static final int POPUP_WIDTH = 400;
-        private static final int POPUP_HEIGHT = 380;
+        private static final int BASE_POPUP_WIDTH = 400;
+        private static final int BASE_POPUP_HEIGHT = 380;
 
         private final Screen parent;
         private int leftPos;
         private int topPos;
+        private int popupWidth;
+        private int popupHeight;
 
         public BaseAdminPanelScreen(Screen parent) {
                 super(Component.translatable("bellamod.admin.base_panel.title"));
@@ -26,15 +29,16 @@ public class BaseAdminPanelScreen extends Screen {
         @Override
         protected void init() {
                 super.init();
-                Minecraft mc = Minecraft.getInstance();
-                this.leftPos = (mc.getWindow().getGuiScaledWidth() - POPUP_WIDTH) / 2;
-                this.topPos = (mc.getWindow().getGuiScaledHeight() - POPUP_HEIGHT) / 2;
+                this.popupWidth = GuiScaleHelper.scaledWidth(BASE_POPUP_WIDTH);
+                this.popupHeight = GuiScaleHelper.scaledHeight(BASE_POPUP_HEIGHT);
+                this.leftPos = GuiScaleHelper.centerX(popupWidth);
+                this.topPos = GuiScaleHelper.centerY(popupHeight);
 
                 int buttonWidth = 180;
                 int buttonHeight = 20;
                 int buttonSpacing = 10;
                 int startY = topPos + 50;
-                int centerX = leftPos + (POPUP_WIDTH - buttonWidth) / 2;
+                int centerX = leftPos + (popupWidth - buttonWidth) / 2;
 
                 // List Abilities button
                 Button listAbilitiesBtn = Button.builder(
@@ -114,7 +118,7 @@ public class BaseAdminPanelScreen extends Screen {
 
                 // Close button
                 Button closeButton = Button.builder(Component.translatable("bellamod.gui.close"), b -> onClose())
-                                .bounds(leftPos + POPUP_WIDTH - 70, topPos + POPUP_HEIGHT - 25, 60, 18)
+                                .bounds(leftPos + popupWidth - 70, topPos + popupHeight - 25, 60, 18)
                                 .tooltip(Tooltip.create(Component.translatable("bellamod.gui.close")))
                                 .build();
                 addRenderableWidget(closeButton);
@@ -129,33 +133,39 @@ public class BaseAdminPanelScreen extends Screen {
                 int darkGoldColor = 0xFFB8860B;
 
                 g.fill(leftPos - borderThickness, topPos - borderThickness,
-                                leftPos + POPUP_WIDTH + borderThickness, topPos, darkGoldColor);
-                g.fill(leftPos - borderThickness, topPos + POPUP_HEIGHT,
-                                leftPos + POPUP_WIDTH + borderThickness, topPos + POPUP_HEIGHT + borderThickness,
+                                leftPos + popupWidth + borderThickness, topPos, darkGoldColor);
+                g.fill(leftPos - borderThickness, topPos + popupHeight,
+                                leftPos + popupWidth + borderThickness, topPos + popupHeight + borderThickness,
                                 darkGoldColor);
                 g.fill(leftPos - borderThickness, topPos,
-                                leftPos, topPos + POPUP_HEIGHT, darkGoldColor);
-                g.fill(leftPos + POPUP_WIDTH, topPos,
-                                leftPos + POPUP_WIDTH + borderThickness, topPos + POPUP_HEIGHT, darkGoldColor);
+                                leftPos, topPos + popupHeight, darkGoldColor);
+                g.fill(leftPos + popupWidth, topPos,
+                                leftPos + popupWidth + borderThickness, topPos + popupHeight, darkGoldColor);
 
                 g.fill(leftPos - borderThickness + 1, topPos - borderThickness + 1,
-                                leftPos + POPUP_WIDTH + borderThickness - 1, topPos + 1, goldColor);
-                g.fill(leftPos - borderThickness + 1, topPos + POPUP_HEIGHT - 1,
-                                leftPos + POPUP_WIDTH + borderThickness - 1,
-                                topPos + POPUP_HEIGHT + borderThickness - 1, goldColor);
+                                leftPos + popupWidth + borderThickness - 1, topPos + 1, goldColor);
+                g.fill(leftPos - borderThickness + 1, topPos + popupHeight - 1,
+                                leftPos + popupWidth + borderThickness - 1,
+                                topPos + popupHeight + borderThickness - 1, goldColor);
                 g.fill(leftPos - borderThickness + 1, topPos + 1,
-                                leftPos + 1, topPos + POPUP_HEIGHT - 1, goldColor);
-                g.fill(leftPos + POPUP_WIDTH - 1, topPos + 1,
-                                leftPos + POPUP_WIDTH + borderThickness - 1, topPos + POPUP_HEIGHT - 1, goldColor);
+                                leftPos + 1, topPos + popupHeight - 1, goldColor);
+                g.fill(leftPos + popupWidth - 1, topPos + 1,
+                                leftPos + popupWidth + borderThickness - 1, topPos + popupHeight - 1, goldColor);
 
                 int bgColor = 0xFF2B2B2B;
                 int borderColor = 0xFF000000;
-                g.fill(leftPos, topPos, leftPos + POPUP_WIDTH, topPos + POPUP_HEIGHT, borderColor);
-                g.fill(leftPos + 1, topPos + 1, leftPos + POPUP_WIDTH - 1, topPos + POPUP_HEIGHT - 1, bgColor);
+                g.fill(leftPos, topPos, leftPos + popupWidth, topPos + popupHeight, borderColor);
+                g.fill(leftPos + 1, topPos + 1, leftPos + popupWidth - 1, topPos + popupHeight - 1, bgColor);
 
                 g.drawString(font, title, leftPos + 10, topPos + 10, 0xFFFFFF, false);
 
+                int contentAreaTop = topPos + 50;
+                int contentAreaBottom = topPos + popupHeight - 30;
+                g.enableScissor(leftPos + 8, contentAreaTop, leftPos + popupWidth - 8, contentAreaBottom);
+
                 super.render(g, mouseX, mouseY, partialTick);
+
+                g.disableScissor();
         }
 
         @Override

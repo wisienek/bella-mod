@@ -26,6 +26,8 @@ import net.wisienek.bellamod.network.packets.CreateRacePacket;
 import net.wisienek.bellamod.network.packets.OpenBaseAdminPanelPacket;
 import net.wisienek.bellamod.network.packets.SyncRaceTemplatesPacket;
 import net.wisienek.bellamod.network.packets.UpdateRacePacket;
+import net.wisienek.bellamod.network.packets.DeleteRacePacket;
+import net.wisienek.bellamod.network.packets.DeleteAbilityPacket;
 import net.wisienek.bellamod.network.packets.SubmitCharacterCreationPacket;
 import net.wisienek.bellamod.network.packets.ResetCharacterDataPacket;
 import net.wisienek.bellamod.network.packets.RequestServerConfigPacket;
@@ -156,6 +158,18 @@ public class NetworkHandler {
 				.decoder(UpdateRacePacket::decode)
 				.encoder(UpdateRacePacket::encode)
 				.consumerMainThread(UpdateRacePacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(DeleteRacePacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(DeleteRacePacket::decode)
+				.encoder(DeleteRacePacket::encode)
+				.consumerMainThread(DeleteRacePacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(DeleteAbilityPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(DeleteAbilityPacket::decode)
+				.encoder(DeleteAbilityPacket::encode)
+				.consumerMainThread(DeleteAbilityPacket::handle)
 				.add();
 
 		INSTANCE.messageBuilder(SubmitCharacterCreationPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)

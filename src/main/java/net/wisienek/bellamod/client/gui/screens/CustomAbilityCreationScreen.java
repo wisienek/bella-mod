@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.wisienek.bellamod.client.gui.GuiScaleHelper;
 import net.wisienek.bellamod.client.gui.components.IconButton;
 import net.wisienek.bellamod.client.gui.components.MultilineEditBox;
 import net.wisienek.bellamod.data.AbilityTemplate;
@@ -25,8 +26,8 @@ import java.util.UUID;
 
 public class CustomAbilityCreationScreen extends Screen {
 
-        private static final int POPUP_WIDTH = 420;
-        private static final int POPUP_HEIGHT = 400;
+        private static final int BASE_POPUP_WIDTH = 420;
+        private static final int BASE_POPUP_HEIGHT = 400;
         private static final int LABEL_COLOR = 0xA0A0A0;
 
         private final Screen parent;
@@ -36,6 +37,8 @@ public class CustomAbilityCreationScreen extends Screen {
 
         private int leftPos;
         private int topPos;
+        private int popupWidth;
+        private int popupHeight;
 
         private EditBox idField;
         private EditBox nameField;
@@ -91,9 +94,10 @@ public class CustomAbilityCreationScreen extends Screen {
         protected void init() {
                 super.init();
                 fieldAreas.clear();
-                Minecraft mc = Minecraft.getInstance();
-                this.leftPos = (mc.getWindow().getGuiScaledWidth() - POPUP_WIDTH) / 2;
-                this.topPos = (mc.getWindow().getGuiScaledHeight() - POPUP_HEIGHT) / 2;
+                this.popupWidth = GuiScaleHelper.scaledWidth(BASE_POPUP_WIDTH);
+                this.popupHeight = GuiScaleHelper.scaledHeight(BASE_POPUP_HEIGHT);
+                this.leftPos = GuiScaleHelper.centerX(popupWidth);
+                this.topPos = GuiScaleHelper.centerY(popupHeight);
 
                 AbilityTemplate editTemplate = null;
                 if (isEdit && editTemplateId != null) {
@@ -118,7 +122,7 @@ public class CustomAbilityCreationScreen extends Screen {
 
                 int contentX = leftPos + 12;
                 int contentY = topPos + 44;
-                int contentWidth = POPUP_WIDTH - 24;
+                int contentWidth = popupWidth - 24;
                 int fieldHeight = 18;
                 int rowSpacing = 38;
                 int columnGap = 12;
@@ -280,10 +284,10 @@ public class CustomAbilityCreationScreen extends Screen {
                 int buttonSize = 20;
                 int buttonSpacing = 6;
                 int buttonsWidth = buttonSize * 2 + buttonSpacing;
-                int buttonsX = leftPos + POPUP_WIDTH - buttonsWidth - 12;
-                int buttonY = topPos + POPUP_HEIGHT - buttonSize - 10;
+                int buttonsX = leftPos + popupWidth - buttonsWidth - 12;
+                int buttonY = topPos + popupHeight - buttonSize - 10;
 
-                whitelistButton = new IconButton(leftPos + POPUP_WIDTH - buttonSize - 12, topPos + 16, buttonSize,
+                whitelistButton = new IconButton(leftPos + popupWidth - buttonSize - 12, topPos + 16, buttonSize,
                                 buttonSize,
                                 Component.translatable("bellamod.admin.ability.create_custom.open_whitelist"),
                                 () -> {
@@ -469,10 +473,14 @@ public class CustomAbilityCreationScreen extends Screen {
 
                 int bgColor = 0xFF2B2B2B;
                 int borderColor = 0xFF000000;
-                g.fill(leftPos, topPos, leftPos + POPUP_WIDTH, topPos + POPUP_HEIGHT, borderColor);
-                g.fill(leftPos + 1, topPos + 1, leftPos + POPUP_WIDTH - 1, topPos + POPUP_HEIGHT - 1, bgColor);
+                g.fill(leftPos, topPos, leftPos + popupWidth, topPos + popupHeight, borderColor);
+                g.fill(leftPos + 1, topPos + 1, leftPos + popupWidth - 1, topPos + popupHeight - 1, bgColor);
 
                 g.drawString(font, title, leftPos + 10, topPos + 10, 0xFFFFFF, false);
+
+                int contentAreaTop = topPos + 44;
+                int contentAreaBottom = topPos + popupHeight - 60;
+                g.enableScissor(leftPos + 8, contentAreaTop, leftPos + popupWidth - 8, contentAreaBottom);
 
                 drawLabel(g, Component.translatable("bellamod.admin.ability.create_custom.name"),
                                 nameField.getX(), nameField.getY() - 10);
@@ -491,10 +499,12 @@ public class CustomAbilityCreationScreen extends Screen {
                 drawLabel(g, Component.translatable("bellamod.admin.ability.create_custom.description"),
                                 descriptionField.getX(), descriptionField.getY() - 12);
 
+                g.disableScissor();
+
                 if (errorMessage != null) {
-                        int errorY = topPos + POPUP_HEIGHT - 50;
+                        int errorY = topPos + popupHeight - 50;
                         int errorWidth = font.width(errorMessage);
-                        int errorX = leftPos + (POPUP_WIDTH - errorWidth) / 2;
+                        int errorX = leftPos + (popupWidth - errorWidth) / 2;
                         g.fill(errorX - 2, errorY - 1, errorX + errorWidth + 2, errorY + 9, 0xCC000000);
                         g.drawString(font, errorMessage, errorX, errorY, 0xFFFF5555, false);
                 }

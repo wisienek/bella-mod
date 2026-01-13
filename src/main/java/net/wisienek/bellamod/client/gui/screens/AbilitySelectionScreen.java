@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.wisienek.bellamod.client.gui.GuiScaleHelper;
 import net.wisienek.bellamod.client.AbilityRequestCache;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
 import net.wisienek.bellamod.data.AbilityStatus;
@@ -34,19 +35,20 @@ import java.util.stream.Collectors;
 
 public class AbilitySelectionScreen extends Screen {
 
-    private static final int POPUP_WIDTH = 320;
-    private static final int POPUP_HEIGHT = 250;
+    private static final int BASE_POPUP_WIDTH = 320;
+    private static final int BASE_POPUP_HEIGHT = 250;
 
     private final Screen parent;
-    private final int leftPos;
-    private final int topPos;
+    private int leftPos;
+    private int topPos;
+    private int popupWidth;
+    private int popupHeight;
 
     private EditBox filterBox;
     private List<AbilityEntry> availableAbilities = new ArrayList<>();
     private int scrollOffset = 0;
     private static final int ITEM_HEIGHT = 20;
     private static final int LIST_TOP = 50;
-    private static final int LIST_BOTTOM = POPUP_HEIGHT - 30;
     private AbilityEntry hoveredEntry = null;
     private int hoveredX = 0;
     private int hoveredY = 0;
@@ -65,18 +67,20 @@ public class AbilitySelectionScreen extends Screen {
     public AbilitySelectionScreen(Screen parent) {
         super(Component.translatable("bellamod.ability.selection.title"));
         this.parent = parent;
-        Minecraft mc = Minecraft.getInstance();
-        this.leftPos = (mc.getWindow().getGuiScaledWidth() - POPUP_WIDTH) / 2;
-        this.topPos = (mc.getWindow().getGuiScaledHeight() - POPUP_HEIGHT) / 2;
     }
 
     @Override
     protected void init() {
         super.init();
 
+        popupWidth = GuiScaleHelper.scaledWidth(BASE_POPUP_WIDTH);
+        popupHeight = GuiScaleHelper.scaledHeight(BASE_POPUP_HEIGHT);
+        leftPos = GuiScaleHelper.centerX(popupWidth);
+        topPos = GuiScaleHelper.centerY(popupHeight);
+
         AbilityRequestCache.getInstance().clearExpired();
 
-        filterBox = new EditBox(Minecraft.getInstance().font, leftPos + 10, topPos + 30, POPUP_WIDTH - 20, 18,
+        filterBox = new EditBox(Minecraft.getInstance().font, leftPos + 10, topPos + 30, popupWidth - 20, 18,
                 Component.translatable("bellamod.ability.selection.filter"));
         filterBox.setMaxLength(256);
         filterBox.setResponder(text -> {
@@ -86,7 +90,7 @@ public class AbilitySelectionScreen extends Screen {
         addRenderableWidget(filterBox);
 
         Button closeButton = Button.builder(Component.translatable("bellamod.gui.close"), b -> onClose())
-                .bounds(leftPos + POPUP_WIDTH - 70, topPos + POPUP_HEIGHT - 25, 60, 18).build();
+                .bounds(leftPos + popupWidth - 70, topPos + popupHeight - 25, 60, 18).build();
         addRenderableWidget(closeButton);
 
         updateAvailableAbilities();
@@ -181,8 +185,8 @@ public class AbilitySelectionScreen extends Screen {
 
         int bgColor = 0xFF2B2B2B;
         int borderColor = 0xFF000000;
-        g.fill(leftPos, topPos, leftPos + POPUP_WIDTH, topPos + POPUP_HEIGHT, borderColor);
-        g.fill(leftPos + 1, topPos + 1, leftPos + POPUP_WIDTH - 1, topPos + POPUP_HEIGHT - 1, bgColor);
+        g.fill(leftPos, topPos, leftPos + popupWidth, topPos + popupHeight, borderColor);
+        g.fill(leftPos + 1, topPos + 1, leftPos + popupWidth - 1, topPos + popupHeight - 1, bgColor);
 
         g.drawString(font, title, leftPos + 10, topPos + 10, 0xFFFFFF, false);
 
@@ -190,7 +194,7 @@ public class AbilitySelectionScreen extends Screen {
         int availablePoints = data != null ? data.getAvailableSkillPoints() : 0;
         String pointsText = Component.translatable("bellamod.ability.selection.points_available", availablePoints)
                 .getString();
-        int pointsTextX = leftPos + POPUP_WIDTH - font.width(pointsText) - 10;
+        int pointsTextX = leftPos + popupWidth - font.width(pointsText) - 10;
         g.drawString(font, pointsText, pointsTextX, topPos + 10, 0xFFFFFF, false);
 
         String filterText = filterBox.getValue().toLowerCase();
@@ -198,7 +202,8 @@ public class AbilitySelectionScreen extends Screen {
 
         hoveredEntry = null;
 
-        g.enableScissor(leftPos + 8, topPos + LIST_TOP, leftPos + POPUP_WIDTH - 8, topPos + LIST_BOTTOM);
+        int listBottom = popupHeight - 30;
+        g.enableScissor(leftPos + 8, topPos + LIST_TOP, leftPos + popupWidth - 8, topPos + listBottom);
 
         int y = topPos + LIST_TOP - scrollOffset;
         if (filtered.isEmpty()) {
@@ -208,7 +213,7 @@ public class AbilitySelectionScreen extends Screen {
             g.drawString(font, message, leftPos + 10, topPos + LIST_TOP + 10, 0xAAAAAA, false);
         } else {
             for (AbilityEntry entry : filtered) {
-                if (y + ITEM_HEIGHT >= topPos + LIST_TOP && y < topPos + LIST_BOTTOM) {
+                if (y + ITEM_HEIGHT >= topPos + LIST_TOP && y < topPos + listBottom) {
                     renderAbilityEntry(g, entry, leftPos + 10, y, mouseX, mouseY);
                 }
                 y += ITEM_HEIGHT;
@@ -220,9 +225,9 @@ public class AbilitySelectionScreen extends Screen {
         renderLegend(g, mouseX, mouseY);
 
         if (errorMessage != null && errorMessageTimer > 0) {
-            int errorY = topPos + POPUP_HEIGHT - 45;
+            int errorY = topPos + popupHeight - 45;
             int errorWidth = font.width(errorMessage);
-            int errorX = leftPos + (POPUP_WIDTH - errorWidth) / 2;
+            int errorX = leftPos + (popupWidth - errorWidth) / 2;
             g.fill(errorX - 2, errorY - 1, errorX + errorWidth + 2, errorY + 9, 0xCC000000);
             g.drawString(font, errorMessage, errorX, errorY, 0xFFFF5555, false);
             errorMessageTimer--;
@@ -307,11 +312,12 @@ public class AbilitySelectionScreen extends Screen {
 
         // Only allow hover if the entry is actually visible in the scissor area
         // The entry is visible if its Y position is within the visible bounds
-        boolean isVisible = y >= topPos + LIST_TOP && y < topPos + LIST_BOTTOM;
-        boolean hovered = isVisible && mouseX >= x && mouseX < x + POPUP_WIDTH - 20 && mouseY >= y
+        int listBottom = popupHeight - 30;
+        boolean isVisible = y >= topPos + LIST_TOP && y < topPos + listBottom;
+        boolean hovered = isVisible && mouseX >= x && mouseX < x + popupWidth - 20 && mouseY >= y
                 && mouseY < y + ITEM_HEIGHT;
         if (hovered) {
-            g.fill(x - 2, y, x + POPUP_WIDTH - 20, y + ITEM_HEIGHT, 0x33FFFFFF);
+            g.fill(x - 2, y, x + popupWidth - 20, y + ITEM_HEIGHT, 0x33FFFFFF);
             if (!template.getDescription().isEmpty() || onCooldown) {
                 hoveredEntry = entry;
                 hoveredX = mouseX;
@@ -336,7 +342,7 @@ public class AbilitySelectionScreen extends Screen {
 
         String costText = cost + " AP";
         int costColor = canAfford ? 0xFF55FF55 : 0xFFFF5555;
-        int costX = leftPos + POPUP_WIDTH - 10 - font.width(costText);
+        int costX = leftPos + popupWidth - 10 - font.width(costText);
         g.drawString(font, costText, costX, y + 4, costColor, false);
     }
 
@@ -615,7 +621,7 @@ public class AbilitySelectionScreen extends Screen {
             int y = topPos + LIST_TOP - scrollOffset;
             for (AbilityEntry entry : filtered) {
                 if (mouseY >= y && mouseY < y + ITEM_HEIGHT) {
-                    if (mouseX >= leftPos + 10 && mouseX < leftPos + POPUP_WIDTH - 10) {
+                    if (mouseX >= leftPos + 10 && mouseX < leftPos + popupWidth - 10) {
                         requestAbility(entry);
                         return true;
                     }
@@ -679,12 +685,13 @@ public class AbilitySelectionScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (mouseX >= leftPos + 8 && mouseX < leftPos + POPUP_WIDTH - 8 &&
-                mouseY >= topPos + LIST_TOP && mouseY < topPos + LIST_BOTTOM) {
+        int listBottom = popupHeight - 30;
+        if (mouseX >= leftPos + 8 && mouseX < leftPos + popupWidth - 8 &&
+                mouseY >= topPos + LIST_TOP && mouseY < topPos + listBottom) {
             String filterText = filterBox.getValue().toLowerCase();
             List<AbilityEntry> filtered = getFilteredAbilities(filterText);
 
-            int maxScroll = Math.max(0, filtered.size() * ITEM_HEIGHT - (LIST_BOTTOM - LIST_TOP));
+            int maxScroll = Math.max(0, filtered.size() * ITEM_HEIGHT - (listBottom - LIST_TOP));
             scrollOffset = (int) Math.max(0, Math.min(maxScroll, scrollOffset - delta * 10));
             return true;
         }

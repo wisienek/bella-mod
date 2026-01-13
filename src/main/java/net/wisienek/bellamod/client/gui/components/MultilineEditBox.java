@@ -1,10 +1,14 @@
 package net.wisienek.bellamod.client.gui.components;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+
+import org.lwjgl.glfw.GLFW;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
@@ -23,9 +27,12 @@ public class MultilineEditBox extends AbstractWidget {
     private int maxLength = 256;
     private int cursorPos = 0;
     private int lineScroll = 0;
+    private int selectionStart = 0;
+    private int selectionEnd = 0;
+    private boolean selecting = false;
     private final List<String> lines = new ArrayList<>();
     private final List<Integer> lineStarts = new ArrayList<>();
-    private int desiredCursorX = -1; // pixel offset within line to preserve column on up/down
+    private int desiredCursorX = -1;
     private Consumer<String> responder;
 
     public MultilineEditBox(Font font, int x, int y, int width, int height, Component message) {
@@ -46,6 +53,7 @@ public class MultilineEditBox extends AbstractWidget {
         if (cursorPos > value.length()) {
             cursorPos = value.length();
         }
+        selectionStart = selectionEnd = cursorPos;
         recomputeLines();
         ensureCursorVisible();
         if (responder != null) {
@@ -71,7 +79,6 @@ public class MultilineEditBox extends AbstractWidget {
     // ----- rendering -----
     @Override
     public void renderWidget(@Nonnull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        // Background and border similar to EditBox
         int borderColor = isFocused() ? 0xFFAAAAAA : 0xFF666666;
         int fillColor = isFocused() ? 0xFF000000 : 0xFF101010;
 
@@ -90,6 +97,8 @@ public class MultilineEditBox extends AbstractWidget {
             g.drawString(font, line, textX, textY + (i - start) * getLineHeight(), 0xE0E0E0, false);
         }
 
+        renderSelection(g, textX, textY, start, visibleLines);
+
         if (isFocused()) {
             drawCursor(g, textX, textY, start);
         }
@@ -106,11 +115,9 @@ public class MultilineEditBox extends AbstractWidget {
         int lineStartIndex = lineStarts.get(cursorLine);
         int nextLineStart = cursorLine + 1 < lineStarts.size() ? lineStarts.get(cursorLine + 1) : value.length();
         int column = Math.max(0, cursorPos - lineStartIndex);
-        int cursorX = textX
-                + font.width(value.substring(lineStartIndex, Math.min(lineStartIndex + column, nextLineStart)));
+        int cursorX = textX + font.width(value.substring(lineStartIndex, Math.min(lineStartIndex + column, nextLineStart)));
         int cursorY = textY + lineForCursor * getLineHeight();
 
-        // Solid cursor
         g.fill(cursorX, cursorY - 1, cursorX + 1, cursorY + font.lineHeight + 1, 0xFFE0E0E0);
     }
 
@@ -132,6 +139,35 @@ public class MultilineEditBox extends AbstractWidget {
         int clickX = (int) mouseX - (getX() + PADDING);
         cursorPos = lineStart + findCharIndexForX(value.substring(lineStart, lineEnd), clickX);
         desiredCursorX = clickX;
+        selectionStart = selectionEnd = cursorPos;
+        selecting = true;
+        ensureCursorVisible();
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        selecting = false;
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (!selecting || !isFocused() || !isActive()) {
+            return false;
+        }
+        if (!isMouseOver(mouseX, mouseY)) {
+            return true;
+        }
+        int textY = getY() + PADDING;
+        int lineIndex = (int) ((mouseY - textY) / getLineHeight()) + lineScroll;
+        lineIndex = Math.max(0, Math.min(lineIndex, lines.size() - 1));
+        int lineStart = lineStarts.get(lineIndex);
+        int lineEnd = (lineIndex + 1 < lineStarts.size()) ? lineStarts.get(lineIndex + 1) : value.length();
+        int clickX = (int) mouseX - (getX() + PADDING);
+        cursorPos = lineStart + findCharIndexForX(value.substring(lineStart, lineEnd), clickX);
+        desiredCursorX = clickX;
+        selectionEnd = cursorPos;
         ensureCursorVisible();
         return true;
     }
@@ -153,7 +189,7 @@ public class MultilineEditBox extends AbstractWidget {
             return false;
         }
         if (codePoint == '\r') {
-            return false; // ignore carriage return
+            return false;
         }
         if (value.length() >= maxLength) {
             return false;
@@ -167,45 +203,92 @@ public class MultilineEditBox extends AbstractWidget {
         if (!isFocused() || !isActive()) {
             return false;
         }
+        if (Screen.hasControlDown()) {
+            switch (keyCode) {
+                case GLFW.GLFW_KEY_A -> {
+                    selectionStart = 0;
+                    selectionEnd = value.length();
+                    cursorPos = selectionEnd;
+                    ensureCursorVisible();
+                    return true;
+                }
+                case GLFW.GLFW_KEY_C -> {
+                    String selected = getSelectedText();
+                    if (!selected.isEmpty()) {
+                        Minecraft.getInstance().keyboardHandler.setClipboard(selected);
+                    }
+                    return true;
+                }
+                case GLFW.GLFW_KEY_V -> {
+                    String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
+                    if (clip != null && !clip.isEmpty()) {
+                        insertText(clip);
+                    }
+                    return true;
+                }
+                case GLFW.GLFW_KEY_X -> {
+                    String selected = getSelectedText();
+                    if (!selected.isEmpty()) {
+                        Minecraft.getInstance().keyboardHandler.setClipboard(selected);
+                        deleteSelectedText();
+                    }
+                    return true;
+                }
+                default -> {
+                }
+            }
+        }
         switch (keyCode) {
-            case 259: // GLFW_KEY_BACKSPACE
+            case 259 -> {
                 backspace();
                 return true;
-            case 261: // GLFW_KEY_DELETE
+            }
+            case 261 -> {
                 delete();
                 return true;
-            case 262: // RIGHT
+            }
+            case 262 -> {
                 moveCursor(1);
                 return true;
-            case 263: // LEFT
+            }
+            case 263 -> {
                 moveCursor(-1);
                 return true;
-            case 265: // UP
+            }
+            case 265 -> {
                 moveCursorVertical(-1);
                 return true;
-            case 264: // DOWN
+            }
+            case 264 -> {
                 moveCursorVertical(1);
                 return true;
-            case 268: // HOME
+            }
+            case 268 -> {
                 moveCursorToLineStart();
                 return true;
-            case 269: // END
+            }
+            case 269 -> {
                 moveCursorToLineEnd();
                 return true;
-            case 257: // ENTER
-            case 335: // KP_ENTER
+            }
+            case 257, 335 -> {
                 if (value.length() < maxLength) {
                     insertText("\n");
                 }
                 return true;
-            default:
+            }
+            default -> {
                 return false;
+            }
         }
     }
 
     private void insertText(String text) {
         if (text == null || text.isEmpty()) {
             return;
+        }
+        if (hasSelection()) {
+            deleteSelectedText();
         }
         int allowed = Math.min(text.length(), maxLength - value.length());
         if (allowed <= 0) {
@@ -214,6 +297,7 @@ public class MultilineEditBox extends AbstractWidget {
         String insert = text.substring(0, allowed);
         value = value.substring(0, cursorPos) + insert + value.substring(cursorPos);
         cursorPos += insert.length();
+        selectionStart = selectionEnd = cursorPos;
         recomputeLines();
         ensureCursorVisible();
         if (responder != null) {
@@ -222,11 +306,16 @@ public class MultilineEditBox extends AbstractWidget {
     }
 
     private void backspace() {
+        if (hasSelection()) {
+            deleteSelectedText();
+            return;
+        }
         if (cursorPos <= 0) {
             return;
         }
         value = value.substring(0, cursorPos - 1) + value.substring(cursorPos);
         cursorPos--;
+        selectionStart = selectionEnd = cursorPos;
         recomputeLines();
         ensureCursorVisible();
         if (responder != null) {
@@ -235,10 +324,15 @@ public class MultilineEditBox extends AbstractWidget {
     }
 
     private void delete() {
+        if (hasSelection()) {
+            deleteSelectedText();
+            return;
+        }
         if (cursorPos >= value.length()) {
             return;
         }
         value = value.substring(0, cursorPos) + value.substring(cursorPos + 1);
+        selectionStart = selectionEnd = cursorPos;
         recomputeLines();
         ensureCursorVisible();
         if (responder != null) {
@@ -249,6 +343,7 @@ public class MultilineEditBox extends AbstractWidget {
     private void moveCursor(int delta) {
         cursorPos = Math.max(0, Math.min(value.length(), cursorPos + delta));
         desiredCursorX = -1;
+        selectionStart = selectionEnd = cursorPos;
         ensureCursorVisible();
     }
 
@@ -271,6 +366,7 @@ public class MultilineEditBox extends AbstractWidget {
         int column = findCharIndexForX(value.substring(targetLineStart, targetLineEnd), columnX);
         cursorPos = targetLineStart + column;
         desiredCursorX = columnX;
+        selectionStart = selectionEnd = cursorPos;
         ensureCursorVisible();
     }
 
@@ -278,6 +374,7 @@ public class MultilineEditBox extends AbstractWidget {
         int cursorLine = getCursorLine();
         cursorPos = lineStarts.get(cursorLine);
         desiredCursorX = -1;
+        selectionStart = selectionEnd = cursorPos;
         ensureCursorVisible();
     }
 
@@ -286,12 +383,12 @@ public class MultilineEditBox extends AbstractWidget {
         int lineEnd = (cursorLine + 1 < lineStarts.size()) ? lineStarts.get(cursorLine + 1) : value.length();
         cursorPos = lineEnd;
         desiredCursorX = -1;
+        selectionStart = selectionEnd = cursorPos;
         ensureCursorVisible();
     }
 
     @Override
     protected void updateWidgetNarration(@Nonnull NarrationElementOutput narrationElementOutput) {
-        // No-op narration
     }
 
     @Override
@@ -364,7 +461,6 @@ public class MultilineEditBox extends AbstractWidget {
                 index++;
             }
 
-            // If we stopped because of width overflow, prefer to break at last space
             int lineEnd = index;
             if (lineEnd < len && text.charAt(lineEnd) != '\n' && currentWidth > maxWidth) {
                 if (lastSpace > lineStart) {
@@ -378,7 +474,7 @@ public class MultilineEditBox extends AbstractWidget {
             lineStarts.add(lineStart);
 
             if (index < len && text.charAt(index) == '\n') {
-                index++; // consume newline
+                index++;
             }
         }
     }
@@ -393,5 +489,60 @@ public class MultilineEditBox extends AbstractWidget {
             acc += w;
         }
         return line.length();
+    }
+
+    private boolean hasSelection() {
+        return selectionStart != selectionEnd;
+    }
+
+    private String getSelectedText() {
+        if (!hasSelection()) {
+            return "";
+        }
+        int start = Math.max(0, Math.min(selectionStart, selectionEnd));
+        int end = Math.max(0, Math.min(Math.max(selectionStart, selectionEnd), value.length()));
+        if (start >= end) {
+            return "";
+        }
+        return value.substring(start, end);
+    }
+
+    private void deleteSelectedText() {
+        if (!hasSelection()) {
+            return;
+        }
+        int start = Math.max(0, Math.min(selectionStart, selectionEnd));
+        int end = Math.max(0, Math.min(Math.max(selectionStart, selectionEnd), value.length()));
+        value = value.substring(0, start) + value.substring(end);
+        cursorPos = start;
+        selectionStart = selectionEnd = cursorPos;
+        recomputeLines();
+        ensureCursorVisible();
+        if (responder != null) {
+            responder.accept(value);
+        }
+    }
+
+    private void renderSelection(GuiGraphics g, int textX, int textY, int startLine, int visibleLines) {
+        if (!hasSelection()) {
+            return;
+        }
+        int selStart = Math.max(0, Math.min(selectionStart, selectionEnd));
+        int selEnd = Math.max(0, Math.min(Math.max(selectionStart, selectionEnd), value.length()));
+        for (int i = startLine; i < startLine + visibleLines && i < lines.size(); i++) {
+            int lineStartAbs = lineStarts.get(i);
+            int lineEndAbs = (i + 1 < lineStarts.size()) ? lineStarts.get(i + 1) : value.length();
+            int drawStart = Math.max(lineStartAbs, selStart);
+            int drawEnd = Math.min(lineEndAbs, selEnd);
+            if (drawStart >= drawEnd) {
+                continue;
+            }
+            String line = value.substring(lineStartAbs, drawStart);
+            int highlightX = textX + font.width(line);
+            int highlightY = textY + (i - startLine) * getLineHeight();
+            String selected = value.substring(drawStart, drawEnd);
+            int highlightW = font.width(selected);
+            g.fill(highlightX, highlightY - 1, highlightX + highlightW, highlightY + font.lineHeight + 1, 0x5566AAFF);
+        }
     }
 }

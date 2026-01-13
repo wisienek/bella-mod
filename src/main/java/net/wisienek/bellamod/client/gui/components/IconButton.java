@@ -100,7 +100,7 @@ public class IconButton extends AbstractWidget {
     public boolean mouseClicked(double mx, double my, int button) {
         if (!active || !visible)
             return false;
-        if (button == 0 && isHoveredOrFocused()) {
+        if (button == 0 && isMouseOver(mx, my)) {
             isPressed = true;
             onClick.run();
             return true;

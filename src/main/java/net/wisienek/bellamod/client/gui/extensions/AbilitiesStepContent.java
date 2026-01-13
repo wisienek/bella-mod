@@ -37,6 +37,8 @@ public class AbilitiesStepContent {
     private int scrollOffset = 0;
     private static final int ABILITY_ITEM_HEIGHT = 20;
     private AbilityTemplate hoveredAbility = null;
+    private Button backButton;
+    private Button nextButton;
 
     private final Supplier<Map<String, Integer>> selectedAbilitiesGetter;
     private final Supplier<Integer> availablePointsGetter;
@@ -80,15 +82,25 @@ public class AbilitiesStepContent {
         });
         screen.addPublicWidget(abilityFilterBox);
 
-        Button backButton = Button
+        backButton = Button
                 .builder(Component.translatable("bellamod.character.creation.back"), b -> previousStepCallback.run())
                 .bounds(leftPos + 20, topPos + panelHeight - 30, 80, 20).build();
         screen.addPublicWidget(backButton);
 
-        Button nextButton = Button.builder(Component.translatable("bellamod.character.creation.next"),
+        nextButton = Button.builder(Component.translatable("bellamod.character.creation.next"),
                 b -> nextStepCallback.run())
                 .bounds(leftPos + panelWidth - 100, topPos + panelHeight - 30, 80, 20).build();
         screen.addPublicWidget(nextButton);
+    }
+
+    public boolean handleButtonClick(double mouseX, double mouseY, int button) {
+        if (backButton != null && backButton.isMouseOver(mouseX, mouseY)) {
+            return backButton.mouseClicked(mouseX, mouseY, button);
+        }
+        if (nextButton != null && nextButton.isMouseOver(mouseX, mouseY)) {
+            return nextButton.mouseClicked(mouseX, mouseY, button);
+        }
+        return false;
     }
 
     public void render(@Nonnull GuiGraphics g, int mouseX, int mouseY) {

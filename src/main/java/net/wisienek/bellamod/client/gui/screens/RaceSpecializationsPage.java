@@ -39,19 +39,20 @@ public class RaceSpecializationsPage {
     private Consumer<Renderable> addWidgetConsumer;
 
     public RaceSpecializationsPage(RaceCreationScreen parent, RaceCreationData data, Font font,
-            int x, int y, int width) {
+            int x, int y, int width, int availableHeight) {
         this.parent = parent;
         this.data = data;
         this.x = x;
         this.y = y;
         this.width = width;
-        // Calculate available height: screen height - top margin - bottom margin
-        this.availableHeight = 500 - 44 - LIST_BOTTOM_MARGIN - LIST_START_OFFSET;
+        this.availableHeight = Math.max(0, availableHeight - LIST_BOTTOM_MARGIN);
     }
+
+    private IconButton addButton;
 
     public void init(Consumer<Renderable> addWidget) {
         this.addWidgetConsumer = addWidget;
-        IconButton addButton = new IconButton(x + width - 200, y, 200, FIELD_HEIGHT,
+        addButton = new IconButton(x + width - 200, y, 200, FIELD_HEIGHT,
                 Component.translatable("bellamod.admin.race.create.add_specialization"),
                 () -> addSpecialization(), null);
         addWidget.accept(addButton);
@@ -158,7 +159,11 @@ public class RaceSpecializationsPage {
     }
 
     public void render(@Nonnull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        // Text is now rendered by the IconButton itself
+        if (addButton != null)
+            addButton.render(g, mouseX, mouseY, partialTick);
+        for (Renderable widget : listWidgets) {
+            widget.render(g, mouseX, mouseY, partialTick);
+        }
     }
 
     private class SpecializationEntry {

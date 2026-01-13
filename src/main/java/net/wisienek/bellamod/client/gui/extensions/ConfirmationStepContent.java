@@ -39,6 +39,8 @@ public class ConfirmationStepContent {
     private int scrollOffset = 0;
     private final List<LinkArea> linkAreas = new ArrayList<>();
     private TooltipInfo pendingTooltip = null;
+    private Button backButton;
+    private Button confirmButton;
 
     private final Supplier<String> nameGetter;
     private final Supplier<String> lastnameGetter;
@@ -110,15 +112,25 @@ public class ConfirmationStepContent {
         scrollOffset = 0;
         linkAreas.clear();
 
-        Button backButton = Button
+        backButton = Button
                 .builder(Component.translatable("bellamod.character.creation.back"), b -> previousStepCallback.run())
                 .bounds(leftPos + 20, topPos + panelHeight - 30, 80, 20).build();
         screen.addPublicWidget(backButton);
 
-        Button confirmButton = Button
+        confirmButton = Button
                 .builder(Component.translatable("bellamod.character.creation.confirm"), b -> submitCallback.run())
                 .bounds(leftPos + panelWidth - 100, topPos + panelHeight - 30, 80, 20).build();
         screen.addPublicWidget(confirmButton);
+    }
+
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (backButton != null && backButton.isMouseOver(mouseX, mouseY)) {
+            return backButton.mouseClicked(mouseX, mouseY, button);
+        }
+        if (confirmButton != null && confirmButton.isMouseOver(mouseX, mouseY)) {
+            return confirmButton.mouseClicked(mouseX, mouseY, button);
+        }
+        return false;
     }
 
     public void render(@Nonnull GuiGraphics g, int mouseX, int mouseY) {

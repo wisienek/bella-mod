@@ -36,6 +36,7 @@ public class GenericInfoStepContent {
 
     private final List<FieldArea> fieldAreas = new ArrayList<>();
     private int scrollOffset = 0;
+    private Button nextButton;
 
     // Cache references
     private final Consumer<String> nameCache;
@@ -226,10 +227,17 @@ public class GenericInfoStepContent {
                 Component.translatable("bellamod.character.creation.ooc_notes.tooltip")));
         currentY += FIELD_HEIGHT * 3 + LABEL_GAP + LABEL_HEIGHT + 6;
 
-        Button nextButton = Button.builder(Component.translatable("bellamod.character.creation.next"),
+        nextButton = Button.builder(Component.translatable("bellamod.character.creation.next"),
                 b -> nextStepCallback.run())
                 .bounds(leftPos + panelWidth - 100, topPos + panelHeight - 25, 80, 20).build();
         screen.addPublicWidget(nextButton);
+    }
+
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (nextButton != null && nextButton.isMouseOver(mouseX, mouseY)) {
+            return nextButton.mouseClicked(mouseX, mouseY, button);
+        }
+        return false;
     }
 
     public void render(@Nonnull GuiGraphics g, int mouseX, int mouseY) {
@@ -248,8 +256,10 @@ public class GenericInfoStepContent {
         }
 
         int scrollAreaTop = infoY + 20;
-        // Leave room for button: button is at topPos + panelHeight - 30, height 20, so ends at topPos + panelHeight - 10
-        // Add some padding, so scrollAreaBottom should be at least topPos + panelHeight - 35
+        // Leave room for button: button is at topPos + panelHeight - 30, height 20, so
+        // ends at topPos + panelHeight - 10
+        // Add some padding, so scrollAreaBottom should be at least topPos + panelHeight
+        // - 35
         int scrollAreaBottom = topPos + panelHeight - 35;
 
         int scissorTop = scrollAreaTop - LABEL_HEIGHT - LABEL_GAP;

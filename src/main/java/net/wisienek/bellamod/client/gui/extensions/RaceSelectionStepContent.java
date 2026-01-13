@@ -34,6 +34,8 @@ public class RaceSelectionStepContent {
 
     private CycleButton<String> raceSelectionButton;
     private int scrollOffset = 0;
+    private Button backButton;
+    private Button nextButton;
 
     // State references
     private final Supplier<RaceTemplate> selectedRaceGetter;
@@ -137,15 +139,25 @@ public class RaceSelectionStepContent {
                         });
         screen.addPublicWidget(raceSelectionButton);
 
-        Button backButton = Button
+        backButton = Button
                 .builder(Component.translatable("bellamod.character.creation.back"), b -> previousStepCallback.run())
                 .bounds(leftPos + 20, topPos + panelHeight - 30, 80, 20).build();
         screen.addPublicWidget(backButton);
 
-        Button nextButton = Button.builder(Component.translatable("bellamod.character.creation.next"),
+        nextButton = Button.builder(Component.translatable("bellamod.character.creation.next"),
                 b -> nextStepCallback.run())
                 .bounds(leftPos + panelWidth - 100, topPos + panelHeight - 30, 80, 20).build();
         screen.addPublicWidget(nextButton);
+    }
+
+    public boolean handleButtonClick(double mouseX, double mouseY, int button) {
+        if (backButton != null && backButton.isMouseOver(mouseX, mouseY)) {
+            return backButton.mouseClicked(mouseX, mouseY, button);
+        }
+        if (nextButton != null && nextButton.isMouseOver(mouseX, mouseY)) {
+            return nextButton.mouseClicked(mouseX, mouseY, button);
+        }
+        return false;
     }
 
     public void render(@Nonnull GuiGraphics g, int mouseX, int mouseY) {

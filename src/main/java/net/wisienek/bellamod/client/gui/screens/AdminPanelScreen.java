@@ -52,31 +52,31 @@ public class AdminPanelScreen extends TabbedCharacterScreen {
         int darkGoldColor = 0xFFB8860B;
 
         g.fill(leftPos - borderThickness, topPos - borderThickness,
-                leftPos + PANEL_W + borderThickness, topPos, darkGoldColor);
-        g.fill(leftPos - borderThickness, topPos + PANEL_H,
-                leftPos + PANEL_W + borderThickness, topPos + PANEL_H + borderThickness, darkGoldColor);
+                leftPos + panelWidth + borderThickness, topPos, darkGoldColor);
+        g.fill(leftPos - borderThickness, topPos + panelHeight,
+                leftPos + panelWidth + borderThickness, topPos + panelHeight + borderThickness, darkGoldColor);
         g.fill(leftPos - borderThickness, topPos,
-                leftPos, topPos + PANEL_H, darkGoldColor);
-        g.fill(leftPos + PANEL_W, topPos,
-                leftPos + PANEL_W + borderThickness, topPos + PANEL_H, darkGoldColor);
+                leftPos, topPos + panelHeight, darkGoldColor);
+        g.fill(leftPos + panelWidth, topPos,
+                leftPos + panelWidth + borderThickness, topPos + panelHeight, darkGoldColor);
 
         g.fill(leftPos - borderThickness + 1, topPos - borderThickness + 1,
-                leftPos + PANEL_W + borderThickness - 1, topPos + 1, goldColor);
-        g.fill(leftPos - borderThickness + 1, topPos + PANEL_H - 1,
-                leftPos + PANEL_W + borderThickness - 1, topPos + PANEL_H + borderThickness - 1, goldColor);
+                leftPos + panelWidth + borderThickness - 1, topPos + 1, goldColor);
+        g.fill(leftPos - borderThickness + 1, topPos + panelHeight - 1,
+                leftPos + panelWidth + borderThickness - 1, topPos + panelHeight + borderThickness - 1, goldColor);
         g.fill(leftPos - borderThickness + 1, topPos + 1,
-                leftPos + 1, topPos + PANEL_H - 1, goldColor);
-        g.fill(leftPos + PANEL_W - 1, topPos + 1,
-                leftPos + PANEL_W + borderThickness - 1, topPos + PANEL_H - 1, goldColor);
+                leftPos + 1, topPos + panelHeight - 1, goldColor);
+        g.fill(leftPos + panelWidth - 1, topPos + 1,
+                leftPos + panelWidth + borderThickness - 1, topPos + panelHeight - 1, goldColor);
     }
 
     @Override
     protected void initContent() {
         if (activeTab == InventoryTopTab.PROFILE) {
-            profile = new ProfileTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
+            profile = new ProfileTabContent(this, leftPos, topPos, panelWidth, panelHeight);
             profile.init();
         } else if (activeTab == InventoryTopTab.STATS) {
-            adminStats = new AdminStatsTabContent(this, leftPos, topPos, PANEL_W, PANEL_H, targetPlayerUUID);
+            adminStats = new AdminStatsTabContent(this, leftPos, topPos, panelWidth, panelHeight, targetPlayerUUID);
             adminStats.init();
         }
     }

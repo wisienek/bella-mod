@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
+import net.wisienek.bellamod.client.gui.GuiScaleHelper;
 import net.wisienek.bellamod.client.gui.components.IconButton;
 import net.wisienek.bellamod.client.gui.components.MultilineEditBox;
 import net.wisienek.bellamod.client.gui.extensions.AdminStatsTabContent;
@@ -31,11 +32,13 @@ import javax.annotation.Nonnull;
 
 public class TabbedCharacterScreen extends Screen {
 
-	public static final int PANEL_W = 320;
-	public static final int PANEL_H = 250;
+	private static final int BASE_PANEL_W = 320;
+	private static final int BASE_PANEL_H = 250;
 
 	protected int leftPos;
 	protected int topPos;
+	protected int panelWidth;
+	protected int panelHeight;
 
 	protected InventoryTopTab activeTab;
 
@@ -56,8 +59,10 @@ public class TabbedCharacterScreen extends Screen {
 
 	@Override
 	protected void init() {
-		leftPos = (width - PANEL_W) / 2;
-		topPos = (height - PANEL_H) / 2;
+		panelWidth = GuiScaleHelper.scaledWidth(BASE_PANEL_W);
+		panelHeight = GuiScaleHelper.scaledHeight(BASE_PANEL_H);
+		leftPos = GuiScaleHelper.centerX(panelWidth);
+		topPos = GuiScaleHelper.centerY(panelHeight);
 
 		clearWidgets();
 		topTabButtons.clear();
@@ -82,7 +87,7 @@ public class TabbedCharacterScreen extends Screen {
 	private void initTopTabs() {
 		int buttonGap = 3;
 		int totalButtonWidth = (InventoryTopTabButton.SIZE * 3) + (buttonGap * 2);
-		int x = leftPos + PANEL_W - totalButtonWidth - 4;
+		int x = leftPos + panelWidth - totalButtonWidth - 4;
 		int baseY = topPos - 24;
 
 		boolean invSelected = activeTab == InventoryTopTab.INVENTORY;
@@ -128,10 +133,10 @@ public class TabbedCharacterScreen extends Screen {
 
 	protected void initContent() {
 		if (activeTab == InventoryTopTab.PROFILE) {
-			profile = new ProfileTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
+			profile = new ProfileTabContent(this, leftPos, topPos, panelWidth, panelHeight);
 			profile.init();
 		} else if (activeTab == InventoryTopTab.STATS) {
-			stats = new StatsTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
+			stats = new StatsTabContent(this, leftPos, topPos, panelWidth, panelHeight);
 			stats.init();
 		}
 	}
@@ -169,7 +174,7 @@ public class TabbedCharacterScreen extends Screen {
 		renderPanel(g);
 
 		int contentAreaTop = topPos + 24;
-		int contentAreaBottom = topPos + PANEL_H - 26;
+		int contentAreaBottom = topPos + panelHeight - 26;
 
 		// Render IconButtons first (edit, save buttons) - these should always be
 		// visible
@@ -196,7 +201,7 @@ public class TabbedCharacterScreen extends Screen {
 		// Don't render EditBoxes here - let ProfileTabContent handle them with proper
 		// scissor
 		// Only render non-EditBox widgets that need to be in the scissor area
-		g.enableScissor(leftPos + 8, contentAreaTop, leftPos + PANEL_W - 8, contentAreaBottom);
+		g.enableScissor(leftPos + 8, contentAreaTop, leftPos + panelWidth - 8, contentAreaBottom);
 
 		// Skip EditBox widgets - they're handled by ProfileTabContent with its own
 		// scissor
@@ -236,8 +241,8 @@ public class TabbedCharacterScreen extends Screen {
 	}
 
 	private void renderPanel(GuiGraphics g) {
-		g.fill(leftPos, topPos, leftPos + PANEL_W, topPos + PANEL_H, 0xFF2B2B2B);
-		g.fill(leftPos + 1, topPos + 1, leftPos + PANEL_W - 1, topPos + PANEL_H - 1, 0xFF3A3A3A);
+		g.fill(leftPos, topPos, leftPos + panelWidth, topPos + panelHeight, 0xFF2B2B2B);
+		g.fill(leftPos + 1, topPos + 1, leftPos + panelWidth - 1, topPos + panelHeight - 1, 0xFF3A3A3A);
 	}
 
 	@Override

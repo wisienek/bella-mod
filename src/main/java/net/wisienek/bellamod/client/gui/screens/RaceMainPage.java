@@ -37,6 +37,7 @@ public class RaceMainPage {
         private final int width;
         private final boolean isEdit;
         private final String editRaceId;
+        private int contentHeight = 0;
 
         private EditBox idField;
         private EditBox nameField;
@@ -148,12 +149,13 @@ public class RaceMainPage {
                                 data.getAppearanceTraits(), 512);
 
                 // Distinguishing features
-                createMultilineEditBox(addWidget, currentY + 6, "distinguishing_features",
+                int finalY = createMultilineEditBox(addWidget, currentY + 6, "distinguishing_features",
                                 distinguishingFeaturesField = new MultilineEditBox(font, x, currentY + 6, width,
                                                 FIELD_HEIGHT * 3,
                                                 Component.translatable(
                                                                 "bellamod.admin.race.create.distinguishing_features")),
                                 data.getDistinguishingFeatures(), 512);
+                contentHeight = finalY - y + 20;
 
                 updateParentRaceFieldsVisibility();
                 if (!isEdit) {
@@ -374,8 +376,7 @@ public class RaceMainPage {
                 }
         }
 
-        public void render(@Nonnull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-                // Draw labels
+        public void renderLabels(@Nonnull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
                 if (nameField != null) {
                         drawLabel(g, Component.translatable("bellamod.admin.race.create.name"),
                                         nameField.getX(), nameField.getY() - LABEL_HEIGHT - LABEL_GAP);
@@ -437,15 +438,60 @@ public class RaceMainPage {
                                         distinguishingFeaturesField.getX(),
                                         distinguishingFeaturesField.getY() - LABEL_HEIGHT - LABEL_GAP);
                 }
+        }
 
-                // Render tooltips
+        public void renderTooltips(@Nonnull GuiGraphics g, int mouseX, int mouseY, float partialTick,
+                        int contentAreaTop, int contentAreaBottom, int scrollOffset) {
+                if (mouseY < contentAreaTop || mouseY >= contentAreaBottom) {
+                        return;
+                }
+                int adjustedMouseY = mouseY + scrollOffset;
                 for (FieldArea area : fieldAreas) {
-                        if (mouseX >= area.x && mouseX <= area.x + area.w &&
-                                        mouseY >= area.y && mouseY <= area.y + area.h) {
-                                g.renderTooltip(font, area.tooltip, mouseX, mouseY);
-                                break;
+                        int areaTop = area.y - scrollOffset;
+                        int areaBottom = area.y + area.h - scrollOffset;
+                        if (areaTop >= contentAreaTop && areaBottom <= contentAreaBottom) {
+                                if (mouseX >= area.x && mouseX <= area.x + area.w &&
+                                                adjustedMouseY >= area.y && adjustedMouseY <= area.y + area.h) {
+                                        g.renderTooltip(font, area.tooltip, mouseX, mouseY);
+                                        break;
+                                }
                         }
                 }
+        }
+
+        public void renderWidgets(@Nonnull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+                if (nameField != null)
+                        nameField.render(g, mouseX, mouseY, partialTick);
+                if (idField != null)
+                        idField.render(g, mouseX, mouseY, partialTick);
+                if (raceTypeButton != null)
+                        raceTypeButton.render(g, mouseX, mouseY, partialTick);
+                if (parentRaceIdButton != null && parentRaceIdButton.visible)
+                        parentRaceIdButton.render(g, mouseX, mouseY, partialTick);
+                if (parentRace1IdButton != null && parentRace1IdButton.visible)
+                        parentRace1IdButton.render(g, mouseX, mouseY, partialTick);
+                if (parentRace2IdButton != null && parentRace2IdButton.visible)
+                        parentRace2IdButton.render(g, mouseX, mouseY, partialTick);
+                if (playerModelTemplateField != null)
+                        playerModelTemplateField.render(g, mouseX, mouseY, partialTick);
+                if (baseStrengthField != null)
+                        baseStrengthField.render(g, mouseX, mouseY, partialTick);
+                if (baseAgilityField != null)
+                        baseAgilityField.render(g, mouseX, mouseY, partialTick);
+                if (baseIntelligenceField != null)
+                        baseIntelligenceField.render(g, mouseX, mouseY, partialTick);
+                if (averageLifespanField != null)
+                        averageLifespanField.render(g, mouseX, mouseY, partialTick);
+                if (heightMinField != null)
+                        heightMinField.render(g, mouseX, mouseY, partialTick);
+                if (heightMaxField != null)
+                        heightMaxField.render(g, mouseX, mouseY, partialTick);
+                if (descriptionField != null)
+                        descriptionField.render(g, mouseX, mouseY, partialTick);
+                if (appearanceTraitsField != null)
+                        appearanceTraitsField.render(g, mouseX, mouseY, partialTick);
+                if (distinguishingFeaturesField != null)
+                        distinguishingFeaturesField.render(g, mouseX, mouseY, partialTick);
         }
 
         private void drawLabel(GuiGraphics g, Component text, int labelX, int labelY) {
@@ -463,5 +509,9 @@ public class RaceMainPage {
                         this.h = h;
                         this.tooltip = tooltip;
                 }
+        }
+
+        public int getContentHeight() {
+                return contentHeight;
         }
 }
