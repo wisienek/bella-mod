@@ -171,7 +171,7 @@ jobs:
           echo "EOF" >> "$GITHUB_OUTPUT"
 
       - name: Publish to GitHub and CurseForge
-        if: steps.check.outputs.should_release == 'true' && github.event_name != 'pull_request'
+        if: steps.check.outputs.should_release == 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         uses: Kir-Antipov/mc-publish@v3
         with:
           github-token: ${{ github.token }}
@@ -215,7 +215,7 @@ jobs:
           echo "Publishing is skipped on pull requests." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Release summary
-        if: steps.check.outputs.should_release == 'true' && github.event_name != 'pull_request'
+        if: steps.check.outputs.should_release == 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         run: |
           echo "## Release Summary" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
