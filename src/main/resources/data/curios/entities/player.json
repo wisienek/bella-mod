@@ -5,38 +5,54 @@
   "slots": [
     {
       "type": "helm",
-      "amount": 1
+      "amount": 4
     },
     {
       "type": "gorget",
-      "amount": 1
+      "amount": 4
     },
     {
       "type": "pauldron",
-      "amount": 1
+      "amount": 4
     },
     {
-      "type": "bracer_left",
-      "amount": 1
-    },
-    {
-      "type": "bracer_right",
-      "amount": 1
+      "type": "bracer",
+      "amount": 4
     },
     {
       "type": "gloves",
-      "amount": 1
+      "amount": 4
     },
     {
       "type": "cuirass",
-      "amount": 1
+      "amount": 4
     },
     {
       "type": "tassets",
-      "amount": 1
+      "amount": 4
     },
     {
       "type": "boots_extra",
+      "amount": 4
+    },
+    {
+      "type": "belt",
+      "amount": 1
+    },
+    {
+      "type": "ring",
+      "amount": 1
+    },
+    {
+      "type": "amulet",
+      "amount": 1
+    },
+    {
+      "type": "dagger",
+      "amount": 1
+    },
+    {
+      "type": "backpack",
       "amount": 1
     }
   ]

@@ -409,5 +409,20 @@
   "bellamod.character.creation.tooltip.click_to_select": "Kliknij, aby wybrać na poziomie 1",
   "bellamod.character.creation.points_unit": "PU",
   "bellamod.character.creation.total_cost": "Całkowity Koszt: %d PU",
-  "bellamod.character.creation.race.none": "Brak"
+  "bellamod.character.creation.race.none": "Brak",
+  "curios.identifier.helm": "Hełm",
+  "curios.identifier.gorget": "Obojczyk",
+  "curios.identifier.pauldron": "Naramiennik",
+  "curios.identifier.bracer": "Karwasz",
+  "curios.identifier.gloves": "Rękawice",
+  "curios.identifier.cuirass": "Kirys",
+  "curios.identifier.tassets": "Bigwanty",
+  "curios.identifier.boots_extra": "Buty",
+  "curios.identifier.belt": "Pas",
+  "curios.identifier.ring": "Pierścień",
+  "curios.identifier.amulet": "Amulet",
+  "curios.identifier.dagger": "Sztylet",
+  "curios.identifier.backpack": "Plecak",
+  "bellamod.character.subtab.profile": "Profil",
+  "bellamod.character.subtab.curios": "Curios"
 }

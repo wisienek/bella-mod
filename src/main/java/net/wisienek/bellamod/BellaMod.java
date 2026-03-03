@@ -35,6 +35,7 @@ import net.wisienek.bellamod.network.packets.SyncCharacterDataPacket;
 import net.wisienek.bellamod.network.packets.SyncRaceTemplatesPacket;
 import net.wisienek.bellamod.config.ServerConfig;
 import net.wisienek.bellamod.util.AbilityTemplateFileManager;
+import net.wisienek.bellamod.util.CuriosSnapshotUtil;
 import net.wisienek.bellamod.util.PermissionHandler;
 import net.wisienek.bellamod.util.RaceTemplateFileManager;
 import net.wisienek.bellamod.commands.AdminPanelCommand;
@@ -178,7 +179,8 @@ public class BellaMod {
 					PlayerCharacterData targetData = CharacterDataManager.getInstance()
 							.getOrCreateData(targetPlayer.getUUID());
 					boolean isAdmin = PermissionHandler.canOpenAdminPanel(player);
-					NetworkHandler.sendToClient(player, new SyncCharacterDataPacket(targetData, isAdmin));
+					NetworkHandler.sendToClient(player, new SyncCharacterDataPacket(targetData, isAdmin,
+							CuriosSnapshotUtil.createSnapshot(targetPlayer)));
 					event.setCanceled(true);
 				}
 			}
