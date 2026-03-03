@@ -54,6 +54,7 @@
   "bellamod.ability.selection.error.insufficient_points": "Niewystarczająca liczba punktów! Wymagane: %d PU, Dostępne: %d PU",
   "bellamod.ability.selection.error.recently_requested": "Ta umiejętność została niedawno żądana. Poczekaj przed ponownym żądaniem.",
   "bellamod.gui.close": "Zamknij",
+  "bellamod.character.view.title": "Postać gracza %s",
   "bellamod.admin.panel.title": "Panel administratora - %s",
   "bellamod.admin.no_permission": "Nie masz uprawnień do korzystania z funkcji administratora.",
   "bellamod.admin.player_not_found": "Nie znaleziono gracza.",

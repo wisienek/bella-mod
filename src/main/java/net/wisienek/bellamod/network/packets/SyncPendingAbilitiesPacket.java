@@ -81,11 +81,12 @@ public class SyncPendingAbilitiesPacket {
         File dataDir = new File(server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toFile(),
                 "bellamod_characters");
         if (dataDir.isDirectory()) {
-            File[] files = dataDir.listFiles((dir, name) -> name.endsWith(".dat"));
+            File[] files = dataDir.listFiles((dir, name) -> name.endsWith(".json") || name.endsWith(".dat"));
             if (files != null) {
                 for (File f : files) {
                     String name = f.getName();
-                    String uuidStr = name.substring(0, name.length() - 4);
+                    int dotIndex = name.lastIndexOf('.');
+                    String uuidStr = name.substring(0, dotIndex);
                     try {
                         UUID uuid = UUID.fromString(uuidStr);
                         if (!loadedData.containsKey(uuid)) {

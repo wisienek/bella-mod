@@ -46,24 +46,24 @@ public class SyncCharacterDataPacket {
 
 	public static void handle(SyncCharacterDataPacket packet, Supplier<NetworkEvent.Context> ctx) {
 		ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-			if (packet.isAdminPanel) {
+			if (packet.data == null) return;
+
+			String handlerMethod = packet.isAdminPanel
+					? "handleSyncCharacterData"
+					: (packet.data.contains("PlayerUUID") ? "handleSyncCharacterDataViewOnly" : null);
+
+			if (handlerMethod != null) {
 				try {
 					Class<?> handlerClass = Class.forName("net.wisienek.bellamod.client.ClientPacketHandlers");
-					handlerClass.getMethod("handleSyncCharacterData", CompoundTag.class).invoke(null, packet.data);
+					handlerClass.getMethod(handlerMethod, CompoundTag.class).invoke(null, packet.data);
 				} catch (ClassNotFoundException e) {
-					if (packet.data != null) {
-						ClientCharacterDataCache.setData(packet.data);
-					}
+					ClientCharacterDataCache.setData(packet.data);
 				} catch (Exception e) {
-					net.wisienek.bellamod.BellaMod.LOGGER.error("Error handling admin panel request", e);
-					if (packet.data != null) {
-						ClientCharacterDataCache.setData(packet.data);
-					}
-				}
-			} else {
-				if (packet.data != null) {
+					net.wisienek.bellamod.BellaMod.LOGGER.error("Error handling character data packet", e);
 					ClientCharacterDataCache.setData(packet.data);
 				}
+			} else {
+				ClientCharacterDataCache.setData(packet.data);
 			}
 		}));
 		ctx.get().setPacketHandled(true);

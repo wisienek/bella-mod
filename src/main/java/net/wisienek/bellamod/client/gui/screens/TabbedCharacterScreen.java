@@ -54,6 +54,10 @@ public class TabbedCharacterScreen extends Screen {
 		this.activeTab = initialTab;
 	}
 
+	protected boolean isViewingOtherPlayer() {
+		return false;
+	}
+
 	@Override
 	protected void init() {
 		leftPos = (width - PANEL_W) / 2;
@@ -66,13 +70,15 @@ public class TabbedCharacterScreen extends Screen {
 		stats = null;
 		adminStats = null;
 
-		if (!ClientCharacterDataCache.hasData() && Minecraft.getInstance().player != null) {
-			NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
-		}
+		if (!isViewingOtherPlayer()) {
+			if (!ClientCharacterDataCache.hasData() && Minecraft.getInstance().player != null) {
+				NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
+			}
 
-		if (CharacterCreatorScreen.shouldShowCreator()) {
-			Minecraft.getInstance().setScreen(new CharacterCreatorScreen());
-			return;
+			if (CharacterCreatorScreen.shouldShowCreator()) {
+				Minecraft.getInstance().setScreen(new CharacterCreatorScreen());
+				return;
+			}
 		}
 
 		initTopTabs();

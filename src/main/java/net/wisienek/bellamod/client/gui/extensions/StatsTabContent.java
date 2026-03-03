@@ -36,6 +36,7 @@ public class StatsTabContent {
 	private final int topPos;
 	private final int width;
 	private final int height;
+	private final boolean showAbilityButton;
 
 	private int scroll;
 	private int maxScroll;
@@ -49,28 +50,36 @@ public class StatsTabContent {
 	private int hoveredLegendY = 0;
 
 	public StatsTabContent(TabbedCharacterScreen screen, int leftPos, int topPos, int width, int height) {
+		this(screen, leftPos, topPos, width, height, true);
+	}
+
+	public StatsTabContent(TabbedCharacterScreen screen, int leftPos, int topPos, int width, int height,
+			boolean showAbilityButton) {
 		this.screen = screen;
 		this.leftPos = leftPos;
 		this.topPos = topPos;
 		this.width = width;
 		this.height = height;
+		this.showAbilityButton = showAbilityButton;
 	}
 
 	public void init() {
 		scroll = 0;
 		maxScroll = 0;
 
-		int buttonSize = 20;
-		int buttonX = leftPos + width - buttonSize - 8;
-		int buttonY = topPos + 6;
+		if (showAbilityButton) {
+			int buttonSize = 20;
+			int buttonX = leftPos + width - buttonSize - 8;
+			int buttonY = topPos + 6;
 
-		ItemStack icon = new ItemStack(Items.ENCHANTED_BOOK);
-		Component tooltip = Component.translatable("bellamod.character.stats.select_ability");
-		abilitySelectButton = new IconButton(buttonX, buttonY, buttonSize, buttonSize, tooltip,
-				() -> {
-					Minecraft.getInstance().setScreen(new AbilitySelectionScreen(screen));
-				}, icon);
-		screen.addPublicWidget(abilitySelectButton);
+			ItemStack icon = new ItemStack(Items.ENCHANTED_BOOK);
+			Component tooltip = Component.translatable("bellamod.character.stats.select_ability");
+			abilitySelectButton = new IconButton(buttonX, buttonY, buttonSize, buttonSize, tooltip,
+					() -> {
+						Minecraft.getInstance().setScreen(new AbilitySelectionScreen(screen));
+					}, icon);
+			screen.addPublicWidget(abilitySelectButton);
+		}
 	}
 
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {

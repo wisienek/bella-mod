@@ -6,6 +6,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.wisienek.bellamod.client.gui.screens.AdminPanelScreen;
 import net.wisienek.bellamod.client.gui.screens.BaseAdminPanelScreen;
+import net.wisienek.bellamod.client.gui.screens.PlayerViewScreen;
 
 import java.util.UUID;
 
@@ -38,6 +39,37 @@ public class ClientPacketHandlers {
                     }
                 }
                 mc.setScreen(new AdminPanelScreen(targetUUID, targetName));
+            }
+        }
+    }
+
+    public static void handleSyncCharacterDataViewOnly(CompoundTag data) {
+        if (data != null) {
+            UUID targetUUID = data.contains("PlayerUUID") ? data.getUUID("PlayerUUID") : null;
+            ClientCharacterDataCache.setData(data);
+
+            Minecraft mc = Minecraft.getInstance();
+            if (targetUUID != null && mc.player != null && !targetUUID.equals(mc.player.getUUID())) {
+                if (mc.screen instanceof PlayerViewScreen viewScreen) {
+                    if (targetUUID.equals(viewScreen.getTargetPlayerUUID())) {
+                        return;
+                    }
+                }
+
+                String targetName = "Unknown";
+                if (mc.level != null) {
+                    net.minecraft.world.entity.player.Player targetPlayer = mc.level.getPlayerByUUID(targetUUID);
+                    if (targetPlayer != null) {
+                        targetName = targetPlayer.getName().getString();
+                    }
+                }
+                if ("Unknown".equals(targetName) && data.contains("CharacterName")) {
+                    String name = data.getString("CharacterName");
+                    if (name != null && !name.isEmpty()) {
+                        targetName = name;
+                    }
+                }
+                mc.setScreen(new PlayerViewScreen(targetUUID, targetName));
             }
         }
     }

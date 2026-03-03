@@ -71,6 +71,11 @@ public class AdminPanelScreen extends TabbedCharacterScreen {
     }
 
     @Override
+    protected boolean isViewingOtherPlayer() {
+        return true;
+    }
+
+    @Override
     protected void initContent() {
         if (activeTab == InventoryTopTab.PROFILE) {
             profile = new ProfileTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);

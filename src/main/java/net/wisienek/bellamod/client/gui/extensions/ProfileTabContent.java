@@ -16,6 +16,7 @@ import net.wisienek.bellamod.client.gui.components.MultilineEditBox;
 import net.minecraft.client.gui.components.Button;
 import net.wisienek.bellamod.client.gui.screens.AdminPanelScreen;
 import net.wisienek.bellamod.client.gui.screens.CharacterCreatorScreen;
+import net.wisienek.bellamod.client.gui.screens.PlayerViewScreen;
 import net.wisienek.bellamod.client.gui.screens.TabbedCharacterScreen;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.data.RaceAttribute;
@@ -106,58 +107,59 @@ public class ProfileTabContent {
 		clearWidgets();
 
 		boolean isAdmin = screen instanceof AdminPanelScreen;
-		int buttonSize = 20;
-		int resetButtonWidth = 60;
-		int buttonSpacing = 4;
-		int rightMargin = 8;
-		int buttonY = topPos + 6;
+		boolean isViewOnly = screen instanceof PlayerViewScreen;
 
-		// Calculate button positions
-		int totalButtonWidth = 0;
-		if (isAdmin) {
-			totalButtonWidth += resetButtonWidth;
-		}
-		totalButtonWidth += buttonSize;
-		if (editMode) {
+		if (!isViewOnly) {
+			int buttonSize = 20;
+			int resetButtonWidth = 60;
+			int buttonSpacing = 4;
+			int rightMargin = 8;
+			int buttonY = topPos + 6;
+
+			int totalButtonWidth = 0;
+			if (isAdmin) {
+				totalButtonWidth += resetButtonWidth;
+			}
 			totalButtonWidth += buttonSize;
-		}
-		int spacingCount = (isAdmin ? 1 : 0) + (editMode ? 1 : 0);
-		totalButtonWidth += spacingCount * buttonSpacing;
+			if (editMode) {
+				totalButtonWidth += buttonSize;
+			}
+			int spacingCount = (isAdmin ? 1 : 0) + (editMode ? 1 : 0);
+			totalButtonWidth += spacingCount * buttonSpacing;
 
-		int buttonX = leftPos + width - totalButtonWidth - rightMargin;
+			int buttonX = leftPos + width - totalButtonWidth - rightMargin;
 
-		// Reset button (admin only)
-		if (isAdmin) {
-			resetButton = Button.builder(Component.translatable("bellamod.character.profile.reset"),
-					b -> resetCharacter())
-					.bounds(buttonX, buttonY, resetButtonWidth, buttonSize).build();
-			resetButton.setFGColor(0xFFFF5555);
-			addWidget(resetButton);
-			buttonX += resetButtonWidth + buttonSpacing;
-		}
+			if (isAdmin) {
+				resetButton = Button.builder(Component.translatable("bellamod.character.profile.reset"),
+						b -> resetCharacter())
+						.bounds(buttonX, buttonY, resetButtonWidth, buttonSize).build();
+				resetButton.setFGColor(0xFFFF5555);
+				addWidget(resetButton);
+				buttonX += resetButtonWidth + buttonSpacing;
+			}
 
-		// Edit/Cancel button
-		ItemStack editIcon = editMode ? new ItemStack(Items.BARRIER) : new ItemStack(Items.WRITABLE_BOOK);
-		Component editTooltip = Component.translatable(
-				editMode ? "bellamod.character.profile.cancel" : "bellamod.character.profile.edit");
-		editButton = new IconButton(buttonX, buttonY, buttonSize, buttonSize, editTooltip,
-				() -> setEditMode(!editMode), editIcon);
-		addWidget(editButton);
+			ItemStack editIcon = editMode ? new ItemStack(Items.BARRIER) : new ItemStack(Items.WRITABLE_BOOK);
+			Component editTooltip = Component.translatable(
+					editMode ? "bellamod.character.profile.cancel" : "bellamod.character.profile.edit");
+			editButton = new IconButton(buttonX, buttonY, buttonSize, buttonSize, editTooltip,
+					() -> setEditMode(!editMode), editIcon);
+			addWidget(editButton);
 
-		// Save button (edit mode only)
-		if (editMode) {
-			buttonX += buttonSize + buttonSpacing;
-			ItemStack saveIcon = new ItemStack(Items.EMERALD);
-			Component saveTooltip = Component.translatable("bellamod.character.profile.save");
-			saveButton = new IconButton(buttonX, buttonY, buttonSize, buttonSize, saveTooltip,
-					() -> save(), saveIcon);
-			addWidget(saveButton);
+			if (editMode) {
+				buttonX += buttonSize + buttonSpacing;
+				ItemStack saveIcon = new ItemStack(Items.EMERALD);
+				Component saveTooltip = Component.translatable("bellamod.character.profile.save");
+				saveButton = new IconButton(buttonX, buttonY, buttonSize, buttonSize, saveTooltip,
+						() -> save(), saveIcon);
+				addWidget(saveButton);
+			}
+		} else {
+			editMode = false;
 		}
 
 		if (editMode) {
 			initEditFields();
 		} else {
-			// Initialize field renderer for read mode
 			fieldRenderer = new ProfileFieldRenderer(Minecraft.getInstance().font, linkAreas);
 		}
 	}
