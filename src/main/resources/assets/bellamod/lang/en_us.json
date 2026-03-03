@@ -54,6 +54,7 @@
   "bellamod.ability.selection.error.insufficient_points": "Not enough points! Required: %d PU, Available: %d PU",
   "bellamod.ability.selection.error.recently_requested": "This ability was recently requested. Please wait before requesting again.",
   "bellamod.gui.close": "Close",
+  "bellamod.character.view.title": "%s's Character",
   "bellamod.admin.panel.title": "Admin Panel - %s",
   "bellamod.admin.no_permission": "You do not have permission to use admin features.",
   "bellamod.admin.player_not_found": "Player not found.",

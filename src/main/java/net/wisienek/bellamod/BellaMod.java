@@ -25,6 +25,7 @@ import java.util.List;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.CharacterDataManager;
+import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.data.ModRegistries;
 import net.wisienek.bellamod.data.RaceTemplate;
 import net.wisienek.bellamod.data.RaceTemplateManager;
@@ -171,14 +172,14 @@ public class BellaMod {
 
 		@SubscribeEvent
 		public void onPlayerInteractEntity(PlayerInteractEvent.EntityInteract event) {
-			if (event.getTarget() instanceof Player targetPlayer && event.getEntity() instanceof ServerPlayer admin) {
+			if (event.getTarget() instanceof Player targetPlayer && event.getEntity() instanceof ServerPlayer player) {
 				if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND &&
-						admin.getMainHandItem().isEmpty()) {
-					if (PermissionHandler.canOpenAdminPanel(admin)) {
-						NetworkHandler.sendToClient(admin, new SyncCharacterDataPacket(
-								CharacterDataManager.getInstance().getOrCreateData(targetPlayer.getUUID()), true));
-						event.setCanceled(true);
-					}
+						player.getMainHandItem().isEmpty()) {
+					PlayerCharacterData targetData = CharacterDataManager.getInstance()
+							.getOrCreateData(targetPlayer.getUUID());
+					boolean isAdmin = PermissionHandler.canOpenAdminPanel(player);
+					NetworkHandler.sendToClient(player, new SyncCharacterDataPacket(targetData, isAdmin));
+					event.setCanceled(true);
 				}
 			}
 		}
