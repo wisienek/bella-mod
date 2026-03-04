@@ -13,9 +13,16 @@ import java.util.UUID;
 @OnlyIn(Dist.CLIENT)
 public class ClientPacketHandlers {
     public static void handleSyncCharacterData(CompoundTag data) {
+        handleSyncCharacterData(data, null);
+    }
+
+    public static void handleSyncCharacterData(CompoundTag data, CompoundTag curiosData) {
         if (data != null) {
             UUID targetUUID = data.contains("PlayerUUID") ? data.getUUID("PlayerUUID") : null;
             ClientCharacterDataCache.setData(data);
+            if (curiosData != null) {
+                ClientCharacterDataCache.setCuriosData(curiosData);
+            }
 
             Minecraft mc = Minecraft.getInstance();
             if (targetUUID != null && mc.player != null) {
@@ -44,9 +51,16 @@ public class ClientPacketHandlers {
     }
 
     public static void handleSyncCharacterDataViewOnly(CompoundTag data) {
+        handleSyncCharacterDataViewOnly(data, null);
+    }
+
+    public static void handleSyncCharacterDataViewOnly(CompoundTag data, CompoundTag curiosData) {
         if (data != null) {
             UUID targetUUID = data.contains("PlayerUUID") ? data.getUUID("PlayerUUID") : null;
             ClientCharacterDataCache.setData(data);
+            if (curiosData != null) {
+                ClientCharacterDataCache.setCuriosData(curiosData);
+            }
 
             Minecraft mc = Minecraft.getInstance();
             if (targetUUID != null && mc.player != null && !targetUUID.equals(mc.player.getUUID())) {

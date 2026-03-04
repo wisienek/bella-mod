@@ -12,6 +12,7 @@ import javax.annotation.Nonnull;
 public class ClientCharacterDataCache {
 
 	private static PlayerCharacterData data;
+	private static CompoundTag curiosData = new CompoundTag();
 	private static boolean isLoading = false;
 	private static final List<Runnable> pendingCallbacks = new ArrayList<>();
 
@@ -25,6 +26,14 @@ public class ClientCharacterDataCache {
 
 	public static PlayerCharacterData getData() {
 		return data;
+	}
+
+	public static CompoundTag getCuriosData() {
+		return curiosData.copy();
+	}
+
+	public static void setCuriosData(CompoundTag tag) {
+		curiosData = tag == null ? new CompoundTag() : tag.copy();
 	}
 
 	/**
@@ -69,6 +78,7 @@ public class ClientCharacterDataCache {
 
 	public static void clear() {
 		data = null;
+		curiosData = new CompoundTag();
 		isLoading = false;
 		synchronized (pendingCallbacks) {
 			pendingCallbacks.clear();

@@ -10,6 +10,7 @@ import net.wisienek.bellamod.data.CharacterDataManager;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.OpenBaseAdminPanelPacket;
 import net.wisienek.bellamod.network.packets.SyncCharacterDataPacket;
+import net.wisienek.bellamod.util.CuriosSnapshotUtil;
 import net.wisienek.bellamod.util.PermissionHandler;
 
 public class AdminPanelCommand {
@@ -44,7 +45,8 @@ public class AdminPanelCommand {
                             }
 
                             NetworkHandler.sendToClient(admin, new SyncCharacterDataPacket(
-                                    CharacterDataManager.getInstance().getOrCreateData(target.getUUID()), true));
+                                    CharacterDataManager.getInstance().getOrCreateData(target.getUUID()), true,
+                                    CuriosSnapshotUtil.createSnapshot(target)));
                             context.getSource()
                                     .sendSuccess(() -> Component.translatable("bellamod.admin.panel.opened",
                                             target.getName().getString()), true);

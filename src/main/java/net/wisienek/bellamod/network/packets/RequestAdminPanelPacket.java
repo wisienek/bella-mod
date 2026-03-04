@@ -6,6 +6,7 @@ import net.minecraftforge.network.NetworkEvent;
 import net.wisienek.bellamod.data.CharacterDataManager;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
+import net.wisienek.bellamod.util.CuriosSnapshotUtil;
 import net.wisienek.bellamod.util.PermissionHandler;
 
 import java.util.UUID;
@@ -43,7 +44,9 @@ public class RequestAdminPanelPacket {
                 data = CharacterDataManager.getInstance().getOrCreateData(packet.targetPlayerUUID);
             }
 
-            NetworkHandler.sendToClient(admin, new SyncCharacterDataPacket(data, true));
+            ServerPlayer target = admin.server.getPlayerList().getPlayer(packet.targetPlayerUUID);
+            NetworkHandler.sendToClient(admin, new SyncCharacterDataPacket(data, true,
+                    CuriosSnapshotUtil.createSnapshot(target)));
         });
         ctx.get().setPacketHandled(true);
     }
