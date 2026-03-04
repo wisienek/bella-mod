@@ -28,7 +28,17 @@ public class DynamicCurioProvider implements ICapabilityProvider {
 			}
 
 			@Override
+			public boolean canEquip(SlotContext slotContext) {
+				return true;
+			}
+
+			@Override
 			public boolean canEquipFromUse(SlotContext slotContext) {
+				return true;
+			}
+
+			@Override
+			public boolean canUnequip(SlotContext slotContext) {
 				return true;
 			}
 		});

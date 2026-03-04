@@ -65,12 +65,11 @@ public class BellaMod {
 		ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC, "bellamod-server.toml");
 
 		modEventBus.addListener(this::commonSetup);
-		modEventBus.addListener(this::enqueueIMC);
 		modEventBus.addListener(BellaMod::onNewDataPackRegistry);
 
 		MinecraftForge.EVENT_BUS.register(this);
 		MinecraftForge.EVENT_BUS.register(new ServerEventHandler());
-		MinecraftForge.EVENT_BUS.register(new DynamicCurioProvider(null));
+		MinecraftForge.EVENT_BUS.register(DynamicCurioProvider.class);
 		modEventBus.addListener(this::addCreative);
 
 		LOGGER.info("BellaMod initializing...");
@@ -81,13 +80,9 @@ public class BellaMod {
 
 		event.enqueueWork(() -> {
 			NetworkHandler.register();
+			CuriosLoreValidator.register();
 		});
 		PermissionHandler.initialize();
-	}
-
-	private void enqueueIMC(final InterModEnqueueEvent event) {
-		LOGGER.info("BellaMod InterModEnqueue - registering Curios validators");
-		CuriosLoreValidator.register();
 	}
 
 	public static void onNewDataPackRegistry(DataPackRegistryEvent.NewRegistry event) {
@@ -113,11 +108,8 @@ public class BellaMod {
 
 		PermissionHandler.initialize();
 		CharacterDataManager.getInstance().initialize(event.getServer());
-
 		AbilityTemplateFileManager.copyDefaultTemplates(event.getServer());
-
 		AbilityTemplateFileManager.handleDeletedAbilities(event.getServer());
-
 		AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
 		manager.populateFromRegistry(event.getServer());
 
@@ -146,53 +138,40 @@ public class BellaMod {
 
 	@SubscribeEvent
 	public void onServerStarted(ServerStartedEvent event) {
-		LOGGER.info("!!! BELLAMOD: Rozpoczynam procedurę naprawczą slotów Curios !!!");
+		BellaMod.LOGGER.info("BellaMod: Updating Curios slot validators...");
 
 		ResourceLocation loreValidator = new ResourceLocation("bellamod", "lore_slot");
+		Set<ResourceLocation> onlyLoreValidator = Set.of(loreValidator);
 
 		var server = event.getServer();
 		if (server.overworld() == null) {
-			LOGGER.error("!!! BELLAMOD: Krytyczny błąd - overworld jest NULL nawet po starcie serwera!");
+			BellaMod.LOGGER.error("BellaMod: overworld is NULL after server start!");
 			return;
 		}
 
 		Map<String, ISlotType> slots = CuriosApi.getSlots(server.overworld());
 
 		if (slots.isEmpty()) {
-			LOGGER.warn("!!! BELLAMOD: Nie znaleziono żadnych slotów Curios do zaktualizowania.");
+			BellaMod.LOGGER.warn("BellaMod: No Curios slots found.");
 			return;
 		}
 
 		slots.forEach((id, slotType) -> {
 			try {
-				Set<ResourceLocation> existingValidators = slotType.getValidators();
-				Set<ResourceLocation> newValidators = new java.util.HashSet<>(existingValidators);
+				java.lang.reflect.Field field = slotType.getClass().getDeclaredField("validators");
+				field.setAccessible(true);
+				field.set(slotType, new java.util.HashSet<>(onlyLoreValidator));
 
-				boolean added = false;
-				if (!newValidators.contains(loreValidator)) {
-					newValidators.add(loreValidator);
-					added = true;
-				}
-
-				if (added) {
-					java.lang.reflect.Field field = slotType.getClass().getDeclaredField("validators");
-					field.setAccessible(true);
-					field.set(slotType, newValidators);
-
-					LOGGER.info("!!! BELLAMOD: Slot '{}' zaktualizowany. Nowe validatory: {}", id, newValidators);
-				} else {
-					LOGGER.info("BellaMod: Slot '{}' był już poprawnie skonfigurowany.", id);
-				}
-
+				BellaMod.LOGGER.info("BellaMod: Slot '{}' validators set to: {}", id, onlyLoreValidator);
 			} catch (NoSuchFieldException e) {
-				LOGGER.error("!!! BELLAMOD: Nie znaleziono pola 'validators' w klasie {}. Skontaktuj się z autorem.",
+				BellaMod.LOGGER.error("BellaMod: Field 'validators' not found in {}. Contact the author.",
 						slotType.getClass().getName());
 			} catch (Exception e) {
-				LOGGER.error("!!! BELLAMOD: Nieoczekiwany błąd przy slocie " + id, e);
+				BellaMod.LOGGER.error("BellaMod: Unexpected error updating slot " + id, e);
 			}
 		});
 
-		LOGGER.info("!!! BELLAMOD: Procedura naprawcza zakończona !!!");
+		BellaMod.LOGGER.info("BellaMod: Slot validator update complete.");
 	}
 
 	@SubscribeEvent
@@ -204,6 +183,11 @@ public class BellaMod {
 	 * Server event handler for player events and shutdown
 	 */
 	public static class ServerEventHandler {
+
+		@SubscribeEvent
+		public void onCurioUnequip(top.theillusivec4.curios.api.event.CurioUnequipEvent event) {
+			event.setResult(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
+		}
 
 		@SubscribeEvent
 		public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {

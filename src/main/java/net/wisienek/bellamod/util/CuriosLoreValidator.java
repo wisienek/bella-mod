@@ -9,7 +9,6 @@ import net.minecraft.world.item.ItemStack;
 import net.wisienek.bellamod.BellaMod;
 import top.theillusivec4.curios.api.CuriosApi;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -44,6 +43,30 @@ public class CuriosLoreValidator {
 						return true;
 
 					String slotId = slotResult.slotContext().identifier();
+					int index = slotResult.slotContext().index();
+
+					boolean isAlreadyInSlot = false;
+					try {
+						var inventoryOpt = CuriosApi.getCuriosInventory(slotResult.slotContext().entity());
+
+						isAlreadyInSlot = inventoryOpt
+								.map(handler -> {
+									var handlerOpt = handler.getStacksHandler(slotId);
+									return handlerOpt.map(stacksHandler -> {
+										ItemStack inSlot = stacksHandler.getStacks().getStackInSlot(index);
+										boolean refMatch = inSlot == stack;
+										boolean nbtMatch = !inSlot.isEmpty() && isSameItemAndNbt(inSlot, stack);
+										return !inSlot.isEmpty() && (refMatch || nbtMatch);
+									}).orElse(false);
+								})
+								.orElse(false);
+					} catch (Exception e) {
+						BellaMod.LOGGER.warn("[CURIO-DIAG] Exception during slot check: {}", e.getMessage());
+					}
+
+					if (isAlreadyInSlot) {
+						return true;
+					}
 
 					return canItemFitInSlot(stack, slotId);
 				});
@@ -53,14 +76,18 @@ public class CuriosLoreValidator {
 		CompoundTag display = stack.getTagElement("display");
 
 		if (display == null || !display.contains("Lore", 9)) {
-			return true;
+			return false;
 		}
 
+		ListTag loreList = display.getList("Lore", 8);
 		List<String> keywords = SLOT_KEYWORDS.getOrDefault(slotId, List.of());
 
-		ListTag loreList = display.getList("Lore", 8);
 		for (int i = 0; i < loreList.size(); i++) {
-			String line = loreList.getString(i).toLowerCase();
+			String raw = extractText(loreList.getString(i));
+			String line = normalize(raw);
+
+			if (!line.contains(SLOT_MARKER) && !line.contains("[slot]"))
+				continue;
 
 			if (line.contains(slotId.toLowerCase()))
 				return true;
@@ -74,6 +101,23 @@ public class CuriosLoreValidator {
 		return false;
 	}
 
+	private static boolean isSameItemAndNbt(ItemStack a, ItemStack b) {
+		if (a.isEmpty() && b.isEmpty())
+			return true;
+		if (a.isEmpty() || b.isEmpty())
+			return false;
+		if (!a.is(b.getItem()))
+			return false;
+
+		CompoundTag tagA = a.getTag();
+		CompoundTag tagB = b.getTag();
+		if (tagA == null && tagB == null)
+			return true;
+		if (tagA == null || tagB == null)
+			return false;
+		return tagA.equals(tagB);
+	}
+
 	public static boolean hasAnySlotLore(ItemStack stack) {
 		CompoundTag display = stack.getTagElement("display");
 		if (display == null || !display.contains("Lore", Tag.TAG_LIST))
@@ -81,41 +125,12 @@ public class CuriosLoreValidator {
 
 		ListTag lore = display.getList("Lore", Tag.TAG_STRING);
 		for (int i = 0; i < lore.size(); i++) {
-			String raw = extractText(lore.getString(i));
-			String normalized = normalize(raw);
-			if (normalized == null || normalized.isEmpty())
-				return false;
+			String raw = lore.getString(i); // RAW before extractText
+			String extracted = extractText(raw);
+			String normalized = normalize(extracted);
 			if (normalized.contains(SLOT_MARKER) || normalized.contains("[slot]"))
 				return true;
 		}
-
-		return false;
-	}
-
-	private static boolean hasSlotLore(ItemStack stack, String slotId, List<String> keywords) {
-		CompoundTag display = stack.getTagElement("display");
-		if (display == null || !display.contains("Lore", Tag.TAG_LIST))
-			return false;
-
-		ListTag lore = display.getList("Lore", Tag.TAG_STRING);
-		String slotIdLower = slotId.toLowerCase();
-
-		for (int i = 0; i < lore.size(); i++) {
-			String raw = extractText(lore.getString(i));
-			String normalized = normalize(raw);
-			if (normalized == null || normalized.isEmpty())
-				continue;
-			if (!normalized.contains(SLOT_MARKER) && !normalized.contains("[slot]"))
-				continue;
-
-			if (normalized.contains(slotIdLower))
-				return true;
-			for (String keyword : keywords) {
-				if (normalized.contains(keyword.toLowerCase()))
-					return true;
-			}
-		}
-
 		return false;
 	}
 
@@ -136,7 +151,7 @@ public class CuriosLoreValidator {
 			return "";
 		return text
 				.replaceAll("(?i)§.", "")
-				.replaceAll("[\\{\\}\\\"']", "")
+				.replaceAll("[\\{\\}\"']", "")
 				.toLowerCase();
 	}
 }
