@@ -240,8 +240,12 @@ public class CuriosSubTabContent {
 		if (entity != null) {
 			int scale = 40;
 			Quaternionf bodyRot = new Quaternionf().rotateZ((float) Math.PI);
-			Quaternionf headRot = new Quaternionf().rotateX(-0.1F);
-			InventoryScreen.renderEntityInInventory(g, centerX, centerY - 20, scale, bodyRot, headRot, entity);
+			float mouseOffsetX = mouseX - centerX;
+			float mouseOffsetY = mouseY - centerY;
+			float yaw = (float) Math.atan(mouseOffsetX / 40.0) * 20.0F * ((float) Math.PI / 180.0F);
+			float pitch = -(float) Math.atan(mouseOffsetY / 40.0) * 20.0F * ((float) Math.PI / 180.0F);
+			Quaternionf headRot = new Quaternionf().rotateY(yaw).rotateX(pitch);
+			InventoryScreen.renderEntityInInventory(g, centerX, centerY, scale, bodyRot, headRot, entity);
 		}
 	}
 

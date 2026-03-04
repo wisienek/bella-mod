@@ -190,6 +190,12 @@ public class BellaMod {
 		}
 
 		@SubscribeEvent
+		public void onItemToss(net.minecraftforge.event.entity.item.ItemTossEvent event) {
+			event.getEntity().getItem().getCapability(
+					top.theillusivec4.curios.api.CuriosCapability.ITEM).invalidate();
+		}
+
+		@SubscribeEvent
 		public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
 			if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
 				CharacterDataManager.getInstance().getOrCreateData(player.getUUID());
