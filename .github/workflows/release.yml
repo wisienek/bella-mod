@@ -1,0 +1,230 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+      - main
+  pull_request:
+    branches:
+      - master
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish if version is newer
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Extract release metadata from gradle.properties
+        id: meta
+        run: |
+          VERSION=$(awk -F= '/^mod_version=/{print $2; exit}' gradle.properties | tr -d '\r')
+          MOD_ID=$(awk -F= '/^mod_id=/{print $2; exit}' gradle.properties | tr -d '\r')
+          MC_VERSION=$(awk -F= '/^minecraft_version=/{print $2; exit}' gradle.properties | tr -d '\r')
+          MOD_NAME=$(awk -F= '/^mod_name=/{print substr($0, index($0, "=") + 1); exit}' gradle.properties | tr -d '\r')
+
+          if [ -z "$VERSION" ] || [ -z "$MOD_ID" ] || [ -z "$MC_VERSION" ]; then
+            echo "Failed to read required release metadata from gradle.properties" >&2
+            exit 1
+          fi
+
+          if [ -z "$MOD_NAME" ]; then
+            MOD_NAME="$MOD_ID"
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "mod_id=$MOD_ID" >> "$GITHUB_OUTPUT"
+          echo "minecraft_version=$MC_VERSION" >> "$GITHUB_OUTPUT"
+          echo "mod_name=$MOD_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Check if release needed
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          TAG_EXISTS="false"
+          if git ls-remote --tags origin | grep -q "refs/tags/v${VERSION}$"; then
+            TAG_EXISTS="true"
+          fi
+
+          export GH_TOKEN VERSION TAG_EXISTS GITHUB_REPOSITORY
+
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import urllib.request
+
+          def normalize(v: str):
+            v = v.lstrip("vV")
+            parts = re.findall(r"\d+", v)
+            return [int(p) for p in parts] if parts else []
+
+          token = os.environ["GH_TOKEN"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          version = os.environ["VERSION"]
+          tag_exists = os.environ.get("TAG_EXISTS", "false") == "true"
+
+          latest_gh = ""
+          url = f"https://api.github.com/repos/{repo}/releases/latest"
+          req = urllib.request.Request(
+            url,
+            headers={
+              "Accept": "application/vnd.github+json",
+              "Authorization": f"Bearer {token}",
+            },
+          )
+          try:
+            with urllib.request.urlopen(req, timeout=30) as response:
+              data = json.loads(response.read().decode("utf-8"))
+              latest_gh = data.get("tag_name") or ""
+          except Exception:
+            latest_gh = ""
+
+          cv = normalize(version)
+          lv = normalize(latest_gh) if latest_gh else []
+          should_release = (not tag_exists) and (not lv or cv > lv)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(f"latest_gh={latest_gh}\n")
+            f.write(f"should_release={str(should_release).lower()}\n")
+          PY
+
+      - name: Skip if version not newer
+        if: steps.check.outputs.should_release != 'true' && github.event_name != 'pull_request'
+        run: |
+          echo "Version ${{ steps.meta.outputs.version }} already released or not newer. Skipping."
+
+      - name: Build with Gradle
+        if: steps.check.outputs.should_release == 'true' || github.event_name == 'pull_request'
+        run: |
+          chmod +x ./gradlew
+          ./gradlew clean reobfJar -x copyToModsDirectories --stacktrace --no-daemon
+
+      - name: Verify build artifacts
+        if: steps.check.outputs.should_release == 'true' || github.event_name == 'pull_request'
+        id: artifacts
+        env:
+          MOD_ID: ${{ steps.meta.outputs.mod_id }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          PRIMARY_JAR="build/reobfJar/output.jar"
+          if [ -f "$PRIMARY_JAR" ]; then
+            JAR_FILE="$PRIMARY_JAR"
+          else
+            JAR_FILE=""
+            for candidate in build/libs/*.jar; do
+              if [ -f "$candidate" ] && [[ "$candidate" != *"-sources.jar" ]] && [[ "$candidate" != *"-javadoc.jar" ]]; then
+                JAR_FILE="$candidate"
+                break
+              fi
+            done
+          fi
+
+          if [ -z "$JAR_FILE" ]; then
+            echo "No JAR file found in build/reobfJar or build/libs." >&2
+            exit 1
+          fi
+
+          TARGET_NAME="${MOD_ID}-${VERSION}.jar"
+          cp "$JAR_FILE" "build/${TARGET_NAME}"
+
+          FILE_SIZE=$(stat -c%s "build/${TARGET_NAME}")
+          if [ "$FILE_SIZE" -lt 1024 ]; then
+            echo "JAR file is suspiciously small (${FILE_SIZE} bytes)." >&2
+            exit 1
+          fi
+
+          echo "jar_path=build/${TARGET_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Generate changelog
+        if: steps.check.outputs.should_release == 'true'
+        id: changelog
+        run: |
+          LATEST="${{ steps.check.outputs.latest_gh }}"
+          if [ -n "$LATEST" ]; then
+            CHANGELOG=$(git log "${LATEST}..HEAD" --pretty=format:"- %s" --no-merges 2>/dev/null || echo "")
+          fi
+          if [ -z "$CHANGELOG" ]; then
+            CHANGELOG="- Release ${{ steps.meta.outputs.version }}"
+          fi
+
+          echo "changelog<<EOF" >> "$GITHUB_OUTPUT"
+          echo "$CHANGELOG" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to GitHub and CurseForge
+        if: steps.check.outputs.should_release == 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        uses: Kir-Antipov/mc-publish@v3
+        with:
+          github-token: ${{ github.token }}
+          github-tag: v${{ steps.meta.outputs.version }}
+          github-generate-changelog: true
+          github-draft: false
+          github-prerelease: false
+
+          curseforge-id: ${{ secrets.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_API_KEY }}
+
+          files: ${{ steps.artifacts.outputs.jar_path }}
+          name: ${{ steps.meta.outputs.mod_name }} ${{ steps.meta.outputs.version }}
+          version: ${{ steps.meta.outputs.version }}
+          version-type: release
+          changelog: |
+            ${{ steps.changelog.outputs.changelog }}
+
+            ---
+            Source: https://github.com/${{ github.repository }}
+            Issues: https://github.com/${{ github.repository }}/issues
+          loaders: |
+            forge
+          game-versions: |
+            ${{ steps.meta.outputs.minecraft_version }}
+          java: |
+            17
+          retry-attempts: 3
+          retry-delay: 5000
+          fail-mode: skip
+
+      - name: PR Build Summary
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "## PR Build Check" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Version:** ${{ steps.meta.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Build:** successful" >> "$GITHUB_STEP_SUMMARY"
+          echo "**JAR:** ${{ steps.artifacts.outputs.jar_path }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Publishing is skipped on pull requests." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Release summary
+        if: steps.check.outputs.should_release == 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        run: |
+          echo "## Release Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Version:** ${{ steps.meta.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Tag:** v${{ steps.meta.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Platforms" >> "$GITHUB_STEP_SUMMARY"
+          echo "- GitHub Release" >> "$GITHUB_STEP_SUMMARY"
+          echo "- CurseForge (if configured)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Changelog" >> "$GITHUB_STEP_SUMMARY"
+          echo '${{ steps.changelog.outputs.changelog }}' >> "$GITHUB_STEP_SUMMARY"
