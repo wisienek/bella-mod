@@ -1,3 +1,4 @@
 {
-  "size": 1
+  "size": 4,
+  "validators": ["curios:tag", "bellamod:lore_slot"]
 }

@@ -1,0 +1,20 @@
+{
+  "leftColumns": 2,
+  "rightColumns": 2,
+  "slots": {
+    "helm": { "zone": "left", "order": 0 },
+    "gorget": { "zone": "right", "order": 0 },
+    "pauldron": { "zone": "left", "order": 1 },
+    "bracer": { "zone": "right", "order": 1 },
+    "tassets": { "zone": "left", "order": 2 },
+    "belt": { "zone": "bottom", "order": 0 },
+    "ring": { "zone": "bottom", "order": 1 },
+    "amulet": { "zone": "bottom", "order": 2 },
+    "dagger": { "zone": "bottom", "order": 3 },
+    "cuirass": { "zone": "bottom", "order": 4 },
+    "backpack": { "zone": "bottom", "order": 5 },
+    "back": { "zone": "bottom", "order": 6 },
+    "boots_extra": { "zone": "bottom", "order": 7 },
+    "gloves": { "zone": "bottom", "order": 8 }
+  }
+}

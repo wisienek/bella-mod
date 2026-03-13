@@ -3,6 +3,7 @@ package net.wisienek.bellamod;
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.AddReloadListenerEvent;
@@ -10,6 +11,7 @@ import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -17,10 +19,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DataPackRegistryEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
@@ -35,9 +40,16 @@ import net.wisienek.bellamod.network.packets.SyncCharacterDataPacket;
 import net.wisienek.bellamod.network.packets.SyncRaceTemplatesPacket;
 import net.wisienek.bellamod.config.ServerConfig;
 import net.wisienek.bellamod.util.AbilityTemplateFileManager;
+import net.wisienek.bellamod.util.CuriosLoreValidator;
+import net.wisienek.bellamod.util.CuriosSnapshotUtil;
+import net.wisienek.bellamod.util.DynamicCurioProvider;
 import net.wisienek.bellamod.util.PermissionHandler;
 import net.wisienek.bellamod.util.RaceTemplateFileManager;
+import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.type.ISlotType;
+import net.wisienek.bellamod.client.ClientCharacterDataCache;
 import net.wisienek.bellamod.commands.AdminPanelCommand;
+import net.wisienek.bellamod.commands.CurioNbtCommand;
 import net.wisienek.bellamod.commands.ResetCharacterCommand;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
@@ -58,6 +70,7 @@ public class BellaMod {
 
 		MinecraftForge.EVENT_BUS.register(this);
 		MinecraftForge.EVENT_BUS.register(new ServerEventHandler());
+		MinecraftForge.EVENT_BUS.register(DynamicCurioProvider.class);
 		modEventBus.addListener(this::addCreative);
 
 		LOGGER.info("BellaMod initializing...");
@@ -66,7 +79,10 @@ public class BellaMod {
 	private void commonSetup(final FMLCommonSetupEvent event) {
 		LOGGER.info("BellaMod common setup");
 
-		event.enqueueWork(NetworkHandler::register);
+		event.enqueueWork(() -> {
+			NetworkHandler.register();
+			CuriosLoreValidator.register();
+		});
 		PermissionHandler.initialize();
 	}
 
@@ -93,11 +109,8 @@ public class BellaMod {
 
 		PermissionHandler.initialize();
 		CharacterDataManager.getInstance().initialize(event.getServer());
-
 		AbilityTemplateFileManager.copyDefaultTemplates(event.getServer());
-
 		AbilityTemplateFileManager.handleDeletedAbilities(event.getServer());
-
 		AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
 		manager.populateFromRegistry(event.getServer());
 
@@ -125,6 +138,44 @@ public class BellaMod {
 	}
 
 	@SubscribeEvent
+	public void onServerStarted(ServerStartedEvent event) {
+		BellaMod.LOGGER.info("BellaMod: Updating Curios slot validators...");
+
+		ResourceLocation loreValidator = new ResourceLocation("bellamod", "lore_slot");
+		Set<ResourceLocation> onlyLoreValidator = Set.of(loreValidator);
+
+		var server = event.getServer();
+		if (server.overworld() == null) {
+			BellaMod.LOGGER.error("BellaMod: overworld is NULL after server start!");
+			return;
+		}
+
+		Map<String, ISlotType> slots = CuriosApi.getSlots(server.overworld());
+
+		if (slots.isEmpty()) {
+			BellaMod.LOGGER.warn("BellaMod: No Curios slots found.");
+			return;
+		}
+
+		slots.forEach((id, slotType) -> {
+			try {
+				java.lang.reflect.Field field = slotType.getClass().getDeclaredField("validators");
+				field.setAccessible(true);
+				field.set(slotType, new java.util.HashSet<>(onlyLoreValidator));
+
+				BellaMod.LOGGER.info("BellaMod: Slot '{}' validators set to: {}", id, onlyLoreValidator);
+			} catch (NoSuchFieldException e) {
+				BellaMod.LOGGER.error("BellaMod: Field 'validators' not found in {}. Contact the author.",
+						slotType.getClass().getName());
+			} catch (Exception e) {
+				BellaMod.LOGGER.error("BellaMod: Unexpected error updating slot " + id, e);
+			}
+		});
+
+		BellaMod.LOGGER.info("BellaMod: Slot validator update complete.");
+	}
+
+	@SubscribeEvent
 	public static void onAddReloadListeners(AddReloadListenerEvent event) {
 		LOGGER.info("Datapack reload listener added - ability templates will be loaded from registry");
 	}
@@ -133,6 +184,17 @@ public class BellaMod {
 	 * Server event handler for player events and shutdown
 	 */
 	public static class ServerEventHandler {
+
+		@SubscribeEvent
+		public void onCurioUnequip(top.theillusivec4.curios.api.event.CurioUnequipEvent event) {
+			event.setResult(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
+		}
+
+		@SubscribeEvent
+		public void onItemToss(net.minecraftforge.event.entity.item.ItemTossEvent event) {
+			event.getEntity().getItem().getCapability(
+					top.theillusivec4.curios.api.CuriosCapability.ITEM).invalidate();
+		}
 
 		@SubscribeEvent
 		public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -178,7 +240,8 @@ public class BellaMod {
 					PlayerCharacterData targetData = CharacterDataManager.getInstance()
 							.getOrCreateData(targetPlayer.getUUID());
 					boolean isAdmin = PermissionHandler.canOpenAdminPanel(player);
-					NetworkHandler.sendToClient(player, new SyncCharacterDataPacket(targetData, isAdmin));
+					NetworkHandler.sendToClient(player, new SyncCharacterDataPacket(targetData, isAdmin,
+							CuriosSnapshotUtil.createSnapshot(targetPlayer)));
 					event.setCanceled(true);
 				}
 			}
@@ -188,6 +251,7 @@ public class BellaMod {
 		public void onRegisterCommands(RegisterCommandsEvent event) {
 			AdminPanelCommand.register(event.getDispatcher());
 			ResetCharacterCommand.register(event.getDispatcher());
+			CurioNbtCommand.register(event.getDispatcher());
 		}
 	}
 
@@ -196,7 +260,27 @@ public class BellaMod {
 		@SubscribeEvent
 		public static void onClientSetup(FMLClientSetupEvent event) {
 			LOGGER.info("BellaMod client setup");
-			// Client-side initialization will be added here
+		}
+	}
+
+	@Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
+	public static class ClientCuriosEvents {
+		@SubscribeEvent
+		public static void onCurioEquip(top.theillusivec4.curios.api.event.CurioEquipEvent event) {
+			if (event.getEntity() instanceof net.minecraft.world.entity.player.Player player
+					&& player.level().isClientSide()
+					&& player == net.minecraft.client.Minecraft.getInstance().player) {
+				ClientCharacterDataCache.refreshCuriosFromLocalPlayer();
+			}
+		}
+
+		@SubscribeEvent
+		public static void onCurioUnequip(top.theillusivec4.curios.api.event.CurioUnequipEvent event) {
+			if (event.getEntity() instanceof net.minecraft.world.entity.player.Player player
+					&& player.level().isClientSide()
+					&& player == net.minecraft.client.Minecraft.getInstance().player) {
+				ClientCharacterDataCache.refreshCuriosFromLocalPlayer();
+			}
 		}
 	}
 }

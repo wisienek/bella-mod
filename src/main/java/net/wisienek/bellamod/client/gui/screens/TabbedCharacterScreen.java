@@ -3,6 +3,7 @@ package net.wisienek.bellamod.client.gui.screens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,6 +15,7 @@ import net.wisienek.bellamod.client.ClientCharacterDataCache;
 import net.wisienek.bellamod.client.gui.components.IconButton;
 import net.wisienek.bellamod.client.gui.components.MultilineEditBox;
 import net.wisienek.bellamod.client.gui.extensions.AdminStatsTabContent;
+import net.wisienek.bellamod.client.gui.extensions.CuriosSubTabContent;
 import net.wisienek.bellamod.client.gui.extensions.InventoryTopTab;
 import net.wisienek.bellamod.client.gui.extensions.InventoryTopTabButton;
 import net.wisienek.bellamod.client.gui.extensions.ProfileTabContent;
@@ -42,8 +44,10 @@ public class TabbedCharacterScreen extends Screen {
 	private final List<InventoryTopTabButton> topTabButtons = new ArrayList<>();
 
 	protected ProfileTabContent profile;
+	protected CuriosSubTabContent curiosSubTab;
 	protected StatsTabContent stats;
 	protected AdminStatsTabContent adminStats;
+	protected CharacterSubTab activeCharacterSubTab = CharacterSubTab.PROFILE;
 
 	private List<Component> queuedTooltip;
 	private int queuedTooltipX;
@@ -67,12 +71,20 @@ public class TabbedCharacterScreen extends Screen {
 		topTabButtons.clear();
 
 		profile = null;
+		curiosSubTab = null;
 		stats = null;
 		adminStats = null;
 
 		if (!isViewingOtherPlayer()) {
-			if (!ClientCharacterDataCache.hasData() && Minecraft.getInstance().player != null) {
-				NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
+			ClientCharacterDataCache.refreshCuriosFromLocalPlayer();
+
+			Minecraft mc = Minecraft.getInstance();
+			if (mc.player != null) {
+				ClientCharacterDataCache.clearDataIfNot(mc.player.getUUID());
+				PlayerCharacterData current = ClientCharacterDataCache.getData();
+				if (current == null || !mc.player.getUUID().equals(current.getPlayerUUID())) {
+					NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
+				}
 			}
 
 			if (CharacterCreatorScreen.shouldShowCreator()) {
@@ -130,12 +142,46 @@ public class TabbedCharacterScreen extends Screen {
 		statsBtn.setShowBottomBorder(true);
 		addRenderableWidget(statsBtn);
 		topTabButtons.add(statsBtn);
+
+		if (activeTab == InventoryTopTab.PROFILE) {
+			initCharacterSubTabs();
+		}
+	}
+
+	private void initCharacterSubTabs() {
+		int subtabY = topPos - 22;
+		int subtabX = leftPos + 6;
+		int subtabW = 76;
+		int subtabH = 18;
+
+		Button profileSubtabButton = Button.builder(Component.translatable("bellamod.character.subtab.profile"), b -> {
+			if (activeCharacterSubTab != CharacterSubTab.PROFILE) {
+				activeCharacterSubTab = CharacterSubTab.PROFILE;
+				init();
+			}
+		}).bounds(subtabX, subtabY, subtabW, subtabH).build();
+		profileSubtabButton.setFGColor(activeCharacterSubTab == CharacterSubTab.PROFILE ? 0xFFFFFF55 : 0xFFAAAAAA);
+		addRenderableWidget(profileSubtabButton);
+
+		Button curiosSubtabButton = Button.builder(Component.translatable("bellamod.character.subtab.curios"), b -> {
+			if (activeCharacterSubTab != CharacterSubTab.CURIOS) {
+				activeCharacterSubTab = CharacterSubTab.CURIOS;
+				init();
+			}
+		}).bounds(subtabX + subtabW + 4, subtabY, subtabW, subtabH).build();
+		curiosSubtabButton.setFGColor(activeCharacterSubTab == CharacterSubTab.CURIOS ? 0xFFFFFF55 : 0xFFAAAAAA);
+		addRenderableWidget(curiosSubtabButton);
 	}
 
 	protected void initContent() {
 		if (activeTab == InventoryTopTab.PROFILE) {
-			profile = new ProfileTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
-			profile.init();
+			if (activeCharacterSubTab == CharacterSubTab.PROFILE) {
+				profile = new ProfileTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
+				profile.init();
+			} else {
+				curiosSubTab = new CuriosSubTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
+				curiosSubTab.init();
+			}
 		} else if (activeTab == InventoryTopTab.STATS) {
 			stats = new StatsTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
 			stats.init();
@@ -227,6 +273,8 @@ public class TabbedCharacterScreen extends Screen {
 
 		if (activeTab == InventoryTopTab.PROFILE && profile != null) {
 			profile.render(g, mouseX, mouseY, partialTick);
+		} else if (activeTab == InventoryTopTab.PROFILE && curiosSubTab != null) {
+			curiosSubTab.render(g, mouseX, mouseY, partialTick);
 		} else if (activeTab == InventoryTopTab.STATS) {
 			if (adminStats != null) {
 				adminStats.render(g, mouseX, mouseY, partialTick);
@@ -250,6 +298,10 @@ public class TabbedCharacterScreen extends Screen {
 	public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
 		if (activeTab == InventoryTopTab.PROFILE && profile != null) {
 			if (profile.mouseScrolled(mouseX, mouseY, delta))
+				return true;
+		}
+		if (activeTab == InventoryTopTab.PROFILE && curiosSubTab != null) {
+			if (curiosSubTab.mouseScrolled(mouseX, mouseY, delta))
 				return true;
 		}
 		if (activeTab == InventoryTopTab.STATS) {
@@ -278,5 +330,9 @@ public class TabbedCharacterScreen extends Screen {
 
 	public PlayerCharacterData getData() {
 		return ClientCharacterDataCache.getData();
+	}
+
+	protected enum CharacterSubTab {
+		PROFILE, CURIOS
 	}
 }

@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
 import net.wisienek.bellamod.client.gui.extensions.AdminStatsTabContent;
 import net.wisienek.bellamod.client.gui.extensions.InventoryTopTab;
+import net.wisienek.bellamod.client.gui.extensions.CuriosSubTabContent;
 import net.wisienek.bellamod.client.gui.extensions.ProfileTabContent;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
@@ -78,8 +79,13 @@ public class AdminPanelScreen extends TabbedCharacterScreen {
     @Override
     protected void initContent() {
         if (activeTab == InventoryTopTab.PROFILE) {
-            profile = new ProfileTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
-            profile.init();
+            if (activeCharacterSubTab == CharacterSubTab.PROFILE) {
+                profile = new ProfileTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
+                profile.init();
+            } else {
+                curiosSubTab = new CuriosSubTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
+                curiosSubTab.init();
+            }
         } else if (activeTab == InventoryTopTab.STATS) {
             adminStats = new AdminStatsTabContent(this, leftPos, topPos, PANEL_W, PANEL_H, targetPlayerUUID);
             adminStats.init();

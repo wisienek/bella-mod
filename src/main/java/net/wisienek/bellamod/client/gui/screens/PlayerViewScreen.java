@@ -4,6 +4,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
 import net.wisienek.bellamod.client.gui.extensions.InventoryTopTab;
+import net.wisienek.bellamod.client.gui.extensions.CuriosSubTabContent;
 import net.wisienek.bellamod.client.gui.extensions.ProfileTabContent;
 import net.wisienek.bellamod.client.gui.extensions.StatsTabContent;
 import net.wisienek.bellamod.data.PlayerCharacterData;
@@ -37,8 +38,13 @@ public class PlayerViewScreen extends TabbedCharacterScreen {
     @Override
     protected void initContent() {
         if (activeTab == InventoryTopTab.PROFILE) {
-            profile = new ProfileTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
-            profile.init();
+            if (activeCharacterSubTab == CharacterSubTab.PROFILE) {
+                profile = new ProfileTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
+                profile.init();
+            } else {
+                curiosSubTab = new CuriosSubTabContent(this, leftPos, topPos, PANEL_W, PANEL_H);
+                curiosSubTab.init();
+            }
         } else if (activeTab == InventoryTopTab.STATS) {
             stats = new StatsTabContent(this, leftPos, topPos, PANEL_W, PANEL_H, false);
             stats.init();

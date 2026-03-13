@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.wisienek.bellamod.client.gui.extensions.CuriosLayout;
 import net.wisienek.bellamod.client.gui.screens.AdminPanelScreen;
 import net.wisienek.bellamod.client.gui.screens.BaseAdminPanelScreen;
 import net.wisienek.bellamod.client.gui.screens.PlayerViewScreen;
@@ -13,9 +14,23 @@ import java.util.UUID;
 @OnlyIn(Dist.CLIENT)
 public class ClientPacketHandlers {
     public static void handleSyncCharacterData(CompoundTag data) {
+        handleSyncCharacterData(data, null, null);
+    }
+
+    public static void handleSyncCharacterData(CompoundTag data, CompoundTag curiosData) {
+        handleSyncCharacterData(data, curiosData, null);
+    }
+
+    public static void handleSyncCharacterData(CompoundTag data, CompoundTag curiosData, CompoundTag curiosLayout) {
         if (data != null) {
             UUID targetUUID = data.contains("PlayerUUID") ? data.getUUID("PlayerUUID") : null;
             ClientCharacterDataCache.setData(data);
+            if (curiosData != null) {
+                ClientCharacterDataCache.setCuriosData(curiosData);
+            }
+            if (curiosLayout != null) {
+                CuriosLayout.setServerLayout(curiosLayout);
+            }
 
             Minecraft mc = Minecraft.getInstance();
             if (targetUUID != null && mc.player != null) {
@@ -44,9 +59,24 @@ public class ClientPacketHandlers {
     }
 
     public static void handleSyncCharacterDataViewOnly(CompoundTag data) {
+        handleSyncCharacterDataViewOnly(data, null, null);
+    }
+
+    public static void handleSyncCharacterDataViewOnly(CompoundTag data, CompoundTag curiosData) {
+        handleSyncCharacterDataViewOnly(data, curiosData, null);
+    }
+
+    public static void handleSyncCharacterDataViewOnly(CompoundTag data, CompoundTag curiosData,
+            CompoundTag curiosLayout) {
         if (data != null) {
             UUID targetUUID = data.contains("PlayerUUID") ? data.getUUID("PlayerUUID") : null;
             ClientCharacterDataCache.setData(data);
+            if (curiosData != null) {
+                ClientCharacterDataCache.setCuriosData(curiosData);
+            }
+            if (curiosLayout != null) {
+                CuriosLayout.setServerLayout(curiosLayout);
+            }
 
             Minecraft mc = Minecraft.getInstance();
             if (targetUUID != null && mc.player != null && !targetUUID.equals(mc.player.getUUID())) {
