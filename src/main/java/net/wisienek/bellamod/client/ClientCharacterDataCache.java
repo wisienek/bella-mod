@@ -93,4 +93,10 @@ public class ClientCharacterDataCache {
 			pendingCallbacks.clear();
 		}
 	}
+
+	public static void clearDataIfNot(UUID expectedPlayerUUID) {
+		if (expectedPlayerUUID != null && data != null && !expectedPlayerUUID.equals(data.getPlayerUUID())) {
+			data = null;
+		}
+	}
 }
