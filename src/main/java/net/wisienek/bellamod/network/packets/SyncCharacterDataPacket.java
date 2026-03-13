@@ -14,31 +14,43 @@ public class SyncCharacterDataPacket {
 
 	private final CompoundTag data;
 	private final CompoundTag curiosData;
+	private final CompoundTag curiosLayout;
 	private final boolean isAdminPanel;
 
 	public SyncCharacterDataPacket(PlayerCharacterData characterData) {
-		this(characterData.serializeNBT(), false, null);
+		this(characterData.serializeNBT(), false, null, null);
 	}
 
 	public SyncCharacterDataPacket(PlayerCharacterData characterData, boolean isAdminPanel) {
-		this(characterData.serializeNBT(), isAdminPanel, null);
+		this(characterData.serializeNBT(), isAdminPanel, null, null);
 	}
 
 	public SyncCharacterDataPacket(PlayerCharacterData characterData, boolean isAdminPanel, CompoundTag curiosData) {
-		this(characterData.serializeNBT(), isAdminPanel, curiosData);
+		this(characterData.serializeNBT(), isAdminPanel, curiosData, null);
+	}
+
+	public SyncCharacterDataPacket(PlayerCharacterData characterData, boolean isAdminPanel, CompoundTag curiosData,
+			CompoundTag curiosLayout) {
+		this(characterData.serializeNBT(), isAdminPanel, curiosData, curiosLayout);
 	}
 
 	public SyncCharacterDataPacket(CompoundTag data) {
-		this(data, false, null);
+		this(data, false, null, null);
 	}
 
 	public SyncCharacterDataPacket(CompoundTag data, boolean isAdminPanel) {
-		this(data, isAdminPanel, null);
+		this(data, isAdminPanel, null, null);
 	}
 
 	public SyncCharacterDataPacket(CompoundTag data, boolean isAdminPanel, CompoundTag curiosData) {
+		this(data, isAdminPanel, curiosData, null);
+	}
+
+	public SyncCharacterDataPacket(CompoundTag data, boolean isAdminPanel, CompoundTag curiosData,
+			CompoundTag curiosLayout) {
 		this.data = data;
 		this.curiosData = curiosData;
+		this.curiosLayout = curiosLayout;
 		this.isAdminPanel = isAdminPanel;
 	}
 
@@ -50,6 +62,11 @@ public class SyncCharacterDataPacket {
 		if (hasCuriosData) {
 			buf.writeNbt(packet.curiosData);
 		}
+		boolean hasLayout = packet.curiosLayout != null && !packet.curiosLayout.isEmpty();
+		buf.writeBoolean(hasLayout);
+		if (hasLayout) {
+			buf.writeNbt(packet.curiosLayout);
+		}
 	}
 
 	public static SyncCharacterDataPacket decode(FriendlyByteBuf buf) {
@@ -59,12 +76,17 @@ public class SyncCharacterDataPacket {
 		if (buf.readableBytes() > 0 && buf.readBoolean()) {
 			curiosData = buf.readNbt();
 		}
-		return new SyncCharacterDataPacket(data, isAdminPanel, curiosData);
+		CompoundTag curiosLayout = null;
+		if (buf.readableBytes() > 0 && buf.readBoolean()) {
+			curiosLayout = buf.readNbt();
+		}
+		return new SyncCharacterDataPacket(data, isAdminPanel, curiosData, curiosLayout);
 	}
 
 	public static void handle(SyncCharacterDataPacket packet, Supplier<NetworkEvent.Context> ctx) {
 		ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-			if (packet.data == null) return;
+			if (packet.data == null)
+				return;
 
 			String handlerMethod = packet.isAdminPanel
 					? "handleSyncCharacterData"
@@ -74,10 +96,11 @@ public class SyncCharacterDataPacket {
 				try {
 					Class<?> handlerClass = Class.forName("net.wisienek.bellamod.client.ClientPacketHandlers");
 					try {
+						handlerClass.getMethod(handlerMethod, CompoundTag.class, CompoundTag.class, CompoundTag.class)
+								.invoke(null, packet.data, packet.curiosData, packet.curiosLayout);
+					} catch (NoSuchMethodException e) {
 						handlerClass.getMethod(handlerMethod, CompoundTag.class, CompoundTag.class)
 								.invoke(null, packet.data, packet.curiosData);
-					} catch (NoSuchMethodException ignored) {
-						handlerClass.getMethod(handlerMethod, CompoundTag.class).invoke(null, packet.data);
 					}
 				} catch (ClassNotFoundException e) {
 					ClientCharacterDataCache.setData(packet.data);

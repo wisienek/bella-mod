@@ -4,7 +4,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.LazyOptional;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
@@ -12,7 +11,6 @@ import top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
 
 public final class CuriosSnapshotUtil {
 
@@ -29,34 +27,20 @@ public final class CuriosSnapshotUtil {
 		}
 
 		try {
-			LazyOptional<ICuriosItemHandler> lazyHandler = CuriosApi.getCuriosInventory(entity);
-			ICuriosItemHandler handler = lazyHandler.resolve().orElse(null);
+			ICuriosItemHandler handler = CuriosApi.getCuriosInventory(entity).resolve().orElse(null);
 			if (handler == null) {
 				return root;
 			}
 
-			Map<String, Integer> slotSizes = buildSlotSizeMap();
+			Map<String, ItemStack[]> slotStacks = readStacks(handler);
+			if (slotStacks.isEmpty()) {
+				slotStacks = buildDefaultSlots();
+			}
 
 			ListTag groups = new ListTag();
-			for (Map.Entry<String, Integer> entry : slotSizes.entrySet()) {
+			for (Map.Entry<String, ItemStack[]> entry : slotStacks.entrySet()) {
 				String slotId = entry.getKey();
-				int expectedSlots = entry.getValue();
-
-				ItemStack[] stacks = new ItemStack[expectedSlots];
-				for (int i = 0; i < expectedSlots; i++) {
-					stacks[i] = ItemStack.EMPTY;
-				}
-
-				Optional<ICurioStacksHandler> maybeStacks = handler.getStacksHandler(slotId);
-				if (maybeStacks.isPresent()) {
-					ICurioStacksHandler stackHandler = maybeStacks.get();
-				IDynamicStackHandler stacksHandler = stackHandler.getStacks();
-				int available = Math.min(expectedSlots, stacksHandler.getSlots());
-					for (int i = 0; i < available; i++) {
-					ItemStack stack = stacksHandler.getStackInSlot(i);
-						stacks[i] = stack == null ? ItemStack.EMPTY : stack;
-					}
-				}
+				ItemStack[] stacks = entry.getValue();
 
 				ListTag items = new ListTag();
 				for (int i = 0; i < stacks.length; i++) {
@@ -80,21 +64,51 @@ public final class CuriosSnapshotUtil {
 		}
 	}
 
-	private static Map<String, Integer> buildSlotSizeMap() {
-		Map<String, Integer> sizes = new LinkedHashMap<>();
-		sizes.put("helm", 4);
-		sizes.put("gorget", 4);
-		sizes.put("pauldron", 4);
-		sizes.put("bracer", 4);
-		sizes.put("gloves", 4);
-		sizes.put("cuirass", 4);
-		sizes.put("tassets", 4);
-		sizes.put("boots_extra", 4);
-		sizes.put("belt", 1);
-		sizes.put("ring", 1);
-		sizes.put("amulet", 1);
-		sizes.put("dagger", 1);
-		sizes.put("backpack", 1);
+	private static Map<String, ItemStack[]> readStacks(ICuriosItemHandler handler) {
+		Map<String, ItemStack[]> result = new LinkedHashMap<>();
+		try {
+			Map<String, ICurioStacksHandler> curios = handler.getCurios();
+			for (Map.Entry<String, ICurioStacksHandler> entry : curios.entrySet()) {
+				String slotId = entry.getKey();
+				ICurioStacksHandler stacksHandler = entry.getValue();
+				if (stacksHandler == null)
+					continue;
+				IDynamicStackHandler stacks = stacksHandler.getStacks();
+				int size = Math.max(1, stacks.getSlots());
+				ItemStack[] arr = new ItemStack[size];
+				for (int i = 0; i < size; i++) {
+					ItemStack stack = stacks.getStackInSlot(i);
+					arr[i] = stack == null ? ItemStack.EMPTY : stack;
+				}
+				result.put(slotId, arr);
+			}
+		} catch (Exception ignored) {
+		}
+		return result;
+	}
+
+	private static Map<String, ItemStack[]> buildDefaultSlots() {
+		Map<String, ItemStack[]> sizes = new LinkedHashMap<>();
+		sizes.put("helm", new ItemStack[4]);
+		sizes.put("gorget", new ItemStack[4]);
+		sizes.put("pauldron", new ItemStack[4]);
+		sizes.put("bracer", new ItemStack[4]);
+		sizes.put("gloves", new ItemStack[4]);
+		sizes.put("cuirass", new ItemStack[4]);
+		sizes.put("tassets", new ItemStack[4]);
+		sizes.put("boots_extra", new ItemStack[4]);
+		sizes.put("back", new ItemStack[1]);
+		sizes.put("belt", new ItemStack[1]);
+		sizes.put("ring", new ItemStack[1]);
+		sizes.put("amulet", new ItemStack[1]);
+		sizes.put("dagger", new ItemStack[1]);
+		sizes.put("backpack", new ItemStack[1]);
+		for (Map.Entry<String, ItemStack[]> entry : sizes.entrySet()) {
+			ItemStack[] arr = entry.getValue();
+			for (int i = 0; i < arr.length; i++) {
+				arr[i] = ItemStack.EMPTY;
+			}
+		}
 		return sizes;
 	}
 }

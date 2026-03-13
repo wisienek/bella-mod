@@ -25,6 +25,11 @@ public class InventoryScreenHandler {
 		if (!(event.getScreen() instanceof InventoryScreen screen))
 			return;
 
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null && isViewingOwnInventory(screen, mc.player)) {
+			ClientCharacterDataCache.refreshCuriosFromLocalPlayer();
+		}
+
 		int right = screen.getGuiLeft() + screen.getXSize();
 		int baseY = screen.getGuiTop() - 21;
 		int buttonGap = 3;
@@ -46,18 +51,17 @@ public class InventoryScreenHandler {
 				InventoryTopTab.PROFILE,
 				Component.translatable("bellamod.character.tab.profile"),
 				() -> {
-					Minecraft mc = Minecraft.getInstance();
-					if (mc.player != null) {
+					Minecraft inst = Minecraft.getInstance();
+					if (inst.player != null) {
 						ClientCharacterDataCache.ensureDataLoaded(
 								() -> {
 									if (CharacterCreatorScreen.shouldShowCreator()) {
-										mc.setScreen(new CharacterCreatorScreen());
+										inst.setScreen(new CharacterCreatorScreen());
 									} else {
-										mc.setScreen(new TabbedCharacterScreen(InventoryTopTab.PROFILE));
+										inst.setScreen(new TabbedCharacterScreen(InventoryTopTab.PROFILE));
 									}
 								},
 								() -> {
-									// Request data from server
 									NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
 								});
 					}
@@ -71,24 +75,35 @@ public class InventoryScreenHandler {
 				InventoryTopTab.STATS,
 				Component.translatable("bellamod.character.tab.stats"),
 				() -> {
-					Minecraft mc = Minecraft.getInstance();
-					if (mc.player != null) {
+					Minecraft inst = Minecraft.getInstance();
+					if (inst.player != null) {
 						ClientCharacterDataCache.ensureDataLoaded(
 								() -> {
-									// Data is loaded, now decide which screen to show
 									if (CharacterCreatorScreen.shouldShowCreator()) {
-										mc.setScreen(new CharacterCreatorScreen());
+										inst.setScreen(new CharacterCreatorScreen());
 									} else {
-										mc.setScreen(new TabbedCharacterScreen(InventoryTopTab.STATS));
+										inst.setScreen(new TabbedCharacterScreen(InventoryTopTab.STATS));
 									}
 								},
 								() -> {
-									// Request data from server
 									NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
 								});
 					}
 				}, new ItemStack(Items.NETHER_STAR));
 		stats.setHeight(InventoryTopTabButton.SIZE - 2);
 		event.addListener(stats);
+	}
+
+	private static boolean isViewingOwnInventory(InventoryScreen screen,
+			net.minecraft.world.entity.player.Player localPlayer) {
+		var menu = screen.getMenu();
+		if (!(menu instanceof net.minecraft.world.inventory.InventoryMenu))
+			return false;
+		for (int i = 0; i < menu.slots.size(); i++) {
+			var slot = menu.getSlot(i);
+			if (slot.container == localPlayer.getInventory())
+				return true;
+		}
+		return false;
 	}
 }

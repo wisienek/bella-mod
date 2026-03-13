@@ -47,6 +47,7 @@ import net.wisienek.bellamod.util.PermissionHandler;
 import net.wisienek.bellamod.util.RaceTemplateFileManager;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.type.ISlotType;
+import net.wisienek.bellamod.client.ClientCharacterDataCache;
 import net.wisienek.bellamod.commands.AdminPanelCommand;
 import net.wisienek.bellamod.commands.CurioNbtCommand;
 import net.wisienek.bellamod.commands.ResetCharacterCommand;
@@ -259,7 +260,27 @@ public class BellaMod {
 		@SubscribeEvent
 		public static void onClientSetup(FMLClientSetupEvent event) {
 			LOGGER.info("BellaMod client setup");
-			// Client-side initialization will be added here
+		}
+	}
+
+	@Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
+	public static class ClientCuriosEvents {
+		@SubscribeEvent
+		public static void onCurioEquip(top.theillusivec4.curios.api.event.CurioEquipEvent event) {
+			if (event.getEntity() instanceof net.minecraft.world.entity.player.Player player
+					&& player.level().isClientSide()
+					&& player == net.minecraft.client.Minecraft.getInstance().player) {
+				ClientCharacterDataCache.refreshCuriosFromLocalPlayer();
+			}
+		}
+
+		@SubscribeEvent
+		public static void onCurioUnequip(top.theillusivec4.curios.api.event.CurioUnequipEvent event) {
+			if (event.getEntity() instanceof net.minecraft.world.entity.player.Player player
+					&& player.level().isClientSide()
+					&& player == net.minecraft.client.Minecraft.getInstance().player) {
+				ClientCharacterDataCache.refreshCuriosFromLocalPlayer();
+			}
 		}
 	}
 }

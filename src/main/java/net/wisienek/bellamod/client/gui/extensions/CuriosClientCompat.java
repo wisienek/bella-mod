@@ -2,9 +2,15 @@ package net.wisienek.bellamod.client.gui.extensions;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
+import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
+import top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler;
 
-import java.lang.reflect.Method;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 
 public final class CuriosClientCompat {
 
@@ -39,54 +45,34 @@ public final class CuriosClientCompat {
 	private CuriosClientCompat() {
 	}
 
-	@SuppressWarnings({ "rawtypes" })
 	public static CuriosView readCurios(LivingEntity entity) {
-		try {
-			Class<?> curiosApi = Class.forName("top.theillusivec4.curios.api.CuriosApi");
-			Method getCuriosInventory = curiosApi.getMethod("getCuriosInventory", LivingEntity.class);
+		return CuriosApi.getCuriosInventory(entity)
+				.resolve()
+				.map(CuriosClientCompat::toView)
+				.orElse(CuriosView.absent());
+	}
 
-			Object optional = getCuriosInventory.invoke(null, entity);
-			if (!(optional instanceof Optional<?> opt) || opt.isEmpty()) {
-				return CuriosView.absent();
+	private static CuriosView toView(ICuriosItemHandler handler) {
+		List<CurioGroup> groups = new ArrayList<>();
+		Map<String, ICurioStacksHandler> curios = handler.getCurios();
+		for (Map.Entry<String, ICurioStacksHandler> entry : curios.entrySet()) {
+			String id = entry.getKey();
+			ICurioStacksHandler stacksHandler = entry.getValue();
+
+			if (stacksHandler == null)
+				continue;
+
+			IDynamicStackHandler stacks = stacksHandler.getStacks();
+			int slots = stacks.getSlots();
+			List<ItemStack> items = new ArrayList<>(slots);
+
+			for (int i = 0; i < slots; i++) {
+				ItemStack stack = stacks.getStackInSlot(i);
+				items.add(stack == null ? ItemStack.EMPTY : stack);
 			}
-
-			Object curiosHandler = opt.get();
-
-			Method getCurios = curiosHandler.getClass().getMethod("getCurios");
-			Map curiosMap = (Map) getCurios.invoke(curiosHandler);
-
-			List<CurioGroup> groups = new ArrayList<>();
-
-			for (Object entryObj : curiosMap.entrySet()) {
-				Map.Entry entry = (Map.Entry) entryObj;
-				String id = String.valueOf(entry.getKey());
-				Object stackHandler = entry.getValue();
-				if (stackHandler == null)
-					continue;
-
-				// ICurioStackHandler#getStacks() -> returns IItemHandler-like
-				Method getStacks = stackHandler.getClass().getMethod("getStacks");
-				Object stacksHandler = getStacks.invoke(stackHandler);
-
-				Method getSlots = stacksHandler.getClass().getMethod("getSlots");
-				int slots = (int) getSlots.invoke(stacksHandler);
-
-				Method getStackInSlot = stacksHandler.getClass().getMethod("getStackInSlot", int.class);
-
-				List<ItemStack> stacks = new ArrayList<>();
-				for (int i = 0; i < slots; i++) {
-					Object is = getStackInSlot.invoke(stacksHandler, i);
-					stacks.add(is instanceof ItemStack s ? s : ItemStack.EMPTY);
-				}
-
-				groups.add(new CurioGroup(id, stacks));
-			}
-
-			groups.sort(Comparator.comparing(g -> g.identifier));
-			return CuriosView.of(groups);
-
-		} catch (Throwable ignored) {
-			return CuriosView.absent();
+			groups.add(new CurioGroup(id, items));
 		}
+		groups.sort(Comparator.comparing(g -> g.identifier));
+		return CuriosView.of(groups);
 	}
 }

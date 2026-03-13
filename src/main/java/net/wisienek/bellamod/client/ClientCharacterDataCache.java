@@ -1,7 +1,9 @@
 package net.wisienek.bellamod.client;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.wisienek.bellamod.data.PlayerCharacterData;
+import net.wisienek.bellamod.util.CuriosSnapshotUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +20,13 @@ public class ClientCharacterDataCache {
 
 	public static boolean hasData() {
 		return data != null;
+	}
+
+	public static void refreshCuriosFromLocalPlayer() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null) {
+			setCuriosData(CuriosSnapshotUtil.createSnapshot(mc.player));
+		}
 	}
 
 	public static boolean isLoading() {

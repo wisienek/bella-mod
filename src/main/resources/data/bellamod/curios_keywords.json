@@ -1,0 +1,16 @@
+{
+  "helm": ["Helm", "He\u0142m", "Head"],
+  "gorget": ["Gorget", "Obojczyk", "Neck"],
+  "pauldron": ["Pauldron", "Naramiennik", "Shoulder"],
+  "bracer": ["Bracer", "Karwasz", "Bracelet"],
+  "gloves": ["Gloves", "R\u0119kawice", "Hands"],
+  "cuirass": ["Cuirass", "Kirys", "Chest", "Body"],
+  "tassets": ["Tassets", "Bigwanty", "Legs"],
+  "boots_extra": ["Boots", "Buty", "Feet"],
+  "back": ["Back", "Plecy", "Cloak"],
+  "belt": ["Belt", "Pas", "Waist"],
+  "ring": ["Ring", "Pier\u015bcie\u0144"],
+  "amulet": ["Amulet", "Charm", "Necklace", "Talisman"],
+  "dagger": ["Dagger", "Sztylet", "Knife"],
+  "backpack": ["Backpack", "Plecak", "Bag"]
+}

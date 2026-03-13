@@ -76,6 +76,7 @@ public class TabbedCharacterScreen extends Screen {
 		adminStats = null;
 
 		if (!isViewingOtherPlayer()) {
+			ClientCharacterDataCache.refreshCuriosFromLocalPlayer();
 			if (!ClientCharacterDataCache.hasData() && Minecraft.getInstance().player != null) {
 				NetworkHandler.INSTANCE.sendToServer(new RequestCharacterDataPacket());
 			}

@@ -1,0 +1,19 @@
+{
+  "entities": ["minecraft:player"],
+  "slots": [
+    { "type": "helm", "amount": 6 },
+    { "type": "gorget", "amount": 6 },
+    { "type": "pauldron", "amount": 6 },
+    { "type": "bracer", "amount": 6 },
+    { "type": "gloves", "amount": 6 },
+    { "type": "cuirass", "amount": 6 },
+    { "type": "tassets", "amount": 6 },
+    { "type": "boots_extra", "amount": 6 },
+    { "type": "belt", "amount": 1 },
+    { "type": "ring", "amount": 1 },
+    { "type": "amulet", "amount": 1 },
+    { "type": "dagger", "amount": 1 },
+    { "type": "backpack", "amount": 1 },
+    { "type": "back", "amount": 1 }
+  ]
+}

@@ -11,22 +11,21 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraftforge.common.util.LazyOptional;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
 import net.wisienek.bellamod.client.gui.screens.TabbedCharacterScreen;
 import org.joml.Quaternionf;
-import top.theillusivec4.curios.api.CuriosApi;
-import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
-import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
-import top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 public class CuriosSubTabContent {
 
+	private static final ResourceLocation GENERIC_SLOT_ICON = new ResourceLocation("curios",
+			"textures/slot/empty_curio_slot.png");
 	private static final Map<String, ResourceLocation> SLOT_ICONS = Map.ofEntries(
 			Map.entry("helm", new ResourceLocation("curios", "textures/slot/empty_head_slot.png")),
 			Map.entry("gorget", new ResourceLocation("curios", "textures/slot/empty_necklace_slot.png")),
@@ -34,13 +33,30 @@ public class CuriosSubTabContent {
 			Map.entry("bracer", new ResourceLocation("curios", "textures/slot/empty_bracelet_slot.png")),
 			Map.entry("gloves", new ResourceLocation("curios", "textures/slot/empty_hands_slot.png")),
 			Map.entry("cuirass", new ResourceLocation("curios", "textures/slot/empty_body_slot.png")),
-			Map.entry("tassets", new ResourceLocation("curios", "textures/slot/empty_curio_slot.png")),
-			Map.entry("boots_extra", new ResourceLocation("curios", "textures/slot/empty_curio_slot.png")),
+			Map.entry("tassets", GENERIC_SLOT_ICON),
+			Map.entry("boots_extra", GENERIC_SLOT_ICON),
+			Map.entry("back", new ResourceLocation("curios", "textures/slot/empty_back_slot.png")),
 			Map.entry("belt", new ResourceLocation("curios", "textures/slot/empty_belt_slot.png")),
 			Map.entry("ring", new ResourceLocation("curios", "textures/slot/empty_ring_slot.png")),
 			Map.entry("amulet", new ResourceLocation("curios", "textures/slot/empty_charm_slot.png")),
 			Map.entry("dagger", new ResourceLocation("curios", "textures/slot/empty_hands_slot.png")),
 			Map.entry("backpack", new ResourceLocation("curios", "textures/slot/empty_back_slot.png")));
+
+	private static final int SLOT_SIZE = 18;
+	private static final int SLOT_GAP = 3;
+	private static final int ROW_HEIGHT = SLOT_SIZE + SLOT_GAP;
+	private static final int[] GRID_CENTER_OFFSETS = new int[] { -100, 100 };
+	private static final int BOTTOM_MAX = 5;
+	private static final int BOTTOM_VISIBLE_ROWS = 2;
+
+	private record SlotView(String id, ItemStack[] stacks) {
+	}
+
+	private record PlacedSlot(SlotView slot, CuriosLayout.Entry layout) {
+	}
+
+	private record PlacedWithY(PlacedSlot placed, int startY, int cols) {
+	}
 
 	private final TabbedCharacterScreen screen;
 	private final int leftPos;
@@ -50,6 +66,8 @@ public class CuriosSubTabContent {
 
 	private int scroll;
 	private int maxScroll;
+	private int bottomScroll;
+	private int bottomMaxScroll;
 
 	public CuriosSubTabContent(TabbedCharacterScreen screen, int leftPos, int topPos, int width, int height) {
 		this.screen = screen;
@@ -62,6 +80,8 @@ public class CuriosSubTabContent {
 	public void init() {
 		scroll = 0;
 		maxScroll = 0;
+		bottomScroll = 0;
+		bottomMaxScroll = 0;
 	}
 
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
@@ -72,70 +92,200 @@ public class CuriosSubTabContent {
 				Component.translatable("bellamod.character.subtab.curios"),
 				titleX, titleY, 0xFFFFFF, false);
 
-		CompoundTag curiosData = ClientCharacterDataCache.getCuriosData();
-		Map<String, ItemStack[]> slotMap = buildSlotMap(curiosData);
+		Map<String, ItemStack[]> slotMap;
+		if (isViewingSelf()) {
+			slotMap = buildLocalSnapshot();
+			if (slotMap.isEmpty()) {
+				slotMap = buildSlotMap(ClientCharacterDataCache.getCuriosData());
+			}
+		} else {
+			slotMap = buildSlotMap(ClientCharacterDataCache.getCuriosData());
+		}
 
 		int centerX = leftPos + width / 2;
 		int centerY = topPos + 130;
 
 		renderCharacterModel(g, centerX, centerY, mouseX, mouseY);
 
-		int slotSize = 18;
-		int slotGap = 3;
+		List<PlacedSlot> leftSlots = new ArrayList<>();
+		List<PlacedSlot> rightSlots = new ArrayList<>();
+		List<PlacedSlot> bottomSlots = new ArrayList<>();
+		List<SlotView> overflowSlots = new ArrayList<>();
 
-		ItemStack[] helm = slotMap.getOrDefault("helm", new ItemStack[0]);
-		ItemStack[] gorget = slotMap.getOrDefault("gorget", new ItemStack[0]);
-		ItemStack[] pauldron = slotMap.getOrDefault("pauldron", new ItemStack[0]);
-		ItemStack[] bracer = slotMap.getOrDefault("bracer", new ItemStack[0]);
-		ItemStack[] gloves = slotMap.getOrDefault("gloves", new ItemStack[0]);
-		ItemStack[] cuirass = slotMap.getOrDefault("cuirass", new ItemStack[0]);
-		ItemStack[] tassets = slotMap.getOrDefault("tassets", new ItemStack[0]);
-		ItemStack[] boots = slotMap.getOrDefault("boots_extra", new ItemStack[0]);
-		ItemStack[] belt = slotMap.getOrDefault("belt", new ItemStack[0]);
-		ItemStack[] ring = slotMap.getOrDefault("ring", new ItemStack[0]);
-		ItemStack[] amulet = slotMap.getOrDefault("amulet", new ItemStack[0]);
-		ItemStack[] dagger = slotMap.getOrDefault("dagger", new ItemStack[0]);
-		ItemStack[] backpack = slotMap.getOrDefault("backpack", new ItemStack[0]);
+		Map<String, CuriosLayout.Entry> layout = CuriosLayout.getLayout();
+		Map<CuriosLayout.Zone, Map<Integer, String>> usedOrders = new HashMap<>();
 
-		int leftBlockX = centerX - 120;
-		int rightBlockX = centerX + 80;
+		for (Map.Entry<String, ItemStack[]> entry : slotMap.entrySet()) {
+			String id = entry.getKey();
+			SlotView view = new SlotView(id, entry.getValue());
+			CuriosLayout.Entry layoutEntry = layout.get(id);
+			if (layoutEntry == null) {
+				overflowSlots.add(view);
+				continue;
+			}
+			CuriosLayout.Zone zone = layoutEntry.zone();
+			int order = Math.max(0, layoutEntry.order());
+			Map<Integer, String> orderMap = usedOrders.computeIfAbsent(zone, z -> new HashMap<>());
+			if (zone != CuriosLayout.Zone.BOTTOM && orderMap.containsKey(order)) {
+				overflowSlots.add(view);
+				continue;
+			}
+			switch (zone) {
+				case LEFT -> {
+					if (orderMap.containsKey(order)) {
+						overflowSlots.add(view);
+					} else {
+						orderMap.put(order, id);
+						leftSlots.add(new PlacedSlot(view, layoutEntry));
+					}
+				}
+				case RIGHT -> {
+					if (orderMap.containsKey(order)) {
+						overflowSlots.add(view);
+					} else {
+						orderMap.put(order, id);
+						rightSlots.add(new PlacedSlot(view, layoutEntry));
+					}
+				}
+				case BOTTOM -> bottomSlots.add(new PlacedSlot(view, layoutEntry));
+				default -> overflowSlots.add(view);
+			}
+		}
 
-		renderGroupSlotsGrid(g, mouseX, mouseY, leftBlockX, centerY - 86, "helm", helm, slotSize, slotGap);
-		renderGroupSlotsGrid(g, mouseX, mouseY, rightBlockX, centerY - 86, "gorget", gorget, slotSize, slotGap);
-		renderGroupSlotsGrid(g, mouseX, mouseY, leftBlockX, centerY - 36, "pauldron", pauldron, slotSize, slotGap);
-		renderGroupSlotsGrid(g, mouseX, mouseY, rightBlockX, centerY - 36, "bracer", bracer, slotSize, slotGap);
-		renderGroupSlotsGrid(g, mouseX, mouseY, leftBlockX, centerY + 16, "gloves", gloves, slotSize, slotGap);
-		renderGroupSlotsGrid(g, mouseX, mouseY, rightBlockX, centerY + 16, "cuirass", cuirass, slotSize, slotGap);
-		renderGroupSlotsGrid(g, mouseX, mouseY, leftBlockX, centerY + 68, "tassets", tassets, slotSize, slotGap);
-		renderGroupSlotsGrid(g, mouseX, mouseY, rightBlockX, centerY + 68, "boots_extra", boots, slotSize, slotGap);
+		leftSlots.sort(Comparator.comparingInt(p -> p.layout.order()));
+		rightSlots.sort(Comparator.comparingInt(p -> p.layout.order()));
+		bottomSlots.sort((a, b) -> {
+			int c = Integer.compare(a.layout.order(), b.layout.order());
+			return c != 0 ? c : a.slot().id().compareTo(b.slot().id());
+		});
 
-		int bottomRowY = topPos + height - 40;
-		int totalBottomWidth = (slotSize * 5) + (slotGap * 4);
-		int bottomStartX = centerX - totalBottomWidth / 2;
+		int leftCols = CuriosLayout.getLeftColumns();
+		int rightCols = CuriosLayout.getRightColumns();
 
-		renderGroupSlotsHorizontal(g, mouseX, mouseY, bottomStartX, bottomRowY, "belt", belt, slotSize, slotGap);
-		renderGroupSlotsHorizontal(g, mouseX, mouseY, bottomStartX + (slotSize + slotGap), bottomRowY,
-				"ring", ring, slotSize, slotGap);
-		renderGroupSlotsHorizontal(g, mouseX, mouseY, bottomStartX + (slotSize + slotGap) * 2, bottomRowY,
-				"amulet", amulet, slotSize, slotGap);
-		renderGroupSlotsHorizontal(g, mouseX, mouseY, bottomStartX + (slotSize + slotGap) * 3, bottomRowY,
-				"dagger", dagger, slotSize, slotGap);
-		renderGroupSlotsHorizontal(g, mouseX, mouseY, bottomStartX + (slotSize + slotGap) * 4, bottomRowY,
-				"backpack", backpack, slotSize, slotGap);
+		int leftGridWidth = (SLOT_SIZE * leftCols) + (SLOT_GAP * (leftCols - 1));
+		int rightGridWidth = (SLOT_SIZE * rightCols) + (SLOT_GAP * (rightCols - 1));
+
+		int leftBlockCenterX = centerX + GRID_CENTER_OFFSETS[0];
+		int rightBlockCenterX = centerX + GRID_CENTER_OFFSETS[1];
+		int leftBlockX = leftBlockCenterX - leftGridWidth / 2;
+		int rightBlockX = rightBlockCenterX - rightGridWidth / 2;
+
+		int visibleTop = topPos + 34;
+		int visibleBottom = topPos + height - 45;
+
+		List<PlacedWithY> leftPositions = new ArrayList<>();
+		List<PlacedWithY> rightPositions = new ArrayList<>();
+		computePlacedWithOverflow(leftSlots, rightSlots, visibleTop, visibleBottom, leftCols, rightCols,
+				leftPositions, rightPositions, overflowSlots);
+
+		for (PlacedWithY pw : leftPositions) {
+			renderGroupSlotsGrid(g, mouseX, mouseY, leftBlockX, pw.startY(), pw.cols(), pw.placed().slot().id(),
+					pw.placed().slot().stacks());
+		}
+		for (PlacedWithY pw : rightPositions) {
+			renderGroupSlotsGrid(g, mouseX, mouseY, rightBlockX, pw.startY(), pw.cols(), pw.placed().slot().id(),
+					pw.placed().slot().stacks());
+		}
+
+		int slotsPerBottomRow = BOTTOM_MAX;
+		int rowWidth = (SLOT_SIZE * slotsPerBottomRow) + (SLOT_GAP * (slotsPerBottomRow - 1));
+		int bottomStartX = centerX - rowWidth / 2;
+		int totalBottomRows = bottomSlots.isEmpty() ? 0
+				: (bottomSlots.size() + slotsPerBottomRow - 1) / slotsPerBottomRow;
+		bottomMaxScroll = Math.max(0, (totalBottomRows - BOTTOM_VISIBLE_ROWS) * ROW_HEIGHT);
+		bottomScroll = clamp(bottomScroll, 0, bottomMaxScroll);
+
+		int bottomAreaTopY = topPos + height - 40 - (BOTTOM_VISIBLE_ROWS - 1) * ROW_HEIGHT;
+		int bottomAreaY1 = bottomAreaTopY - SLOT_GAP;
+		int bottomAreaY2 = bottomAreaTopY + BOTTOM_VISIBLE_ROWS * ROW_HEIGHT;
+		int bottomAreaX1 = bottomStartX;
+		int bottomAreaX2 = bottomStartX + rowWidth;
+
+		if (totalBottomRows > BOTTOM_VISIBLE_ROWS) {
+			g.enableScissor(bottomAreaX1, bottomAreaY1, bottomAreaX2, bottomAreaY2);
+		}
+		for (int i = 0; i < bottomSlots.size(); i++) {
+			PlacedSlot slot = bottomSlots.get(i);
+			int row = i / slotsPerBottomRow;
+			int col = i % slotsPerBottomRow;
+			int x = bottomStartX + (SLOT_SIZE + SLOT_GAP) * col;
+			int y = bottomAreaTopY + row * ROW_HEIGHT - bottomScroll;
+			renderGroupSlotsHorizontal(g, mouseX, mouseY, x, y, slot.slot.id(), slot.slot.stacks());
+		}
+		if (totalBottomRows > BOTTOM_VISIBLE_ROWS) {
+			g.disableScissor();
+		}
+
+		overflowSlots.sort(Comparator.comparing(SlotView::id));
+		renderOverflow(g, overflowSlots, mouseX, mouseY);
 	}
 
 	public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-		int x1 = leftPos + 8;
-		int x2 = leftPos + width - 8;
-		int y1 = topPos + 34;
-		int y2 = topPos + height - 10;
-		if (mouseX < x1 || mouseX >= x2 || mouseY < y1 || mouseY >= y2) {
+		boolean inContentArea = mouseX >= leftPos && mouseX < leftPos + width
+				&& mouseY >= topPos && mouseY < topPos + height;
+		if (!inContentArea) {
 			return false;
 		}
 
-		scroll -= (int) (delta * 12);
-		scroll = clamp(scroll, 0, maxScroll);
-		return true;
+		int slotsPerBottomRow = BOTTOM_MAX;
+		int rowWidth = (SLOT_SIZE * slotsPerBottomRow) + (SLOT_GAP * (slotsPerBottomRow - 1));
+		int centerX = leftPos + width / 2;
+		int bottomStartX = centerX - rowWidth / 2;
+		int bottomAreaTopY = topPos + height - 40 - (BOTTOM_VISIBLE_ROWS - 1) * ROW_HEIGHT;
+		int bottomAreaY1 = bottomAreaTopY - SLOT_GAP;
+		int bottomAreaY2 = bottomAreaTopY + BOTTOM_VISIBLE_ROWS * ROW_HEIGHT;
+		int bottomAreaX2 = bottomStartX + rowWidth;
+		boolean inBottomArea = mouseX >= bottomStartX && mouseX < bottomAreaX2
+				&& mouseY >= bottomAreaY1 && mouseY < bottomAreaY2;
+
+		if (inBottomArea && bottomMaxScroll > 0) {
+			bottomScroll -= (int) (delta * 12);
+			bottomScroll = clamp(bottomScroll, 0, bottomMaxScroll);
+			return true;
+		}
+
+		int panelWidth = SLOT_SIZE + 6;
+		int overflowX1 = leftPos + width - panelWidth - 8;
+		int overflowX2 = overflowX1 + panelWidth;
+		int overflowY1 = topPos + 34;
+		int overflowY2 = topPos + height - 10;
+		boolean inOverflowArea = mouseX >= overflowX1 && mouseX < overflowX2
+				&& mouseY >= overflowY1 && mouseY < overflowY2;
+
+		if (inOverflowArea && maxScroll > 0) {
+			scroll -= (int) (delta * 12);
+			scroll = clamp(scroll, 0, maxScroll);
+			return true;
+		}
+
+		return false;
+	}
+
+	private void computePlacedWithOverflow(List<PlacedSlot> leftSlots, List<PlacedSlot> rightSlots,
+			int visibleTop, int visibleBottom, int leftCols, int rightCols,
+			List<PlacedWithY> leftPositions, List<PlacedWithY> rightPositions, List<SlotView> overflowSlots) {
+		int currentY = visibleTop;
+		for (PlacedSlot p : leftSlots) {
+			int rows = Math.max(1, (int) Math.ceil(p.slot().stacks().length / (double) leftCols));
+			int blockHeight = rows * ROW_HEIGHT;
+			if (currentY + blockHeight > visibleBottom) {
+				overflowSlots.add(p.slot());
+			} else {
+				leftPositions.add(new PlacedWithY(p, currentY, leftCols));
+				currentY += blockHeight;
+			}
+		}
+		currentY = visibleTop;
+		for (PlacedSlot p : rightSlots) {
+			int rows = Math.max(1, (int) Math.ceil(p.slot().stacks().length / (double) rightCols));
+			int blockHeight = rows * ROW_HEIGHT;
+			if (currentY + blockHeight > visibleBottom) {
+				overflowSlots.add(p.slot());
+			} else {
+				rightPositions.add(new PlacedWithY(p, currentY, rightCols));
+				currentY += blockHeight;
+			}
+		}
 	}
 
 	private void renderScrollbar(GuiGraphics g, int x, int y1, int y2) {
@@ -154,65 +304,97 @@ public class CuriosSubTabContent {
 		return Math.max(min, Math.min(max, value));
 	}
 
-	private Map<String, ItemStack[]> buildSlotMap(CompoundTag curiosData) {
-		Map<String, ItemStack[]> result = new HashMap<>();
-		Map<String, Integer> sizes = defaultSlotSizes();
-		for (Map.Entry<String, Integer> e : sizes.entrySet()) {
-			int sz = Math.max(1, e.getValue());
-			ItemStack[] arr = new ItemStack[sz];
-			for (int i = 0; i < sz; i++) {
-				arr[i] = ItemStack.EMPTY;
-			}
-			result.put(e.getKey(), arr);
-		}
-
-		ListTag groups = curiosData.getList("Groups", Tag.TAG_COMPOUND);
-		if (groups.isEmpty() && !curiosData.getBoolean("Present")) {
-			return buildLocalSnapshot();
-		}
-
-		for (Tag rawGroup : groups) {
-			if (!(rawGroup instanceof CompoundTag group)) {
-				continue;
-			}
-			String id = group.getString("Id");
-			ListTag items = group.getList("Items", Tag.TAG_COMPOUND);
-			ItemStack[] stacks = result.getOrDefault(id, new ItemStack[Math.max(1, items.size())]);
-			if (stacks.length == 0) {
-				stacks = new ItemStack[Math.max(1, items.size())];
-				for (int i = 0; i < stacks.length; i++)
-					stacks[i] = ItemStack.EMPTY;
-			}
-			for (int i = 0; i < items.size(); i++) {
-				CompoundTag entry = items.getCompound(i);
-				int slot = entry.getInt("Slot");
-				CompoundTag stackTag = entry.getCompound("Stack");
-				ItemStack stack = ItemStack.of(stackTag);
-				if (slot >= 0 && slot < stacks.length) {
-					stacks[slot] = stack;
-				}
-			}
-			result.put(id, stacks);
-		}
-		return result;
+	private boolean isViewingSelf() {
+		var data = screen.getData();
+		Minecraft mc = Minecraft.getInstance();
+		return mc.player != null && data != null && mc.player.getUUID().equals(data.getPlayerUUID());
 	}
 
-	private Map<String, Integer> defaultSlotSizes() {
-		Map<String, Integer> sizes = new HashMap<>();
-		sizes.put("helm", 4);
-		sizes.put("gorget", 4);
-		sizes.put("pauldron", 4);
-		sizes.put("bracer", 4);
-		sizes.put("gloves", 4);
-		sizes.put("cuirass", 4);
-		sizes.put("tassets", 4);
-		sizes.put("boots_extra", 4);
-		sizes.put("belt", 1);
-		sizes.put("ring", 1);
-		sizes.put("amulet", 1);
-		sizes.put("dagger", 1);
-		sizes.put("backpack", 1);
-		return sizes;
+	private void renderOverflow(GuiGraphics g, List<SlotView> overflowSlots, int mouseX, int mouseY) {
+		if (overflowSlots.isEmpty()) {
+			scroll = 0;
+			maxScroll = 0;
+			return;
+		}
+
+		int panelWidth = SLOT_SIZE + 6;
+		int x1 = leftPos + width - panelWidth - 8;
+		int x2 = x1 + panelWidth;
+		int y1 = topPos + 34;
+		int y2 = topPos + height - 10;
+		int rowHeight = SLOT_SIZE + SLOT_GAP;
+
+		int totalHeight = overflowSlots.size() * rowHeight;
+		int visibleHeight = y2 - y1;
+		maxScroll = Math.max(0, totalHeight - visibleHeight);
+		scroll = clamp(scroll, 0, maxScroll);
+
+		g.enableScissor(x1, y1, x2, y2);
+		for (int i = 0; i < overflowSlots.size(); i++) {
+			int y = y1 + i * rowHeight - scroll;
+			if (y + SLOT_SIZE < y1 || y > y2) {
+				continue;
+			}
+			SlotView slot = overflowSlots.get(i);
+			ItemStack stack = slot.stacks().length > 0 && slot.stacks()[0] != null ? slot.stacks()[0]
+					: ItemStack.EMPTY;
+			renderSlot(g, mouseX, mouseY, x1, y, SLOT_SIZE, stack, slot.id(), 0);
+		}
+		g.disableScissor();
+
+		renderScrollbar(g, x2 + 2, y1, y2);
+	}
+
+	private int inferSize(ListTag items) {
+		int maxIndex = -1;
+		for (int i = 0; i < items.size(); i++) {
+			CompoundTag entry = items.getCompound(i);
+			maxIndex = Math.max(maxIndex, entry.getInt("Slot"));
+		}
+		return Math.max(items.size(), maxIndex + 1);
+	}
+
+	private Map<String, ItemStack[]> buildSlotMap(CompoundTag curiosData) {
+		Map<String, ItemStack[]> result = new LinkedHashMap<>();
+
+		ListTag groups = curiosData.getList("Groups", Tag.TAG_COMPOUND);
+		boolean hasRemoteData = curiosData.getBoolean("Present") || !groups.isEmpty();
+		if (hasRemoteData) {
+			for (Tag rawGroup : groups) {
+				if (!(rawGroup instanceof CompoundTag group)) {
+					continue;
+				}
+				String id = group.getString("Id");
+				ListTag items = group.getList("Items", Tag.TAG_COMPOUND);
+				int size = Math.max(1, inferSize(items));
+				ItemStack[] stacks = new ItemStack[size];
+				for (int i = 0; i < size; i++) {
+					stacks[i] = ItemStack.EMPTY;
+				}
+				for (int i = 0; i < items.size(); i++) {
+					CompoundTag entry = items.getCompound(i);
+					int slot = entry.getInt("Slot");
+					CompoundTag stackTag = entry.getCompound("Stack");
+					ItemStack stack = ItemStack.of(stackTag);
+					if (slot >= 0 && slot < stacks.length) {
+						stacks[slot] = stack;
+					}
+				}
+				result.put(id, stacks);
+			}
+		}
+
+		if (result.isEmpty()) {
+			result.putAll(buildLocalSnapshot());
+		}
+
+		if (result.isEmpty()) {
+			for (String id : CuriosLayout.getLayout().keySet()) {
+				result.put(id, new ItemStack[] { ItemStack.EMPTY });
+			}
+		}
+
+		return result;
 	}
 
 	private void renderCharacterModel(GuiGraphics g, int centerX, int centerY, int mouseX, int mouseY) {
@@ -249,24 +431,25 @@ public class CuriosSubTabContent {
 		}
 	}
 
-	private void renderGroupSlotsGrid(GuiGraphics g, int mouseX, int mouseY, int startX, int startY,
-			String groupId, ItemStack[] stacks, int size, int gap) {
-		int cols = 2;
-		int rows = 2;
-		for (int i = 0; i < cols * rows; i++) {
+	private void renderGroupSlotsGrid(GuiGraphics g, int mouseX, int mouseY, int startX, int startY, int cols,
+			String groupId, ItemStack[] stacks) {
+		int slots = Math.max(1, stacks.length);
+		cols = Math.max(1, Math.min(4, cols));
+		int rows = Math.max(1, (int) Math.ceil(slots / (double) cols));
+		for (int i = 0; i < rows * cols; i++) {
 			int col = i % cols;
 			int row = i / cols;
 			ItemStack stack = (i < stacks.length && stacks[i] != null) ? stacks[i] : ItemStack.EMPTY;
-			int x = startX + col * (size + gap);
-			int y = startY + row * (size + gap);
-			renderSlot(g, mouseX, mouseY, x, y, size, stack, groupId, i);
+			int x = startX + col * (SLOT_SIZE + SLOT_GAP);
+			int y = startY + row * (SLOT_SIZE + SLOT_GAP);
+			renderSlot(g, mouseX, mouseY, x, y, SLOT_SIZE, stack, groupId, i);
 		}
 	}
 
 	private void renderGroupSlotsHorizontal(GuiGraphics g, int mouseX, int mouseY, int startX, int startY,
-			String groupId, ItemStack[] stacks, int size, int gap) {
+			String groupId, ItemStack[] stacks) {
 		ItemStack stack = (stacks.length > 0 && stacks[0] != null) ? stacks[0] : ItemStack.EMPTY;
-		renderSlot(g, mouseX, mouseY, startX, startY, size, stack, groupId, 0);
+		renderSlot(g, mouseX, mouseY, startX, startY, SLOT_SIZE, stack, groupId, 0);
 	}
 
 	private void renderSlot(GuiGraphics g, int mouseX, int mouseY, int x, int y, int size,
@@ -277,14 +460,12 @@ public class CuriosSubTabContent {
 		if (!stack.isEmpty()) {
 			g.renderItem(stack, x + 1, y + 1);
 		} else {
-			ResourceLocation icon = SLOT_ICONS.get(groupId);
-			if (icon != null) {
-				RenderSystem.enableBlend();
-				RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 0.75F);
-				g.blit(icon, x + 1, y + 1, 0, 0, 16, 16, 16, 16);
-				RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-				RenderSystem.disableBlend();
-			}
+			ResourceLocation icon = SLOT_ICONS.getOrDefault(groupId, GENERIC_SLOT_ICON);
+			RenderSystem.enableBlend();
+			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 0.75F);
+			g.blit(icon, x + 1, y + 1, 0, 0, 16, 16, 16, 16);
+			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+			RenderSystem.disableBlend();
 		}
 
 		if (mouseX >= x && mouseX < x + size && mouseY >= y && mouseY < y + size) {
@@ -303,43 +484,26 @@ public class CuriosSubTabContent {
 	}
 
 	private Map<String, ItemStack[]> buildLocalSnapshot() {
-		Map<String, ItemStack[]> result = new HashMap<>();
-		Map<String, Integer> sizes = defaultSlotSizes();
-		for (Map.Entry<String, Integer> e : sizes.entrySet()) {
-			int sz = Math.max(1, e.getValue());
-			ItemStack[] arr = new ItemStack[sz];
-			for (int i = 0; i < sz; i++) {
-				arr[i] = ItemStack.EMPTY;
-			}
-			result.put(e.getKey(), arr);
-		}
-
+		Map<String, ItemStack[]> result = new LinkedHashMap<>();
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) {
 			return result;
 		}
 
-		LazyOptional<ICuriosItemHandler> lazy = CuriosApi.getCuriosInventory(mc.player);
-		ICuriosItemHandler handler = lazy.resolve().orElse(null);
-		if (handler == null) {
+		CuriosClientCompat.CuriosView view = CuriosClientCompat.readCurios(mc.player);
+		if (!view.present) {
 			return result;
 		}
 
-		for (Map.Entry<String, Integer> e : sizes.entrySet()) {
-			String id = e.getKey();
-			int expected = e.getValue();
-			ItemStack[] stacks = result.get(id);
-
-			Optional<ICurioStacksHandler> stacksOpt = handler.getStacksHandler(id);
-			if (stacksOpt.isPresent()) {
-				ICurioStacksHandler sh = stacksOpt.get();
-				IDynamicStackHandler dyn = sh.getStacks();
-				int available = Math.min(expected, dyn.getSlots());
-				for (int i = 0; i < available; i++) {
-					ItemStack s = dyn.getStackInSlot(i);
-					stacks[i] = s == null ? ItemStack.EMPTY : s;
-				}
+		for (CuriosClientCompat.CurioGroup group : view.groups) {
+			List<ItemStack> stacks = group.stacks;
+			int size = Math.max(1, stacks.size());
+			ItemStack[] arr = new ItemStack[size];
+			for (int i = 0; i < size; i++) {
+				ItemStack stack = stacks.get(i);
+				arr[i] = stack == null ? ItemStack.EMPTY : stack;
 			}
+			result.put(group.identifier, arr);
 		}
 		return result;
 	}

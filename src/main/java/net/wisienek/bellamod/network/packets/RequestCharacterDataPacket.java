@@ -6,6 +6,8 @@ import net.minecraftforge.network.NetworkEvent;
 import net.wisienek.bellamod.data.CharacterDataManager;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.network.NetworkHandler;
+import net.wisienek.bellamod.util.CuriosLayoutLoader;
+import net.wisienek.bellamod.util.CuriosSnapshotUtil;
 
 import java.util.function.Supplier;
 
@@ -28,7 +30,13 @@ public class RequestCharacterDataPacket {
 				return;
 
 			PlayerCharacterData data = CharacterDataManager.getInstance().getOrCreateData(player.getUUID());
-			NetworkHandler.sendToClient(player, new SyncCharacterDataPacket(data));
+			var curiosSnapshot = CuriosSnapshotUtil.createSnapshot(player);
+			var server = player.getServer();
+			var layout = server != null
+					? CuriosLayoutLoader.loadFromServer(server.getResourceManager())
+					: java.util.Optional.<net.minecraft.nbt.CompoundTag>empty();
+			NetworkHandler.sendToClient(player, new SyncCharacterDataPacket(data, false, curiosSnapshot,
+					layout.orElse(null)));
 		});
 		ctx.get().setPacketHandled(true);
 	}

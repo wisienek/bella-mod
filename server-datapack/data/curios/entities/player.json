@@ -5,35 +5,35 @@
   "slots": [
     {
       "type": "helm",
-      "amount": 4
+      "amount": 6
     },
     {
       "type": "gorget",
-      "amount": 4
+      "amount": 6
     },
     {
       "type": "pauldron",
-      "amount": 4
+      "amount": 6
     },
     {
       "type": "bracer",
-      "amount": 4
+      "amount": 6
     },
     {
       "type": "gloves",
-      "amount": 4
+      "amount": 6
     },
     {
       "type": "cuirass",
-      "amount": 4
+      "amount": 6
     },
     {
       "type": "tassets",
-      "amount": 4
+      "amount": 6
     },
     {
       "type": "boots_extra",
-      "amount": 4
+      "amount": 6
     },
     {
       "type": "belt",
