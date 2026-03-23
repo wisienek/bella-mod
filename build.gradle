@@ -135,6 +135,9 @@ jar {
 
 jar.finalizedBy('reobfJar')
 
+def serverDir = file("C:/Users/x/Desktop/bv2")
+def clientModsDir = file("C:/Users/x/curseforge/minecraft/Instances/bello v2/mods")
+
 task copyToModsDirectories {
     doLast {
         def reobfJarFile = file("${buildDir}/reobfJar/output.jar")
@@ -143,25 +146,13 @@ task copyToModsDirectories {
         def jarFile = reobfJarFile.exists() ? reobfJarFile : libsJarFile
         
         if (jarFile.exists()) {
-            def targetDir1 = file("C:/Users/x/curseforge/minecraft/Instances/bello v2/mods")
-            def targetDir2 = file("C:/Users/x/Desktop/bv2/mods")
-            
-            targetDir1.mkdirs()
-            targetDir2.mkdirs()
-            
-            copy {
-                from jarFile
-                into targetDir1
-                rename { "${mod_id}-${version}.jar" }
-            }
-            
-            copy {
-                from jarFile
-                into targetDir2
-                rename { "${mod_id}-${version}.jar" }
-            }
-            
-            println "Copied ${jarFile.name} to mod directories"
+            def clientMods = clientModsDir
+            def serverMods = file("${serverDir}/mods")
+            clientMods.mkdirs()
+            serverMods.mkdirs()
+            copy { from jarFile; into clientMods; rename { "${mod_id}-${version}.jar" } }
+            copy { from jarFile; into serverMods; rename { "${mod_id}-${version}.jar" } }
+            println "Copied ${jarFile.name} to client (bello v2) and server (bv2) mods"
         } else {
             println "Warning: JAR file not found. Tried: ${reobfJarFile} and ${libsJarFile}"
         }
@@ -179,6 +170,7 @@ afterEvaluate {
             dependsOn 'reobfJar'
         }
     }
+    
 }
 
 publishing {
