@@ -33,6 +33,14 @@ import net.wisienek.bellamod.network.packets.SyncServerConfigPacket;
 import net.wisienek.bellamod.network.packets.UpdateServerConfigPacket;
 import net.wisienek.bellamod.network.packets.RequestInitialSkillPointsPacket;
 import net.wisienek.bellamod.network.packets.SyncInitialSkillPointsPacket;
+import net.wisienek.bellamod.network.packets.TraderActionPacket;
+import net.wisienek.bellamod.network.packets.TraderActionResultPacket;
+import net.wisienek.bellamod.network.packets.OpenNpcAdminPanelPacket;
+import net.wisienek.bellamod.network.packets.SpawnTraderPacket;
+import net.wisienek.bellamod.network.packets.RequestTraderEditPacket;
+import net.wisienek.bellamod.network.packets.SaveTraderOffersPacket;
+import net.wisienek.bellamod.network.packets.OpenTraderEditPacket;
+import net.wisienek.bellamod.network.packets.UpdateTraderNamePacket;
 
 public class NetworkHandler {
 
@@ -198,6 +206,54 @@ public class NetworkHandler {
 				.decoder(SyncInitialSkillPointsPacket::decode)
 				.encoder(SyncInitialSkillPointsPacket::encode)
 				.consumerMainThread(SyncInitialSkillPointsPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(TraderActionPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(TraderActionPacket::decode)
+				.encoder(TraderActionPacket::encode)
+				.consumerMainThread(TraderActionPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(TraderActionResultPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+				.decoder(TraderActionResultPacket::decode)
+				.encoder(TraderActionResultPacket::encode)
+				.consumerMainThread(TraderActionResultPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(OpenNpcAdminPanelPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+				.decoder(OpenNpcAdminPanelPacket::decode)
+				.encoder(OpenNpcAdminPanelPacket::encode)
+				.consumerMainThread(OpenNpcAdminPanelPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(SpawnTraderPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(SpawnTraderPacket::decode)
+				.encoder(SpawnTraderPacket::encode)
+				.consumerMainThread(SpawnTraderPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(RequestTraderEditPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(RequestTraderEditPacket::decode)
+				.encoder(RequestTraderEditPacket::encode)
+				.consumerMainThread(RequestTraderEditPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(SaveTraderOffersPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(SaveTraderOffersPacket::decode)
+				.encoder(SaveTraderOffersPacket::encode)
+				.consumerMainThread(SaveTraderOffersPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(OpenTraderEditPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+				.decoder(OpenTraderEditPacket::decode)
+				.encoder(OpenTraderEditPacket::encode)
+				.consumerMainThread(OpenTraderEditPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(UpdateTraderNamePacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(UpdateTraderNamePacket::decode)
+				.encoder(UpdateTraderNamePacket::encode)
+				.consumerMainThread(UpdateTraderNamePacket::handle)
 				.add();
 
 		BellaMod.LOGGER.info("Registered {} network packets", packetId);

@@ -2,13 +2,19 @@ package net.wisienek.bellamod;
 
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
@@ -19,7 +25,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DataPackRegistryEvent;
 import java.util.ArrayList;
@@ -27,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import net.minecraft.world.InteractionResult;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.CharacterDataManager;
@@ -34,11 +40,18 @@ import net.wisienek.bellamod.data.PlayerCharacterData;
 import net.wisienek.bellamod.data.ModRegistries;
 import net.wisienek.bellamod.data.RaceTemplate;
 import net.wisienek.bellamod.data.RaceTemplateManager;
+import net.wisienek.bellamod.entity.ModEntities;
+import net.wisienek.bellamod.entity.TraderEntity;
+import net.wisienek.bellamod.entity.client.TraderRenderer;
+import net.wisienek.bellamod.item.ModItems;
+import net.wisienek.bellamod.menu.ModMenuTypes;
 import net.wisienek.bellamod.network.NetworkHandler;
+import net.wisienek.bellamod.network.packets.OpenNpcAdminPanelPacket;
 import net.wisienek.bellamod.network.packets.SyncAbilityTemplatesPacket;
 import net.wisienek.bellamod.network.packets.SyncCharacterDataPacket;
 import net.wisienek.bellamod.network.packets.SyncRaceTemplatesPacket;
 import net.wisienek.bellamod.config.ServerConfig;
+import net.wisienek.bellamod.trader.TraderOfferManager;
 import net.wisienek.bellamod.util.AbilityTemplateFileManager;
 import net.wisienek.bellamod.util.CuriosLoreValidator;
 import net.wisienek.bellamod.util.CuriosSnapshotUtil;
@@ -48,9 +61,13 @@ import net.wisienek.bellamod.util.RaceTemplateFileManager;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.type.ISlotType;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
+import net.wisienek.bellamod.client.gui.screens.TraderEditScreen;
+import net.wisienek.bellamod.client.gui.screens.TraderScreen;
 import net.wisienek.bellamod.commands.AdminPanelCommand;
 import net.wisienek.bellamod.commands.CurioNbtCommand;
 import net.wisienek.bellamod.commands.ResetCharacterCommand;
+import net.wisienek.bellamod.commands.BridgeTestCommand;
+import net.wisienek.bellamod.commands.TraderCommand;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
 import org.slf4j.Logger;
@@ -60,6 +77,21 @@ public class BellaMod {
 	public static final String MOD_ID = "bellamod";
 	public static final Logger LOGGER = LogUtils.getLogger();
 
+	public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS = DeferredRegister
+			.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
+
+	public static final RegistryObject<CreativeModeTab> BELLA_TAB = CREATIVE_TABS.register("bella_tab",
+			() -> CreativeModeTab.builder()
+					.title(net.minecraft.network.chat.Component.translatable("itemGroup.bellamod.bella_tab"))
+					.icon(() -> new net.minecraft.world.item.ItemStack(ModItems.AUREN.get()))
+					.displayItems((params, output) -> {
+						output.accept(ModItems.KOGA.get());
+						output.accept(ModItems.LOREN.get());
+						output.accept(ModItems.AUREN.get());
+						output.accept(ModItems.ADMIN_TOOL.get());
+					})
+					.build());
+
 	public BellaMod() {
 		IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
 
@@ -67,11 +99,16 @@ public class BellaMod {
 
 		modEventBus.addListener(this::commonSetup);
 		modEventBus.addListener(BellaMod::onNewDataPackRegistry);
+		modEventBus.addListener(BellaMod::onEntityAttributeCreation);
 
 		MinecraftForge.EVENT_BUS.register(this);
 		MinecraftForge.EVENT_BUS.register(new ServerEventHandler());
 		MinecraftForge.EVENT_BUS.register(DynamicCurioProvider.class);
-		modEventBus.addListener(this::addCreative);
+
+		ModItems.register(modEventBus);
+		CREATIVE_TABS.register(modEventBus);
+		ModEntities.register(modEventBus);
+		ModMenuTypes.register(modEventBus);
 
 		LOGGER.info("BellaMod initializing...");
 	}
@@ -100,12 +137,16 @@ public class BellaMod {
 				"Race templates data pack registry registered. Files should be in: data/bellamod/bellamod/race_templates/");
 	}
 
-	private void addCreative(BuildCreativeModeTabContentsEvent event) {
+	public static void onEntityAttributeCreation(EntityAttributeCreationEvent event) {
+		event.put(ModEntities.TRADER.get(), TraderEntity.createAttributes().build());
 	}
 
 	@SubscribeEvent
 	public void onServerStarting(ServerStartingEvent event) {
 		LOGGER.info("BellaMod server starting - initializing data managers");
+
+		TraderOfferManager.getInstance().initialize(
+				event.getServer().getServerDirectory().toPath().resolve("config"));
 
 		PermissionHandler.initialize();
 		CharacterDataManager.getInstance().initialize(event.getServer());
@@ -234,16 +275,32 @@ public class BellaMod {
 
 		@SubscribeEvent
 		public void onPlayerInteractEntity(PlayerInteractEvent.EntityInteract event) {
-			if (event.getTarget() instanceof Player targetPlayer && event.getEntity() instanceof ServerPlayer player) {
-				if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND &&
-						player.getMainHandItem().isEmpty()) {
-					PlayerCharacterData targetData = CharacterDataManager.getInstance()
-							.getOrCreateData(targetPlayer.getUUID());
-					boolean isAdmin = PermissionHandler.canOpenAdminPanel(player);
-					NetworkHandler.sendToClient(player, new SyncCharacterDataPacket(targetData, isAdmin,
-							CuriosSnapshotUtil.createSnapshot(targetPlayer)));
+			if (!(event.getEntity() instanceof ServerPlayer player))
+				return;
+			if (event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND)
+				return;
+
+			// Admin tool on trader → open admin panel
+			if (event.getTarget() instanceof TraderEntity trader) {
+				if (player.getMainHandItem().is(ModItems.ADMIN_TOOL.get()) && PermissionHandler.isAdmin(player)) {
+					String nameRaw = trader.getCustomNameRaw();
+					String name = nameRaw.isEmpty() ? trader.getTraderId() : nameRaw;
+					NetworkHandler.sendToClient(player,
+							new OpenNpcAdminPanelPacket(trader.getTraderId(), trader.getId(), name));
 					event.setCanceled(true);
+					event.setCancellationResult(InteractionResult.SUCCESS);
 				}
+				return;
+			}
+
+			// Player inspecting another player (existing behaviour)
+			if (event.getTarget() instanceof Player targetPlayer && player.getMainHandItem().isEmpty()) {
+				PlayerCharacterData targetData = CharacterDataManager.getInstance()
+						.getOrCreateData(targetPlayer.getUUID());
+				boolean isAdmin = PermissionHandler.canOpenAdminPanel(player);
+				NetworkHandler.sendToClient(player, new SyncCharacterDataPacket(targetData, isAdmin,
+						CuriosSnapshotUtil.createSnapshot(targetPlayer)));
+				event.setCanceled(true);
 			}
 		}
 
@@ -252,6 +309,8 @@ public class BellaMod {
 			AdminPanelCommand.register(event.getDispatcher());
 			ResetCharacterCommand.register(event.getDispatcher());
 			CurioNbtCommand.register(event.getDispatcher());
+			TraderCommand.register(event.getDispatcher());
+			BridgeTestCommand.register(event.getDispatcher());
 		}
 	}
 
@@ -260,6 +319,24 @@ public class BellaMod {
 		@SubscribeEvent
 		public static void onClientSetup(FMLClientSetupEvent event) {
 			LOGGER.info("BellaMod client setup");
+			event.enqueueWork(() -> {
+				MenuScreens.register(
+						ModMenuTypes.TRADER.get(),
+						TraderScreen::new);
+				MenuScreens.register(
+						ModMenuTypes.TRADER_EDIT.get(),
+						TraderEditScreen::new);
+			});
+		}
+
+		@SubscribeEvent
+		public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+			event.registerEntityRenderer(ModEntities.TRADER.get(), TraderRenderer::new);
+		}
+
+		@SubscribeEvent
+		public static void onRegisterItemColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
+			event.register((stack, tintIndex) -> tintIndex == 0 ? 0x9933FF : -1, ModItems.ADMIN_TOOL.get());
 		}
 	}
 
