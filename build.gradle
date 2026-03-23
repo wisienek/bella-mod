@@ -135,19 +135,26 @@ jar {
 
 jar.finalizedBy('reobfJar')
 
-def serverDir = file("C:/Users/x/Desktop/bv2")
-def clientModsDir = file("C:/Users/x/curseforge/minecraft/Instances/bello v2/mods")
+def runningOnCi = System.getenv('CI')?.toBoolean() ?: false
+def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
+def serverDirPath = (findProperty('localServerDir') ?: (isWindows ? "C:/Users/x/Desktop/bv2" : null))
+def clientModsDirPath = (findProperty('localClientModsDir') ?: (isWindows ? "C:/Users/x/curseforge/minecraft/Instances/bello v2/mods" : null))
 
 task copyToModsDirectories {
     doLast {
+        if (!serverDirPath || !clientModsDirPath) {
+            println "Skipping copyToModsDirectories: local paths are not configured for this environment."
+            return
+        }
+
         def reobfJarFile = file("${buildDir}/reobfJar/output.jar")
         def libsJarFile = file("${buildDir}/libs/${mod_id}-${version}.jar")
         
         def jarFile = reobfJarFile.exists() ? reobfJarFile : libsJarFile
         
         if (jarFile.exists()) {
-            def clientMods = clientModsDir
-            def serverMods = file("${serverDir}/mods")
+            def clientMods = file(clientModsDirPath)
+            def serverMods = file("${serverDirPath}/mods")
             clientMods.mkdirs()
             serverMods.mkdirs()
             copy { from jarFile; into clientMods; rename { "${mod_id}-${version}.jar" } }
@@ -162,8 +169,7 @@ task copyToModsDirectories {
 afterEvaluate {
     def reobfJarTask = tasks.findByName('reobfJar')
     if (reobfJarTask != null) {
-        def runningOnCi = System.getenv('CI')?.toBoolean() ?: false
-        if (!runningOnCi) {
+        if (!runningOnCi && serverDirPath && clientModsDirPath) {
             reobfJarTask.finalizedBy 'copyToModsDirectories'
         }
         tasks.named('copyToModsDirectories').configure {
