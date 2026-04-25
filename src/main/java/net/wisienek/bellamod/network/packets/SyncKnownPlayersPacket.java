@@ -5,12 +5,11 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.GameProfileCache;
-import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.network.NetworkEvent;
 import net.wisienek.bellamod.client.ClientKnownPlayersCache;
+import net.wisienek.bellamod.data.CharacterDataManager;
 import net.wisienek.bellamod.network.NetworkHandler;
 
-import java.io.File;
 import java.util.*;
 import java.util.function.Supplier;
 
@@ -65,34 +64,19 @@ public class SyncKnownPlayersPacket {
             onlineNames.add(name.toLowerCase());
         }
 
-        File dataDir = new File(server.getWorldPath(LevelResource.ROOT).toFile(), "bellamod_characters");
-        if (dataDir.isDirectory()) {
-            File[] files = dataDir.listFiles((dir, name) -> name.endsWith(".json") || name.endsWith(".dat"));
-            if (files != null) {
-                GameProfileCache profileCache = server.getProfileCache();
-                for (File f : files) {
-                    String fileName = f.getName();
-                    int dotIndex = fileName.lastIndexOf('.');
-                    String uuidStr = fileName.substring(0, dotIndex);
-                    try {
-                        UUID uuid = UUID.fromString(uuidStr);
-                        if (!map.containsKey(uuid)) {
-                            String resolvedName = "";
-                            if (profileCache != null) {
-                                Optional<GameProfile> profile = profileCache.get(uuid);
-                                if (profile.isPresent()) {
-                                    resolvedName = profile.get().getName();
-                                }
-                            }
-                            if (!resolvedName.isEmpty() && onlineNames.contains(resolvedName.toLowerCase())) {
-                                continue;
-                            }
-                            map.put(uuid, new KnownPlayer(uuid, resolvedName, false));
-                        }
-                    } catch (IllegalArgumentException ignored) {
-                    }
-                }
+        GameProfileCache profileCache = server.getProfileCache();
+        for (UUID uuid : CharacterDataManager.getInstance().listCharacterFileUUIDs()) {
+            if (map.containsKey(uuid))
+                continue;
+            String resolvedName = "";
+            if (profileCache != null) {
+                Optional<GameProfile> profile = profileCache.get(uuid);
+                if (profile.isPresent())
+                    resolvedName = profile.get().getName();
             }
+            if (!resolvedName.isEmpty() && onlineNames.contains(resolvedName.toLowerCase()))
+                continue;
+            map.put(uuid, new KnownPlayer(uuid, resolvedName, false));
         }
 
         return new ArrayList<>(map.values());

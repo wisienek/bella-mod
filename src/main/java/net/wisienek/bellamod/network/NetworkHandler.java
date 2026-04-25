@@ -39,8 +39,10 @@ import net.wisienek.bellamod.network.packets.OpenNpcAdminPanelPacket;
 import net.wisienek.bellamod.network.packets.SpawnTraderPacket;
 import net.wisienek.bellamod.network.packets.RequestTraderEditPacket;
 import net.wisienek.bellamod.network.packets.SaveTraderOffersPacket;
-import net.wisienek.bellamod.network.packets.OpenTraderEditPacket;
 import net.wisienek.bellamod.network.packets.UpdateTraderNamePacket;
+import net.wisienek.bellamod.network.packets.TraderManagePacket;
+import net.wisienek.bellamod.network.packets.BatchApplyAbilityPacket;
+import net.wisienek.bellamod.network.packets.PlaceTraderFromShardPacket;
 
 public class NetworkHandler {
 
@@ -244,16 +246,28 @@ public class NetworkHandler {
 				.consumerMainThread(SaveTraderOffersPacket::handle)
 				.add();
 
-		INSTANCE.messageBuilder(OpenTraderEditPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
-				.decoder(OpenTraderEditPacket::decode)
-				.encoder(OpenTraderEditPacket::encode)
-				.consumerMainThread(OpenTraderEditPacket::handle)
-				.add();
-
 		INSTANCE.messageBuilder(UpdateTraderNamePacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
 				.decoder(UpdateTraderNamePacket::decode)
 				.encoder(UpdateTraderNamePacket::encode)
 				.consumerMainThread(UpdateTraderNamePacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(TraderManagePacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(TraderManagePacket::decode)
+				.encoder(TraderManagePacket::encode)
+				.consumerMainThread(TraderManagePacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(PlaceTraderFromShardPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(PlaceTraderFromShardPacket::decode)
+				.encoder(PlaceTraderFromShardPacket::encode)
+				.consumerMainThread(PlaceTraderFromShardPacket::handle)
+				.add();
+
+		INSTANCE.messageBuilder(BatchApplyAbilityPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+				.decoder(BatchApplyAbilityPacket::decode)
+				.encoder(BatchApplyAbilityPacket::encode)
+				.consumerMainThread(BatchApplyAbilityPacket::handle)
 				.add();
 
 		BellaMod.LOGGER.info("Registered {} network packets", packetId);

@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 import net.wisienek.bellamod.BellaMod;
+import net.wisienek.bellamod.config.ServerConfig;
 import net.wisienek.bellamod.data.AbilityStatus;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
@@ -44,139 +45,97 @@ public class RequestAbilityPacket {
                 return;
 
             PlayerCharacterData data = CharacterDataManager.getInstance().getOrCreateData(player.getUUID());
-            AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
-            AbilityTemplate template = manager.get(packet.templateId);
-
-            if (template == null) {
-                // Template not found
+            AbilityTemplate template = AbilityTemplateManager.getInstance().get(packet.templateId);
+            if (template == null)
                 return;
-            }
 
             if (!template.isWhitelisted(player.getUUID())) {
-                player.sendSystemMessage(Component.translatable(
-                        "bellamod.ability.selection.error.not_whitelisted"));
+                player.sendSystemMessage(Component.translatable("bellamod.ability.selection.error.not_whitelisted"));
                 return;
             }
 
-            if (data.hasAnyPendingAbility()) {
+            int limit = ServerConfig.getMaxPendingAbilities();
+            if (limit >= 0 && data.getPendingAbilityCount() >= limit) {
                 player.sendSystemMessage(Component.translatable(
-                        "bellamod.ability.selection.error.one_pending_at_a_time"));
+                        "bellamod.ability.selection.error.pending_limit_reached", limit));
                 return;
+            }
+
+            CharacterAbility existing = packet.isLevelUp ? findExisting(data, packet.templateId) : null;
+
+            if (packet.isLevelUp) {
+                if (existing == null || existing.getLevel() >= packet.level || packet.level > 5)
+                    return;
             }
 
             int cumulativeCost = 0;
-            for (int i = 1; i <= packet.level; i++) {
+            for (int i = 1; i <= packet.level; i++)
                 cumulativeCost += template.calculateCost(i);
-            }
+            int costToPay = (packet.isLevelUp && existing != null) ? cumulativeCost - existing.getCost()
+                    : cumulativeCost;
 
-            int costToPay = cumulativeCost;
-            if (packet.isLevelUp) {
-                CharacterAbility existing = data.getAbilities().stream()
-                        .filter(a -> packet.templateId.equals(a.getTemplateId()))
-                        .findFirst()
-                        .orElse(null);
-                if (existing != null) {
-                    costToPay = cumulativeCost - existing.getCost();
-                }
-            }
-
-            if (data.getAvailableSkillPoints() < costToPay) {
+            if (data.getAvailableSkillPoints() < costToPay)
                 return;
-            }
+
+            boolean needsApproval = !template.getWhitelist().isEmpty() || packet.level >= 4;
+            AbilityStatus newStatus = needsApproval ? AbilityStatus.PENDING : AbilityStatus.APPROVED;
 
             data.setAvailableSkillPoints(data.getAvailableSkillPoints() - costToPay);
 
-            boolean needsApproval;
-            if (!template.getWhitelist().isEmpty()) {
-                needsApproval = true;
-            } else {
-                needsApproval = (packet.level >= 4);
-            }
-
             if (packet.isLevelUp) {
-                // Level up existing ability
-                CharacterAbility existing = data.getAbilities().stream()
-                        .filter(a -> packet.templateId.equals(a.getTemplateId()))
-                        .findFirst()
-                        .orElse(null);
-
-                if (existing != null) {
-                    try {
-                        int currentLevel = existing.getLevel();
-                        if (currentLevel >= packet.level || packet.level > 5) {
-                            // Invalid level
-                            return;
-                        }
-                        existing.setLevel(packet.level);
-                        existing.setCost(cumulativeCost);
-                        existing.setStrengthModifier(template.calculateStrength(packet.level));
-                        existing.setAgilityModifier(template.calculateAgility(packet.level));
-                        existing.setIntelligenceModifier(template.calculateIntelligence(packet.level));
-                        AbilityStatus newStatus = needsApproval
-                                ? AbilityStatus.PENDING
-                                : AbilityStatus.APPROVED;
-                        existing.setStatus(newStatus);
-
-                        if (newStatus == AbilityStatus.PENDING) {
-                            BellaMod.LOGGER.info("Player {} applied for ability level up: {} (level {} -> {})",
-                                    player.getName().getString(), template.getName(), currentLevel, packet.level);
-                        } else {
-                            BellaMod.LOGGER.info("Player {} auto-approved ability level up: {} (level {} -> {})",
-                                    player.getName().getString(), template.getName(), currentLevel, packet.level);
-                        }
-                    } catch (Exception e) {
-                        BellaMod.LOGGER.error("Error leveling up ability", e);
-                        return;
-                    }
-                } else {
-                    // Ability not found
-                    return;
-                }
+                applyLevelUp(existing, template, packet.level, cumulativeCost, newStatus, player);
             } else {
-                // Create new ability
-                // Remove any existing pending applications for this template (only store last)
-                // This ensures we don't have duplicate pending requests for the same template
-                data.getAbilities().removeIf(a -> {
-                    String id = a.getTemplateId();
-                    return packet.templateId.equals(id) && a.getStatus() == AbilityStatus.PENDING;
-                });
-
-                CharacterAbility ability = template.createAbility(packet.level);
-                try {
-                    ability.setCost(cumulativeCost);
-
-                    AbilityStatus newStatus = needsApproval
-                            ? AbilityStatus.PENDING
-                            : AbilityStatus.APPROVED;
-                    ability.setStatus(newStatus);
-
-                    if (newStatus == AbilityStatus.PENDING) {
-                        BellaMod.LOGGER.info("Player {} applied for ability: {} (level {})",
-                                player.getName().getString(), template.getName(), packet.level);
-                    } else {
-                        BellaMod.LOGGER.info("Player {} auto-approved ability: {} (level {})",
-                                player.getName().getString(), template.getName(), packet.level);
-                    }
-                } catch (Exception e) {
-                    BellaMod.LOGGER.error("Error setting ability status", e);
-                }
-                data.addAbility(ability);
-
-                // Store cooldown only for abilities that need approval (whitelisted abilities)
-                // Default abilities don't have cooldown since levels 1-3 are auto-approved
-                if (needsApproval && !template.getWhitelist().isEmpty()) {
-                    data.setLastApplicationTime(packet.templateId, System.currentTimeMillis());
-                }
+                applyNew(data, template, packet, cumulativeCost, newStatus, needsApproval, player);
             }
 
-            try {
-                data.recalculateStats();
-            } catch (Exception e) {
-                net.wisienek.bellamod.BellaMod.LOGGER.error("Error recalculating stats", e);
-            }
+            data.recalculateStats();
             CharacterDataManager.getInstance().saveData(player.getUUID());
             NetworkHandler.sendToClient(player, new SyncCharacterDataPacket(data));
         });
         ctx.get().setPacketHandled(true);
+    }
+
+    private static CharacterAbility findExisting(PlayerCharacterData data, String templateId) {
+        return data.getAbilities().stream()
+                .filter(a -> templateId.equals(a.getTemplateId()))
+                .findFirst().orElse(null);
+    }
+
+    private static void applyLevelUp(CharacterAbility existing, AbilityTemplate template, int level,
+            int cumulativeCost, AbilityStatus status, ServerPlayer player) {
+        int fromLevel = existing.getLevel();
+        existing.setLevel(level);
+        existing.setCost(cumulativeCost);
+        existing.setStrengthModifier(template.calculateStrength(level));
+        existing.setAgilityModifier(template.calculateAgility(level));
+        existing.setIntelligenceModifier(template.calculateIntelligence(level));
+        existing.setStatus(status);
+        if (status == AbilityStatus.PENDING) {
+            BellaMod.LOGGER.info("Player {} applied for ability level up: {} (level {} -> {})",
+                    player.getName().getString(), template.getName(), fromLevel, level);
+        } else {
+            BellaMod.LOGGER.info("Player {} auto-approved ability level up: {} (level {} -> {})",
+                    player.getName().getString(), template.getName(), fromLevel, level);
+        }
+    }
+
+    private static void applyNew(PlayerCharacterData data, AbilityTemplate template, RequestAbilityPacket packet,
+            int cumulativeCost, AbilityStatus status, boolean needsApproval, ServerPlayer player) {
+        data.getAbilities().removeIf(a -> packet.templateId.equals(a.getTemplateId())
+                && a.getStatus() == AbilityStatus.PENDING);
+        CharacterAbility ability = template.createAbility(packet.level);
+        ability.setCost(cumulativeCost);
+        ability.setStatus(status);
+        data.addAbility(ability);
+        if (needsApproval && !template.getWhitelist().isEmpty()) {
+            data.setLastApplicationTime(packet.templateId, System.currentTimeMillis());
+        }
+        if (status == AbilityStatus.PENDING) {
+            BellaMod.LOGGER.info("Player {} applied for ability: {} (level {})",
+                    player.getName().getString(), template.getName(), packet.level);
+        } else {
+            BellaMod.LOGGER.info("Player {} auto-approved ability: {} (level {})",
+                    player.getName().getString(), template.getName(), packet.level);
+        }
     }
 }

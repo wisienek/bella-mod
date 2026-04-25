@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -195,5 +196,27 @@ public class CharacterDataManager {
 	 */
 	public Map<UUID, PlayerCharacterData> getAllLoadedData() {
 		return new HashMap<>(characterData);
+	}
+
+	/**
+	 * Returns all UUIDs that have a character file on disk.
+	 * Used to include offline players in admin sync packets.
+	 */
+	public List<UUID> listCharacterFileUUIDs() {
+		if (dataFolder == null || !dataFolder.isDirectory())
+			return List.of();
+		File[] files = dataFolder.listFiles((dir, name) -> name.endsWith(".json") || name.endsWith(".dat"));
+		if (files == null)
+			return List.of();
+		List<UUID> result = new java.util.ArrayList<>();
+		for (File f : files) {
+			String name = f.getName();
+			String uuidStr = name.substring(0, name.lastIndexOf('.'));
+			try {
+				result.add(UUID.fromString(uuidStr));
+			} catch (IllegalArgumentException ignored) {
+			}
+		}
+		return result;
 	}
 }

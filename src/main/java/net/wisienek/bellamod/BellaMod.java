@@ -120,7 +120,6 @@ public class BellaMod {
 			NetworkHandler.register();
 			CuriosLoreValidator.register();
 		});
-		PermissionHandler.initialize();
 	}
 
 	public static void onNewDataPackRegistry(DataPackRegistryEvent.NewRegistry event) {
@@ -148,7 +147,6 @@ public class BellaMod {
 		TraderOfferManager.getInstance().initialize(
 				event.getServer().getServerDirectory().toPath().resolve("config"));
 
-		PermissionHandler.initialize();
 		CharacterDataManager.getInstance().initialize(event.getServer());
 		AbilityTemplateFileManager.copyDefaultTemplates(event.getServer());
 		AbilityTemplateFileManager.handleDeletedAbilities(event.getServer());

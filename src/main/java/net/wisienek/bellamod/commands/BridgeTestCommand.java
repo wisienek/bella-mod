@@ -32,7 +32,7 @@ public class BridgeTestCommand {
                             player.sendSystemMessage(Component.literal("§7Primary group: " + group));
                         }
                         return 1;
-                    } catch (IllegalStateException e) {
+                    } catch (Throwable e) {
                         player.sendSystemMessage(Component.literal("§cBridge error: " + e.getMessage()));
                         return 0;
                     }

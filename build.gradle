@@ -95,6 +95,7 @@ repositories {
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
+    compileOnly "com.mojang:brigadier:1.0.18"
     compileOnly "net.luckperms:api:5.4"
     compileOnly "top.theillusivec4.curios:curios-forge:${curios_version}:api"
 

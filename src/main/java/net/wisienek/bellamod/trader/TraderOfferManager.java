@@ -69,6 +69,18 @@ public class TraderOfferManager {
         save(traderId, Collections.emptyList());
     }
 
+    public void deleteOffers(String traderId) {
+        offers.remove(traderId);
+        if (configDir == null)
+            return;
+        Path path = configDir.resolve(traderId + ".json");
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            BellaMod.LOGGER.warn("Could not delete offer file for trader '{}': {}", traderId, e.getMessage());
+        }
+    }
+
     public Set<String> getAllTraderIds() {
         return offers.keySet();
     }
@@ -95,7 +107,7 @@ public class TraderOfferManager {
             JsonArray arr = JsonParser.parseString(json).getAsJsonArray();
             List<TraderOffer> list = new ArrayList<>();
             for (JsonElement el : arr) {
-                list.add(deserialize(el.getAsJsonObject()));
+                list.add(deserializeOffer(el.getAsJsonObject()));
             }
             offers.put(traderId, list);
             BellaMod.LOGGER.info("Loaded {} offers for trader '{}'", list.size(), traderId);
@@ -110,7 +122,7 @@ public class TraderOfferManager {
         Path path = configDir.resolve(traderId + ".json");
         JsonArray arr = new JsonArray();
         for (TraderOffer offer : offerList) {
-            arr.add(serialize(offer));
+            arr.add(serializeOffer(offer));
         }
         try {
             Files.writeString(path, new GsonBuilder().setPrettyPrinting().create().toJson(arr));
@@ -119,7 +131,7 @@ public class TraderOfferManager {
         }
     }
 
-    private TraderOffer deserialize(JsonObject obj) {
+    public TraderOffer deserializeOffer(JsonObject obj) {
         boolean enabled = !obj.has("enabled") || obj.get("enabled").getAsBoolean();
 
         // New format: "inputs" / "outputs" arrays
@@ -171,7 +183,7 @@ public class TraderOfferManager {
         return slots;
     }
 
-    private JsonObject serialize(TraderOffer offer) {
+    public JsonObject serializeOffer(TraderOffer offer) {
         JsonObject obj = new JsonObject();
         obj.addProperty("enabled", offer.isEnabled());
         obj.add("inputs", serializeSlots(offer.getInputSlots()));

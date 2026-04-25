@@ -195,7 +195,7 @@ public class AdminStatsTabContent {
         g.enableScissor(clipX1, adjustedClipY1, clipX2, clipY2);
 
         int innerY = clipY1 - scroll;
-        int buttonX = clipX2 - 50;
+        int buttonX = clipX2 - 62;
 
         if (abilities.isEmpty()) {
             g.drawString(Minecraft.getInstance().font, Component.translatable("bellamod.character.stats.no_abilities"),
@@ -291,7 +291,7 @@ public class AdminStatsTabContent {
 
                         if (status == AbilityStatus.PENDING) {
                             int btnY = innerY;
-                            int btnHeight = 14; // Slightly taller to avoid clipping
+                            int btnHeight = 14;
                             if (btnY + btnHeight >= clipY1 && btnY < clipY2) {
                                 Button approveBtn = Button
                                         .builder(Component.translatable("bellamod.admin.stats.approve_button"),
@@ -319,14 +319,34 @@ public class AdminStatsTabContent {
 
                         if (status == AbilityStatus.APPROVED) {
                             int btnY = innerY;
-                            int btnHeight = 14; // Slightly taller to avoid clipping
+                            int btnHeight = 14;
                             if (btnY + btnHeight >= clipY1 && btnY < clipY2) {
+                                Button levelUpBtn = Button
+                                        .builder(Component.translatable("bellamod.admin.stats.level_up_button"),
+                                                b -> levelUpAbility(ability.getId()))
+                                        .bounds(buttonX, btnY, 18, btnHeight)
+                                        .tooltip(Tooltip.create(Component.translatable("bellamod.admin.stats.level_up_ability")))
+                                        .build();
+                                levelUpBtn.setFGColor(0xFF55FF55);
+                                levelUpBtn.active = ability.getLevel() < 5;
+                                screen.addPublicWidget(levelUpBtn);
+                                abilityButtons.add(new AbilityActionButton(levelUpBtn));
+
+                                Button levelDownBtn = Button
+                                        .builder(Component.translatable("bellamod.admin.stats.level_down_button"),
+                                                b -> levelDownAbility(ability.getId()))
+                                        .bounds(buttonX + 20, btnY, 18, btnHeight)
+                                        .tooltip(Tooltip.create(Component.translatable("bellamod.admin.stats.level_down_ability")))
+                                        .build();
+                                levelDownBtn.setFGColor(0xFFFFAA00);
+                                screen.addPublicWidget(levelDownBtn);
+                                abilityButtons.add(new AbilityActionButton(levelDownBtn));
+
                                 Button removeBtn = Button
                                         .builder(Component.translatable("bellamod.admin.stats.remove_button"),
                                                 b -> removeAbility(ability.getId()))
-                                        .bounds(buttonX + 20, btnY, 18, btnHeight)
-                                        .tooltip(Tooltip
-                                                .create(Component.translatable("bellamod.admin.stats.remove_ability")))
+                                        .bounds(buttonX + 40, btnY, 18, btnHeight)
+                                        .tooltip(Tooltip.create(Component.translatable("bellamod.admin.stats.remove_ability")))
                                         .build();
                                 removeBtn.setFGColor(0xFFFF5555);
                                 screen.addPublicWidget(removeBtn);
@@ -693,6 +713,16 @@ public class AdminStatsTabContent {
     private void removeAbility(UUID abilityId) {
         NetworkHandler.sendToServer(
                 new AdminActionPacket(targetPlayerUUID, AdminActionPacket.ActionType.REMOVE_ABILITY, abilityId, 0));
+    }
+
+    private void levelUpAbility(UUID abilityId) {
+        NetworkHandler.sendToServer(
+                new AdminActionPacket(targetPlayerUUID, AdminActionPacket.ActionType.LEVEL_UP_ABILITY, abilityId, 0));
+    }
+
+    private void levelDownAbility(UUID abilityId) {
+        NetworkHandler.sendToServer(
+                new AdminActionPacket(targetPlayerUUID, AdminActionPacket.ActionType.LEVEL_DOWN_ABILITY, abilityId, 0));
     }
 
     private static class AbilityActionButton {

@@ -394,12 +394,16 @@ public class PlayerCharacterData {
 	}
 
 	/**
-	 * Check if player has any pending ability requests.
-	 * Used to enforce only 1 pending request at a time.
+	 * Returns the number of abilities currently in PENDING status.
 	 */
+	public int getPendingAbilityCount() {
+		return (int) abilities.stream()
+				.filter(a -> a.getStatus() == AbilityStatus.PENDING)
+				.count();
+	}
+
 	public boolean hasAnyPendingAbility() {
-		return abilities.stream()
-				.anyMatch(a -> a.getStatus() == AbilityStatus.PENDING);
+		return getPendingAbilityCount() > 0;
 	}
 
 	// =========================

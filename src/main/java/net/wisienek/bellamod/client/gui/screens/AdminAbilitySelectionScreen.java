@@ -337,8 +337,6 @@ public class AdminAbilitySelectionScreen extends Screen {
 
     private void addAbility(AbilityEntry entry, boolean free) {
         AdminActionPacket packet = new AdminActionPacket(targetPlayerUUID,
-                free ? AdminActionPacket.ActionType.ADD_ABILITY_FREE
-                        : AdminActionPacket.ActionType.ADD_ABILITY_WITH_COST,
                 entry.template.getId(), entry.level, free);
         NetworkHandler.sendToServer(packet);
         onClose();

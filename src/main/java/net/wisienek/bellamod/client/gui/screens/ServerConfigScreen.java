@@ -16,13 +16,15 @@ import javax.annotation.Nonnull;
 public class ServerConfigScreen extends Screen {
 
     private static final int POPUP_WIDTH = 400;
-    private static final int POPUP_HEIGHT = 200;
+    private static final int POPUP_HEIGHT = 240;
     private final Screen parent;
     private int leftPos;
     private int topPos;
 
     private EditBox initialSkillPointsField;
+    private EditBox maxPendingAbilitiesField;
     private int currentInitialSkillPoints = 35;
+    private int currentMaxPendingAbilities = 10;
     private boolean dataRequested = false;
 
     public ServerConfigScreen(Screen parent) {
@@ -42,20 +44,17 @@ public class ServerConfigScreen extends Screen {
             NetworkHandler.INSTANCE.sendToServer(new RequestServerConfigPacket());
         }
 
-        int fieldY = topPos + 50;
         int fieldWidth = 100;
         int fieldHeight = 18;
         int fieldX = leftPos + POPUP_WIDTH - fieldWidth - 20;
 
-        initialSkillPointsField = new EditBox(font, fieldX, fieldY, fieldWidth, fieldHeight,
+        initialSkillPointsField = new EditBox(font, fieldX, topPos + 50, fieldWidth, fieldHeight,
                 Component.translatable("bellamod.admin.config.initial_skill_points"));
         initialSkillPointsField.setValue(String.valueOf(currentInitialSkillPoints));
         initialSkillPointsField.setFilter(s -> {
-            if (s.isEmpty())
-                return true;
+            if (s.isEmpty()) return true;
             try {
-                int value = Integer.parseInt(s);
-                return value >= 0;
+                return Integer.parseInt(s) >= 0;
             } catch (NumberFormatException e) {
                 return false;
             }
@@ -63,6 +62,22 @@ public class ServerConfigScreen extends Screen {
         initialSkillPointsField.setTooltip(Tooltip.create(
                 Component.translatable("bellamod.admin.config.initial_skill_points.tooltip")));
         addRenderableWidget(initialSkillPointsField);
+
+        maxPendingAbilitiesField = new EditBox(font, fieldX, topPos + 88, fieldWidth, fieldHeight,
+                Component.translatable("bellamod.admin.config.max_pending_abilities"));
+        maxPendingAbilitiesField.setValue(String.valueOf(currentMaxPendingAbilities));
+        maxPendingAbilitiesField.setFilter(s -> {
+            if (s.isEmpty()) return true;
+            if (s.equals("-")) return true;
+            try {
+                return Integer.parseInt(s) >= -1;
+            } catch (NumberFormatException e) {
+                return false;
+            }
+        });
+        maxPendingAbilitiesField.setTooltip(Tooltip.create(
+                Component.translatable("bellamod.admin.config.max_pending_abilities.tooltip")));
+        addRenderableWidget(maxPendingAbilitiesField);
 
         Button saveButton = Button.builder(Component.translatable("bellamod.gui.save"), b -> saveConfig())
                 .bounds(leftPos + POPUP_WIDTH - 150, topPos + POPUP_HEIGHT - 40, 60, 20)
@@ -84,18 +99,34 @@ public class ServerConfigScreen extends Screen {
                 initialSkillPointsField.setValue(String.valueOf(currentInitialSkillPoints));
                 return;
             }
+            int maxPending;
+            String maxPendingStr = maxPendingAbilitiesField.getValue();
+            if (maxPendingStr.isEmpty() || maxPendingStr.equals("-")) {
+                maxPendingAbilitiesField.setValue(String.valueOf(currentMaxPendingAbilities));
+                return;
+            }
+            maxPending = Integer.parseInt(maxPendingStr);
+            if (maxPending < -1) {
+                maxPendingAbilitiesField.setValue(String.valueOf(currentMaxPendingAbilities));
+                return;
+            }
 
-            NetworkHandler.INSTANCE.sendToServer(new UpdateServerConfigPacket(initialSkillPoints));
+            NetworkHandler.INSTANCE.sendToServer(new UpdateServerConfigPacket(initialSkillPoints, maxPending));
             onClose();
         } catch (NumberFormatException e) {
             initialSkillPointsField.setValue(String.valueOf(currentInitialSkillPoints));
+            maxPendingAbilitiesField.setValue(String.valueOf(currentMaxPendingAbilities));
         }
     }
 
-    public void updateConfigValues(int initialSkillPoints) {
+    public void updateConfigValues(int initialSkillPoints, int maxPendingAbilities) {
         this.currentInitialSkillPoints = initialSkillPoints;
+        this.currentMaxPendingAbilities = maxPendingAbilities;
         if (initialSkillPointsField != null) {
             initialSkillPointsField.setValue(String.valueOf(initialSkillPoints));
+        }
+        if (maxPendingAbilitiesField != null) {
+            maxPendingAbilitiesField.setValue(String.valueOf(maxPendingAbilities));
         }
     }
 
@@ -134,9 +165,11 @@ public class ServerConfigScreen extends Screen {
 
         g.drawString(font, title, leftPos + 10, topPos + 10, 0xFFFFFF, false);
 
-        int labelY = topPos + 54;
         g.drawString(font, Component.translatable("bellamod.admin.config.initial_skill_points"),
-                leftPos + 20, labelY, 0xFFFFFF, false);
+                leftPos + 20, topPos + 54, 0xFFFFFF, false);
+
+        g.drawString(font, Component.translatable("bellamod.admin.config.max_pending_abilities"),
+                leftPos + 20, topPos + 92, 0xFFFFFF, false);
 
         super.render(g, mouseX, mouseY, partialTick);
     }

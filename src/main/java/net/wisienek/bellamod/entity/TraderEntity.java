@@ -9,6 +9,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -59,6 +61,29 @@ public class TraderEntity extends PathfinderMob {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.0);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        return false;
+    }
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return true;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public void push(double x, double y, double z) {
+    }
+
+    @Override
+    protected void doPush(Entity entity) {
     }
 
     @Override
@@ -122,12 +147,15 @@ public class TraderEntity extends PathfinderMob {
                 for (String to : CURRENCIES) {
                     if (from.equals(to))
                         continue;
-                    double c = economy.getConversion(from, to);
-                    if (c > 0)
-                        map.put(from + "|" + to, c);
+                    try {
+                        double c = economy.getConversion(from, to);
+                        if (c > 0)
+                            map.put(from + "|" + to, c);
+                    } catch (AbstractMethodError ignored) {
+                    }
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Throwable ignored) {
         }
         return map;
     }
