@@ -2,6 +2,7 @@ package net.wisienek.bellamod.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -14,7 +15,9 @@ import net.wisienek.bellamod.client.gui.screens.CreateNpcScreen;
 import net.wisienek.bellamod.client.gui.screens.TabbedCharacterScreen;
 import net.wisienek.bellamod.item.ModItems;
 import net.wisienek.bellamod.network.NetworkHandler;
+import net.wisienek.bellamod.network.packets.PlaceTraderFromShardPacket;
 import net.wisienek.bellamod.network.packets.RequestCharacterDataPacket;
+import net.wisienek.bellamod.trader.TraderShardUtil;
 
 @Mod.EventBusSubscriber(modid = BellaMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public class ClientEvents {
@@ -44,14 +47,22 @@ public class ClientEvents {
 	public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
 		if (!(event.getEntity() instanceof LocalPlayer player))
 			return;
-		if (!player.getMainHandItem().is(ModItems.ADMIN_TOOL.get()))
+		if (event.getHand() != InteractionHand.MAIN_HAND)
 			return;
 
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null)
 			return;
 
-		event.setCanceled(true);
-		mc.setScreen(new CreateNpcScreen(event.getPos()));
+		if (TraderShardUtil.isTraderShard(player.getMainHandItem())) {
+			event.setCanceled(true);
+			NetworkHandler.sendToServer(new PlaceTraderFromShardPacket(event.getPos()));
+			return;
+		}
+
+		if (player.getMainHandItem().is(ModItems.ADMIN_TOOL.get())) {
+			event.setCanceled(true);
+			mc.setScreen(new CreateNpcScreen(event.getPos()));
+		}
 	}
 }

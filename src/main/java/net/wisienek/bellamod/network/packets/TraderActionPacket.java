@@ -1,5 +1,6 @@
 package net.wisienek.bellamod.network.packets;
 
+import net.minecraft.nbt.TagParser;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -86,8 +87,8 @@ public class TraderActionPacket {
                     if (!BridgeRegistry.getEconomy().has(player.getUUID(), entry.getKey(), (double) entry.getValue()))
                         return false;
                 }
-            } catch (IllegalStateException e) {
-                BellaMod.LOGGER.warn("Bridge economy not ready: {}", e.getMessage());
+            } catch (Throwable e) {
+                BellaMod.LOGGER.warn("Bridge economy not ready: " + e.getMessage());
                 return false;
             }
         }
@@ -100,9 +101,9 @@ public class TraderActionPacket {
                 try {
                     BridgeRegistry.getEconomy().withdraw(player.getUUID(), slot.getCurrencyType(),
                             (double) slot.getAmount());
-                } catch (IllegalStateException e) {
-                    BellaMod.LOGGER.warn("Failed to withdraw {} {}: {}", slot.getAmount(), slot.getCurrencyType(),
-                            e.getMessage());
+                } catch (Throwable e) {
+                    BellaMod.LOGGER.warn("Failed to withdraw " + slot.getAmount() + " " + slot.getCurrencyType()
+                            + ": " + e.getMessage());
                 }
             } else {
                 takeBarterItems(player, slot.getItemId(), slot.getItemCount());
@@ -116,9 +117,9 @@ public class TraderActionPacket {
                 try {
                     BridgeRegistry.getEconomy().deposit(player.getUUID(), slot.getCurrencyType(),
                             (double) slot.getAmount());
-                } catch (IllegalStateException e) {
-                    BellaMod.LOGGER.warn("Failed to deposit {} {}: {}", slot.getAmount(), slot.getCurrencyType(),
-                            e.getMessage());
+                } catch (Throwable e) {
+                    BellaMod.LOGGER.warn("Failed to deposit " + slot.getAmount() + " " + slot.getCurrencyType()
+                            + ": " + e.getMessage());
                 }
             } else {
                 ItemStack output = buildItemStack(slot);
@@ -164,7 +165,7 @@ public class TraderActionPacket {
         ItemStack stack = new ItemStack(item, slot.getItemCount());
         if (slot.getItemNbt() != null) {
             try {
-                stack.setTag(net.minecraft.nbt.TagParser.parseTag(slot.getItemNbt()));
+                stack.setTag(TagParser.parseTag(slot.getItemNbt().toString()));
             } catch (Exception ignored) {
             }
         }

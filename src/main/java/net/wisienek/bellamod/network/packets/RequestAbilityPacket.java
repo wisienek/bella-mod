@@ -58,9 +58,10 @@ public class RequestAbilityPacket {
                 return;
             }
 
-            if (data.hasAnyPendingAbility()) {
+            int limit = net.wisienek.bellamod.config.ServerConfig.getMaxPendingAbilities();
+            if (limit >= 0 && data.getPendingAbilityCount() >= limit) {
                 player.sendSystemMessage(Component.translatable(
-                        "bellamod.ability.selection.error.one_pending_at_a_time"));
+                        "bellamod.ability.selection.error.pending_limit_reached", limit));
                 return;
             }
 

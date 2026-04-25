@@ -31,7 +31,7 @@ public class SyncInitialSkillPointsPacket {
 
             Minecraft mc = Minecraft.getInstance();
             if (mc.screen instanceof ServerConfigScreen screen) {
-                screen.updateConfigValues(packet.initialSkillPoints);
+                screen.updateConfigValues(packet.initialSkillPoints, ClientServerConfigCache.getMaxPendingAbilities());
             }
 
             if (mc.screen instanceof CharacterCreatorScreen creatorScreen) {

@@ -30,7 +30,8 @@ public class RequestServerConfigPacket {
                 return;
 
             int initialSkillPoints = ServerConfig.getInitialSkillPoints();
-            NetworkHandler.sendToClient(player, new SyncServerConfigPacket(initialSkillPoints));
+            int maxPending = ServerConfig.getMaxPendingAbilities();
+            NetworkHandler.sendToClient(player, new SyncServerConfigPacket(initialSkillPoints, maxPending));
         });
         ctx.get().setPacketHandled(true);
     }

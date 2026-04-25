@@ -10,6 +10,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.wisienek.bellamod.client.gui.GuiTheme;
 import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.network.packets.RequestTraderEditPacket;
+import net.wisienek.bellamod.network.packets.TraderManagePacket;
 import net.wisienek.bellamod.network.packets.UpdateTraderNamePacket;
 import net.wisienek.bellamod.util.ColorCodeUtils;
 
@@ -19,7 +20,7 @@ import javax.annotation.Nonnull;
 public class NpcAdminPanelScreen extends Screen {
 
         private static final int PANEL_W = 260;
-        private static final int PANEL_H = 150;
+        private static final int PANEL_H = 178;
 
         private final String traderId;
         private final int entityId;
@@ -49,11 +50,16 @@ public class NpcAdminPanelScreen extends Screen {
                 nameEdit.setHint(Component.translatable("bellamod.trader.edit.name_hint"));
                 addRenderableWidget(nameEdit);
 
-                addRenderableWidget(Button.builder(Component.literal("OK"),
+                addRenderableWidget(Button.builder(Component.translatable("bellamod.gui.ok"),
                                 b -> NetworkHandler.sendToServer(
                                                 new UpdateTraderNamePacket(traderId, nameEdit.getValue())))
                                 .bounds(leftPos + 204, topPos + 54, 32, 16)
                                 .build());
+
+                int row1Y = topPos + 110;
+                int row2Y = topPos + 134;
+                int btnW = 80;
+                int gap = (PANEL_W - btnW * 3) / 4;
 
                 addRenderableWidget(Button.builder(
                                 Component.translatable("bellamod.npc.admin.edit_inventory"),
@@ -63,7 +69,37 @@ public class NpcAdminPanelScreen extends Screen {
                                         NetworkHandler.sendToServer(new RequestTraderEditPacket(traderId));
                                         onClose();
                                 })
-                                .bounds(leftPos + (PANEL_W - 120) / 2, topPos + 118, 120, 20)
+                                .bounds(leftPos + (PANEL_W - 120) / 2, row1Y, 120, 20)
+                                .build());
+
+                addRenderableWidget(Button.builder(
+                                Component.translatable("bellamod.npc.admin.delete"),
+                                b -> {
+                                        NetworkHandler.sendToServer(new TraderManagePacket(traderId,
+                                                        TraderManagePacket.Action.DELETE));
+                                        onClose();
+                                })
+                                .bounds(leftPos + gap, row2Y, btnW, 20)
+                                .build());
+
+                addRenderableWidget(Button.builder(
+                                Component.translatable("bellamod.npc.admin.store"),
+                                b -> {
+                                        NetworkHandler.sendToServer(new TraderManagePacket(traderId,
+                                                        TraderManagePacket.Action.STORE));
+                                        onClose();
+                                })
+                                .bounds(leftPos + gap * 2 + btnW, row2Y, btnW, 20)
+                                .build());
+
+                addRenderableWidget(Button.builder(
+                                Component.translatable("bellamod.npc.admin.copy"),
+                                b -> {
+                                        NetworkHandler.sendToServer(new TraderManagePacket(traderId,
+                                                        TraderManagePacket.Action.COPY));
+                                        onClose();
+                                })
+                                .bounds(leftPos + gap * 3 + btnW * 2, row2Y, btnW, 20)
                                 .build());
 
                 addRenderableWidget(Button.builder(
@@ -97,11 +133,13 @@ public class NpcAdminPanelScreen extends Screen {
 
                 ry += 26;
                 Component preview = ColorCodeUtils.parse(nameEdit.getValue());
-                g.drawString(font, "Preview:", x + 12, ry, GuiTheme.MUTED_TEXT, false);
+                g.drawString(font, Component.translatable("bellamod.npc.admin.preview"), x + 12, ry,
+                                GuiTheme.MUTED_TEXT, false);
                 g.drawString(font, preview, x + 60, ry, GuiTheme.BRIGHT_TEXT, false);
 
                 ry += 18;
-                g.drawString(font, "ID:", x + 12, ry, GuiTheme.MUTED_TEXT, false);
+                g.drawString(font, Component.translatable("bellamod.npc.admin.id"), x + 12, ry, GuiTheme.MUTED_TEXT,
+                                false);
                 g.drawString(font, traderId, x + 50, ry, GuiTheme.SECONDARY_TEXT, false);
 
                 super.render(g, mouseX, mouseY, partialTick);

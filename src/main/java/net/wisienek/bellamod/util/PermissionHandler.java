@@ -1,15 +1,10 @@
 package net.wisienek.bellamod.util;
 
 import net.bella.bridge.BridgeRegistry;
-import net.luckperms.api.LuckPerms;
-import net.luckperms.api.model.user.User;
-import net.luckperms.api.query.QueryOptions;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.fml.ModList;
-import net.wisienek.bellamod.BellaMod;
 
 /**
- * Permission handler. Priority: bridge plugin > LuckPerms > OP level.
+ * Permission handler. Priority: bridge plugin > OP level.
  */
 public class PermissionHandler {
 
@@ -21,25 +16,6 @@ public class PermissionHandler {
     public static final String APPROVE_ABILITIES = "bellamod.abilities.approve";
     public static final String MANAGE_TEMPLATES = "bellamod.templates.manage";
     public static final String OPEN_ADMIN_PANEL = "bellamod.admin.panel";
-
-    private static boolean luckPermsAvailable = false;
-    private static LuckPerms luckPermsApi = null;
-
-    public static void initialize() {
-        if (!ModList.get().isLoaded("luckperms")) {
-            BellaMod.LOGGER.info("LuckPerms not present, will use bridge or OP permissions");
-            return;
-        }
-        try {
-            Class<?> providerClass = Class.forName("net.luckperms.api.LuckPermsProvider");
-            Object api = providerClass.getMethod("get").invoke(null);
-            luckPermsApi = (LuckPerms) api;
-            luckPermsAvailable = true;
-            BellaMod.LOGGER.info("LuckPerms loaded as permission fallback");
-        } catch (Exception e) {
-            BellaMod.LOGGER.warn("LuckPerms detected but failed to initialize", e);
-        }
-    }
 
     public static boolean isAdmin(ServerPlayer player) {
         return hasPermission(player, ADMIN_PERMISSION, 3);
@@ -90,45 +66,19 @@ public class PermissionHandler {
         // 1. Bridge (plugin-side, highest fidelity)
         try {
             return BridgeRegistry.getPermissions().hasPermission(player.getUUID(), permission);
-        } catch (IllegalStateException ignored) {
+        } catch (Throwable ignored) {
             // bridge not yet registered — fall through
         }
 
-        // 2. LuckPerms (mod-side direct)
-        if (luckPermsAvailable && luckPermsApi != null) {
-            return hasPermissionViaLuckPerms(player, permission);
-        }
-
-        // 3. OP level fallback
+        // 2. OP level fallback
         return opLevel == 0 || player.hasPermissions(opLevel);
-    }
-
-    private static boolean hasPermissionViaLuckPerms(ServerPlayer player, String permission) {
-        try {
-            User user = luckPermsApi.getUserManager().getUser(player.getUUID());
-            if (user == null) {
-                BellaMod.LOGGER.warn("LuckPerms: no user found for {}", player.getUUID());
-                return player.hasPermissions(2);
-            }
-            QueryOptions opts = luckPermsApi.getContextManager()
-                    .getQueryOptions(user)
-                    .orElse(luckPermsApi.getContextManager().getStaticQueryOptions());
-            return user.getCachedData().getPermissionData(opts).checkPermission(permission).asBoolean();
-        } catch (Exception e) {
-            BellaMod.LOGGER.error("LuckPerms permission check failed for {}: {}", permission, e.getMessage());
-            return player.hasPermissions(2);
-        }
-    }
-
-    public static boolean isLuckPermsAvailable() {
-        return luckPermsAvailable;
     }
 
     public static boolean isBridgePermissionsAvailable() {
         try {
             BridgeRegistry.getPermissions();
             return true;
-        } catch (IllegalStateException e) {
+        } catch (Throwable e) {
             return false;
         }
     }
