@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 import net.wisienek.bellamod.config.ServerConfig;
+import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.util.PermissionHandler;
 
 import java.util.function.Supplier;
@@ -56,6 +57,8 @@ public class UpdateServerConfigPacket {
             if (valid) {
                 ServerConfig.SPEC.save();
                 player.sendSystemMessage(Component.translatable("bellamod.admin.config.saved"));
+                NetworkHandler.sendToClient(player, new SyncServerConfigPacket(
+                        packet.initialSkillPoints, packet.maxPendingAbilities));
             } else {
                 player.sendSystemMessage(Component.translatable("bellamod.admin.config.invalid_value"));
             }

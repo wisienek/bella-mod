@@ -42,7 +42,7 @@ public class AdminActionPacket {
         this.level = 1;
     }
 
-    public AdminActionPacket(UUID targetPlayerUUID, ActionType actionType, String templateId, int level, boolean free) {
+    public AdminActionPacket(UUID targetPlayerUUID, String templateId, int level, boolean free) {
         this.targetPlayerUUID = targetPlayerUUID;
         this.actionType = free ? ActionType.ADD_ABILITY_FREE : ActionType.ADD_ABILITY_WITH_COST;
         this.abilityId = UUID.randomUUID();
@@ -69,7 +69,7 @@ public class AdminActionPacket {
         int level = buf.readInt();
 
         if (actionType == ActionType.ADD_ABILITY_FREE || actionType == ActionType.ADD_ABILITY_WITH_COST) {
-            return new AdminActionPacket(targetUUID, actionType, templateId, level,
+            return new AdminActionPacket(targetUUID, templateId, level,
                     actionType == ActionType.ADD_ABILITY_FREE);
         }
         return new AdminActionPacket(targetUUID, actionType, abilityId, amount);

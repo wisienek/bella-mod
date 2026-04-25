@@ -146,9 +146,6 @@ public class CreateCustomAbilityPacket {
             template.setCostPerLevel(packet.costPerLevel);
             template.setCustom(true);
             template.setWhitelistMode(packet.whitelistMode);
-            template.setCostPerLevel(packet.costPerLevel);
-            template.setCustom(true);
-            template.setWhitelistMode(packet.whitelistMode);
 
             List<UUID> whitelistUUIDs = new ArrayList<>();
             if (!packet.whitelist.isEmpty()) {

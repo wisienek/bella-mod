@@ -6,6 +6,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
+import net.wisienek.bellamod.client.ClientPacketHandlers;
 import net.wisienek.bellamod.data.PlayerCharacterData;
 
 import java.util.function.Supplier;
@@ -88,26 +89,11 @@ public class SyncCharacterDataPacket {
 			if (packet.data == null)
 				return;
 
-			String handlerMethod = packet.isAdminPanel
-					? "handleSyncCharacterData"
-					: (packet.data.contains("PlayerUUID") ? "handleSyncCharacterDataViewOnly" : null);
-
-			if (handlerMethod != null) {
-				try {
-					Class<?> handlerClass = Class.forName("net.wisienek.bellamod.client.ClientPacketHandlers");
-					try {
-						handlerClass.getMethod(handlerMethod, CompoundTag.class, CompoundTag.class, CompoundTag.class)
-								.invoke(null, packet.data, packet.curiosData, packet.curiosLayout);
-					} catch (NoSuchMethodException e) {
-						handlerClass.getMethod(handlerMethod, CompoundTag.class, CompoundTag.class)
-								.invoke(null, packet.data, packet.curiosData);
-					}
-				} catch (ClassNotFoundException e) {
-					ClientCharacterDataCache.setData(packet.data);
-				} catch (Exception e) {
-					net.wisienek.bellamod.BellaMod.LOGGER.error("Error handling character data packet", e);
-					ClientCharacterDataCache.setData(packet.data);
-				}
+			if (packet.isAdminPanel) {
+				ClientPacketHandlers.handleSyncCharacterData(packet.data, packet.curiosData, packet.curiosLayout);
+			} else if (packet.data.contains("PlayerUUID")) {
+				ClientPacketHandlers.handleSyncCharacterDataViewOnly(packet.data, packet.curiosData,
+						packet.curiosLayout);
 			} else {
 				ClientCharacterDataCache.setData(packet.data);
 			}

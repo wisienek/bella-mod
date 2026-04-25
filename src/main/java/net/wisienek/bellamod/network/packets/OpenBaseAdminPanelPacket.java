@@ -4,6 +4,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
+import net.wisienek.bellamod.client.ClientPacketHandlers;
 
 import java.util.function.Supplier;
 
@@ -20,16 +21,8 @@ public class OpenBaseAdminPanelPacket {
     }
 
     public static void handle(OpenBaseAdminPanelPacket packet, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-            try {
-                Class<?> handlerClass = Class.forName("net.wisienek.bellamod.client.ClientPacketHandlers");
-                handlerClass.getMethod("handleOpenBaseAdminPanel").invoke(null);
-            } catch (ClassNotFoundException e) {
-                net.wisienek.bellamod.BellaMod.LOGGER.error("ClientPacketHandlers not found", e);
-            } catch (Exception e) {
-                net.wisienek.bellamod.BellaMod.LOGGER.error("Error handling OpenBaseAdminPanelPacket", e);
-            }
-        }));
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> ClientPacketHandlers::handleOpenBaseAdminPanel));
         ctx.get().setPacketHandled(true);
     }
 }

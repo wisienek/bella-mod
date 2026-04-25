@@ -39,7 +39,6 @@ import net.wisienek.bellamod.network.packets.OpenNpcAdminPanelPacket;
 import net.wisienek.bellamod.network.packets.SpawnTraderPacket;
 import net.wisienek.bellamod.network.packets.RequestTraderEditPacket;
 import net.wisienek.bellamod.network.packets.SaveTraderOffersPacket;
-import net.wisienek.bellamod.network.packets.OpenTraderEditPacket;
 import net.wisienek.bellamod.network.packets.UpdateTraderNamePacket;
 import net.wisienek.bellamod.network.packets.TraderManagePacket;
 import net.wisienek.bellamod.network.packets.BatchApplyAbilityPacket;
@@ -245,12 +244,6 @@ public class NetworkHandler {
 				.decoder(SaveTraderOffersPacket::decode)
 				.encoder(SaveTraderOffersPacket::encode)
 				.consumerMainThread(SaveTraderOffersPacket::handle)
-				.add();
-
-		INSTANCE.messageBuilder(OpenTraderEditPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
-				.decoder(OpenTraderEditPacket::decode)
-				.encoder(OpenTraderEditPacket::encode)
-				.consumerMainThread(OpenTraderEditPacket::handle)
 				.add();
 
 		INSTANCE.messageBuilder(UpdateTraderNamePacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
