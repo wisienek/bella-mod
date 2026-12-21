@@ -152,6 +152,7 @@ public class BellaMod {
 		AbilityTemplateFileManager.handleDeletedAbilities(event.getServer());
 		AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
 		manager.populateFromRegistry(event.getServer());
+		AbilityTemplateFileManager.loadCustomTemplates(event.getServer());
 
 		LOGGER.info("Ability templates loaded on server: {}", manager.size());
 		if (manager.size() == 0) {

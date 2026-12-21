@@ -97,9 +97,9 @@ dependencies {
 
     compileOnly "com.mojang:brigadier:1.0.18"
     compileOnly "net.luckperms:api:5.4"
-    compileOnly "top.theillusivec4.curios:curios-forge:${curios_version}:api"
+    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}:api")
 
-    runtimeOnly "top.theillusivec4.curios:curios-forge:${curios_version}"
+    runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
 }
 
 def resourceTargets = ['META-INF/mods.toml', 'pack.mcmeta']
