@@ -125,6 +125,7 @@ public class AbilitiesStepContent {
         UUID playerUUID = player != null ? player.getUUID() : null;
         Collection<AbilityTemplate> abilities = manager.getAllForPlayer(playerUUID);
         List<AbilityTemplate> abilityList = new ArrayList<>(abilities);
+        abilityList.removeIf(a -> !a.isAvailableAtCreation());
 
         String filterText = abilityFilterBox != null ? abilityFilterBox.getValue() : "";
         if (!filterText.isEmpty()) {
@@ -172,11 +173,14 @@ public class AbilitiesStepContent {
                 int remaining = availablePointsGetter.get() - calculateTotalCost.apply(0);
                 boolean canAfford = remaining >= cost;
                 int nameColor = hasSelection ? 0xFF5555FF : (canAfford ? 0xFFFFFF : 0xFFAAAAAA);
-                g.drawString(font, abilityName, leftPos + 25, y + 4, nameColor, false);
-
                 String costText = Component.translatable("bellamod.character.creation.cost_format", cost).getString();
                 int costColor = canAfford ? 0xFF55FF55 : 0xFFFF5555;
                 int costX = leftPos + panelWidth - 20 - font.width(costText);
+                int nameMaxWidth = costX - (leftPos + 25) - 8;
+                if (font.width(abilityName) > nameMaxWidth) {
+                    abilityName = font.plainSubstrByWidth(abilityName, Math.max(12, nameMaxWidth - 8)) + "...";
+                }
+                g.drawString(font, abilityName, leftPos + 25, y + 4, nameColor, false);
                 g.drawString(font, costText, costX, y + 4, costColor, false);
             }
             y += ABILITY_ITEM_HEIGHT;
@@ -189,7 +193,9 @@ public class AbilitiesStepContent {
             List<Component> tooltip = new ArrayList<>();
             String desc = TextSanitizer.colorizeLegacy(hoveredAbility.getDescription());
             if (!desc.isEmpty()) {
-                tooltip.add(Component.literal(desc));
+                for (String line : desc.split("\n")) {
+                    tooltip.add(Component.literal(line));
+                }
             }
 
             Map<String, Integer> selectedAbilitiesMap = selectedAbilitiesGetter.get();
@@ -200,6 +206,8 @@ public class AbilitiesStepContent {
             int strength = hoveredAbility.calculateStrength(displayLevel);
             int agility = hoveredAbility.calculateAgility(displayLevel);
             int intelligence = hoveredAbility.calculateIntelligence(displayLevel);
+            tooltip.addAll(net.wisienek.bellamod.client.gui.AbilityUiText.ruleLines(hoveredAbility));
+
             if (strength != 0 || agility != 0 || intelligence != 0) {
                 tooltip.add(Component.translatable("bellamod.character.creation.tooltip.stat_bonuses"));
                 if (strength != 0) {
@@ -222,9 +230,16 @@ public class AbilitiesStepContent {
             if (selectedAbilitiesMap.containsKey(hoveredAbility.getId())) {
                 int level = selectedAbilitiesMap.get(hoveredAbility.getId());
                 tooltip.add(Component.translatable("bellamod.character.creation.tooltip.selected_level", level));
-                tooltip.add(Component.translatable("bellamod.character.creation.tooltip.click_to_change_level"));
+                tooltip.add(Component.translatable("bellamod.character.creation.tooltip.click_to_change_level",
+                        hoveredAbility.getCreationMaxLevel()));
+                if (hoveredAbility.needsApproval(level)) {
+                    tooltip.add(Component.translatable("bellamod.ability.access.request"));
+                }
             } else {
                 tooltip.add(Component.translatable("bellamod.character.creation.tooltip.click_to_select"));
+                if (hoveredAbility.needsApproval(1)) {
+                    tooltip.add(Component.translatable("bellamod.ability.access.request"));
+                }
             }
             g.renderTooltip(font, tooltip, Optional.empty(), mouseX, mouseY);
         }
@@ -250,6 +265,7 @@ public class AbilitiesStepContent {
             UUID playerUUID = player != null ? player.getUUID() : null;
             Collection<AbilityTemplate> abilities = manager.getAllForPlayer(playerUUID);
             List<AbilityTemplate> abilityList = new ArrayList<>(abilities);
+            abilityList.removeIf(a -> !a.isAvailableAtCreation());
 
             String filterText = abilityFilterBox != null ? abilityFilterBox.getValue().toLowerCase() : "";
             if (!filterText.isEmpty()) {
@@ -270,7 +286,8 @@ public class AbilitiesStepContent {
                     if (mouseX >= leftPos + 20 && mouseX < leftPos + panelWidth - 20) {
                         if (selectedAbilities.containsKey(ability.getId())) {
                             int currentLevel = selectedAbilities.get(ability.getId());
-                            int nextLevel = currentLevel < 3 ? currentLevel + 1 : 1;
+                            int creationMax = ability.getCreationMaxLevel();
+                            int nextLevel = currentLevel < creationMax ? currentLevel + 1 : 1;
                             int cost = calculateCumulativeAbilityCost.apply(ability, nextLevel);
                             int remainingPoints = availablePointsGetter.get() - calculateTotalCost.apply(0);
 
@@ -321,6 +338,7 @@ public class AbilitiesStepContent {
             UUID playerUUID = player != null ? player.getUUID() : null;
             Collection<AbilityTemplate> abilities = manager.getAllForPlayer(playerUUID);
             List<AbilityTemplate> abilityList = new ArrayList<>(abilities);
+            abilityList.removeIf(a -> !a.isAvailableAtCreation());
 
             String filterText = abilityFilterBox != null ? abilityFilterBox.getValue().toLowerCase() : "";
             if (!filterText.isEmpty()) {

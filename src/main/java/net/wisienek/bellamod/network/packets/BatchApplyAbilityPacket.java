@@ -32,8 +32,6 @@ public class BatchApplyAbilityPacket {
     public record BatchEntry(String templateId, int targetLevel) {
     }
 
-    private static final int AUTO_APPROVE_THRESHOLD = 3;
-
     private final List<BatchEntry> entries;
 
     public BatchApplyAbilityPacket(List<BatchEntry> entries) {
@@ -50,6 +48,9 @@ public class BatchApplyAbilityPacket {
 
     public static BatchApplyAbilityPacket decode(FriendlyByteBuf buf) {
         int count = buf.readInt();
+        if (count < 0 || count > 512) {
+            return new BatchApplyAbilityPacket(List.of());
+        }
         List<BatchEntry> entries = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             entries.add(new BatchEntry(buf.readUtf(), buf.readInt()));
@@ -79,8 +80,6 @@ public class BatchApplyAbilityPacket {
                     continue;
                 }
 
-                boolean whitelisted = !template.getWhitelist().isEmpty();
-
                 CharacterAbility existing = data.getAbilities().stream()
                         .filter(a -> entry.templateId().equals(a.getTemplateId())
                                 && a.getStatus() == AbilityStatus.APPROVED)
@@ -89,10 +88,10 @@ public class BatchApplyAbilityPacket {
 
                 int currentLevel = existing != null ? existing.getLevel() : 0;
 
-                if (entry.targetLevel() <= currentLevel || entry.targetLevel() > 5)
+                if (entry.targetLevel() <= currentLevel || entry.targetLevel() > template.getMaxLevel())
                     continue;
 
-                int autoApproveUpTo = whitelisted ? 0 : AUTO_APPROVE_THRESHOLD;
+                int autoApproveUpTo = template.effectiveAutoApproveUpTo();
                 int pendingLevel = (entry.targetLevel() > autoApproveUpTo) ? entry.targetLevel() : 0;
 
                 int pendingLimit = ServerConfig.getMaxPendingAbilities();
@@ -111,7 +110,7 @@ public class BatchApplyAbilityPacket {
                         break;
                     }
 
-                    boolean thisLevelNeedsApproval = whitelisted || lvl >= 4;
+                    boolean thisLevelNeedsApproval = template.needsApproval(lvl);
                     data.setAvailableSkillPoints(data.getAvailableSkillPoints() - cost);
 
                     if (existing == null) {
@@ -135,7 +134,7 @@ public class BatchApplyAbilityPacket {
                     if (thisLevelNeedsApproval) {
                         BellaMod.LOGGER.info("Player {} applied for ability: {} (level {})",
                                 player.getName().getString(), template.getName(), lvl);
-                        if (whitelisted) {
+                        if (template.alwaysRequiresApproval()) {
                             data.setLastApplicationTime(entry.templateId(), System.currentTimeMillis());
                         }
                         break;

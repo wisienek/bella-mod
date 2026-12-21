@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -17,6 +18,7 @@ import javax.annotation.Nonnull;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
@@ -31,6 +33,10 @@ public class WhitelistSelectionScreen extends Screen {
     private final BiConsumer<List<UUID>, Boolean> onDone;
     private final List<UUID> selectedInitial;
     private boolean whitelistModeInitial;
+    private final Boolean lockedMode;
+    private int panelWidth;
+    private int panelHeight;
+    private ClientKnownPlayersCache.KnownPlayer hoveredPlayer;
 
     private EditBox filterField;
     private CycleButton<Boolean> modeButton;
@@ -47,11 +53,17 @@ public class WhitelistSelectionScreen extends Screen {
 
     public WhitelistSelectionScreen(Screen parent, List<UUID> selected, boolean whitelistMode,
             BiConsumer<List<UUID>, Boolean> onDone) {
+        this(parent, selected, whitelistMode, null, onDone);
+    }
+
+    public WhitelistSelectionScreen(Screen parent, List<UUID> selected, boolean whitelistMode, Boolean lockedMode,
+            BiConsumer<List<UUID>, Boolean> onDone) {
         super(Component.translatable("bellamod.admin.ability.create_custom.open_whitelist"));
         this.parent = parent;
         this.onDone = onDone;
         this.selectedInitial = selected != null ? new ArrayList<>(selected) : new ArrayList<>();
-        this.whitelistModeInitial = whitelistMode;
+        this.whitelistModeInitial = lockedMode != null ? lockedMode : whitelistMode;
+        this.lockedMode = lockedMode;
     }
 
     @Override
@@ -61,14 +73,17 @@ public class WhitelistSelectionScreen extends Screen {
         selectedPlayers.addAll(selectedInitial);
         whitelistMode = whitelistModeInitial;
 
-        int leftPos = (width - WIDTH) / 2;
-        int topPos = (height - HEIGHT) / 2;
+        panelWidth = Math.min(WIDTH, Math.max(200, width - 8));
+        panelHeight = Math.min(HEIGHT, Math.max(160, height - 8));
+        int leftPos = Math.max(4, (width - panelWidth) / 2);
+        int topPos = Math.max(4, (height - panelHeight) / 2);
 
         int filterY = topPos + 28;
-        int filterWidth = WIDTH - 20 - MODE_BUTTON_WIDTH - 6;
+        int filterWidth = panelWidth - 20 - MODE_BUTTON_WIDTH - 6;
         filterField = new EditBox(Minecraft.getInstance().font, leftPos + 10, filterY, filterWidth, 18,
                 Component.translatable("bellamod.admin.ability.create_custom.filter_available"));
         filterField.setResponder(v -> rebuildLists());
+        filterField.setHint(Component.translatable("bellamod.admin.ability.create_custom.filter_available"));
         addRenderableWidget(filterField);
 
         modeButton = CycleButton.<Boolean>builder(val -> val
@@ -76,15 +91,20 @@ public class WhitelistSelectionScreen extends Screen {
                 : Component.translatable("bellamod.admin.ability.create_custom.whitelist_mode.blacklist"))
                 .withValues(Boolean.TRUE, Boolean.FALSE)
                 .withInitialValue(whitelistMode)
-                .create(leftPos + WIDTH - MODE_BUTTON_WIDTH - 10, filterY, MODE_BUTTON_WIDTH, 18,
+                .create(leftPos + panelWidth - MODE_BUTTON_WIDTH - 10, filterY, MODE_BUTTON_WIDTH, 18,
                         Component.translatable("bellamod.admin.ability.create_custom.whitelist_mode"),
-                        (btn, val) -> whitelistMode = val);
+                        (btn, val) -> whitelistMode = lockedMode != null ? lockedMode : val);
+        modeButton.active = lockedMode == null;
+        if (lockedMode != null) {
+            modeButton.setTooltip(Tooltip.create(
+                    Component.translatable("bellamod.admin.ability.create_custom.whitelist_mode.locked")));
+        }
         addRenderableWidget(modeButton);
 
         int buttonSize = 20;
         int buttonSpacing = 6;
-        int buttonsX = leftPos + WIDTH - (buttonSize * 2 + buttonSpacing) - 6;
-        int buttonsY = topPos + HEIGHT - buttonSize - 8;
+        int buttonsX = leftPos + panelWidth - (buttonSize * 2 + buttonSpacing) - 6;
+        int buttonsY = topPos + panelHeight - buttonSize - 8;
 
         closeButton = new IconButton(buttonsX, buttonsY, buttonSize, buttonSize,
                 Component.translatable("bellamod.gui.cancel"),
@@ -118,31 +138,37 @@ public class WhitelistSelectionScreen extends Screen {
     @Override
     public void render(@Nonnull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g);
-        int leftPos = (width - WIDTH) / 2;
-        int topPos = (height - HEIGHT) / 2;
+        int leftPos = (width - panelWidth) / 2;
+        int topPos = (height - panelHeight) / 2;
 
         int bgColor = 0xFF2B2B2B;
         int borderColor = 0xFF000000;
-        g.fill(leftPos, topPos, leftPos + WIDTH, topPos + HEIGHT, borderColor);
-        g.fill(leftPos + 1, topPos + 1, leftPos + WIDTH - 1, topPos + HEIGHT - 1, bgColor);
+        g.fill(leftPos, topPos, leftPos + panelWidth, topPos + panelHeight, borderColor);
+        g.fill(leftPos + 1, topPos + 1, leftPos + panelWidth - 1, topPos + panelHeight - 1, bgColor);
 
         g.drawString(font, title, leftPos + 10, topPos + 6, 0xFFFFFF, false);
         int labelsY = getLabelsY();
         g.drawString(font, Component.translatable("bellamod.admin.ability.create_custom.available_players"),
                 leftPos + 10, labelsY, 0xA0A0A0, false);
         g.drawString(font, Component.translatable("bellamod.admin.ability.create_custom.selected_players"),
-                leftPos + WIDTH / 2 + 5, labelsY, 0xA0A0A0, false);
+                leftPos + panelWidth / 2 + 5, labelsY, 0xA0A0A0, false);
 
+        hoveredPlayer = null;
         renderLists(g, mouseX, mouseY, leftPos, topPos);
 
         super.render(g, mouseX, mouseY, partialTick);
+        if (hoveredPlayer != null) {
+            String name = hoveredPlayer.name().isEmpty() ? hoveredPlayer.uuid().toString() : hoveredPlayer.name();
+            g.renderTooltip(font, List.of(Component.literal(name), Component.literal(hoveredPlayer.uuid().toString())),
+                    Optional.empty(), mouseX, mouseY);
+        }
     }
 
     private void renderLists(GuiGraphics g, int mouseX, int mouseY, int leftPos, int topPos) {
         int listTop = getListTop();
-        int listHeight = HEIGHT - (listTop - topPos) - 40;
+        int listHeight = panelHeight - (listTop - topPos) - 40;
         int itemHeight = 18;
-        int halfWidth = (WIDTH - 20 - 10) / 2;
+        int halfWidth = (panelWidth - 20 - 10) / 2;
         int leftX = leftPos + 10;
         int rightX = leftX + halfWidth + 10;
 
@@ -166,11 +192,16 @@ public class WhitelistSelectionScreen extends Screen {
                         && mouseY <= startY + itemHeight;
                 if (hovered) {
                     g.fill(x, startY, x + width, startY + itemHeight, 0x33FFFFFF);
+                    hoveredPlayer = entry;
                 }
                 g.renderItem(new ItemStack(Items.PLAYER_HEAD), x + 2, startY + 1);
                 int textX = x + 22;
                 String name = entry.name().isEmpty() ? entry.uuid().toString() : entry.name();
-                String line = (entry.online() ? "● " : "○ ") + name + " (" + entry.uuid() + ")";
+                String line = (entry.online() ? "● " : "○ ") + name;
+                int maxTextWidth = Math.max(20, width - 28);
+                if (font.width(line) > maxTextWidth) {
+                    line = font.plainSubstrByWidth(line, maxTextWidth - 8) + "...";
+                }
                 int color = entry.online() ? 0xFF55FF55 : 0xFFCCCCCC;
                 g.drawString(font, line, textX, startY + 5, color, false);
             }
@@ -219,11 +250,11 @@ public class WhitelistSelectionScreen extends Screen {
 
     private int getListHeight() {
         if (filterField == null) {
-            return Math.max(40, HEIGHT - 60);
+            return Math.max(40, panelHeight - 60);
         }
-        int topPos = (height - HEIGHT) / 2;
+        int topPos = (height - panelHeight) / 2;
         int listTop = getListTop();
-        return Math.max(40, HEIGHT - (listTop - topPos) - 40);
+        return Math.max(40, panelHeight - (listTop - topPos) - 40);
     }
 
     private int clampScroll(int scroll, int items, int height) {
@@ -236,11 +267,11 @@ public class WhitelistSelectionScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button))
             return true;
-        int leftPos = (width - WIDTH) / 2;
+        int leftPos = (width - panelWidth) / 2;
         int listTop = getListTop();
         int listHeight = getListHeight();
         int itemHeight = 18;
-        int halfWidth = (WIDTH - 20 - 10) / 2;
+        int halfWidth = (panelWidth - 20 - 10) / 2;
         int leftX1 = leftPos + 10;
         int leftX2 = leftX1 + halfWidth;
         int rightX1 = leftX2 + 10;
@@ -272,10 +303,10 @@ public class WhitelistSelectionScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        int leftPos = (width - WIDTH) / 2;
+        int leftPos = (width - panelWidth) / 2;
         int listTop = getListTop();
         int listHeight = getListHeight();
-        int halfWidth = (WIDTH - 20 - 10) / 2;
+        int halfWidth = (panelWidth - 20 - 10) / 2;
         int leftX1 = leftPos + 10;
         int leftX2 = leftX1 + halfWidth;
         int rightX1 = leftX2 + 10;

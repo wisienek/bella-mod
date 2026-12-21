@@ -54,17 +54,13 @@ public class RequestAbilityPacket {
                 return;
             }
 
-            int limit = ServerConfig.getMaxPendingAbilities();
-            if (limit >= 0 && data.getPendingAbilityCount() >= limit) {
-                player.sendSystemMessage(Component.translatable(
-                        "bellamod.ability.selection.error.pending_limit_reached", limit));
-                return;
-            }
-
             CharacterAbility existing = packet.isLevelUp ? findExisting(data, packet.templateId) : null;
 
+            if (packet.level < 1 || packet.level > template.getMaxLevel())
+                return;
+
             if (packet.isLevelUp) {
-                if (existing == null || existing.getLevel() >= packet.level || packet.level > 5)
+                if (existing == null || existing.getLevel() >= packet.level)
                     return;
             }
 
@@ -77,7 +73,13 @@ public class RequestAbilityPacket {
             if (data.getAvailableSkillPoints() < costToPay)
                 return;
 
-            boolean needsApproval = !template.getWhitelist().isEmpty() || packet.level >= 4;
+            boolean needsApproval = template.needsApproval(packet.level);
+            int limit = ServerConfig.getMaxPendingAbilities();
+            if (needsApproval && limit >= 0 && data.getPendingAbilityCount() >= limit) {
+                player.sendSystemMessage(Component.translatable(
+                        "bellamod.ability.selection.error.pending_limit_reached", limit));
+                return;
+            }
             AbilityStatus newStatus = needsApproval ? AbilityStatus.PENDING : AbilityStatus.APPROVED;
 
             data.setAvailableSkillPoints(data.getAvailableSkillPoints() - costToPay);
@@ -127,7 +129,7 @@ public class RequestAbilityPacket {
         ability.setCost(cumulativeCost);
         ability.setStatus(status);
         data.addAbility(ability);
-        if (needsApproval && !template.getWhitelist().isEmpty()) {
+        if (needsApproval && template.alwaysRequiresApproval()) {
             data.setLastApplicationTime(packet.templateId, System.currentTimeMillis());
         }
         if (status == AbilityStatus.PENDING) {

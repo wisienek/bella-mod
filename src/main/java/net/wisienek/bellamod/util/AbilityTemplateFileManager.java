@@ -15,6 +15,8 @@ import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.CharacterAbility;
 import net.wisienek.bellamod.data.CharacterDataManager;
 import net.wisienek.bellamod.data.PlayerCharacterData;
+import net.wisienek.bellamod.network.NetworkHandler;
+import net.wisienek.bellamod.network.packets.SyncCharacterDataPacket;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -40,6 +42,45 @@ public class AbilityTemplateFileManager {
 
     public static Path getServerAbilitiesDir(MinecraftServer server) {
         return server.getServerDirectory().toPath().resolve(SERVER_DATA_PATH);
+    }
+
+    public static void loadCustomTemplates(MinecraftServer server) {
+        Path abilitiesDir = getServerAbilitiesDir(server);
+        if (!Files.isDirectory(abilitiesDir)) {
+            return;
+        }
+        AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
+        int loaded = 0;
+        try (var files = Files.list(abilitiesDir)) {
+            for (Path file : files.filter(path -> path.getFileName().toString().endsWith(".json")).toList()) {
+                try {
+                    JsonElement json = com.google.gson.JsonParser.parseString(Files.readString(file));
+                    var parsed = AbilityTemplate.CODEC.parse(JsonOps.INSTANCE, json);
+                    if (parsed.result().isEmpty()) {
+                        BellaMod.LOGGER.warn("Failed to read ability template {}: {}", file.getFileName(),
+                                parsed.error());
+                        continue;
+                    }
+                    AbilityTemplate template = parsed.result().get();
+                    if (!template.isCustom()) {
+                        continue;
+                    }
+                    if (template.getId() == null || template.getId().isBlank()) {
+                        String name = file.getFileName().toString();
+                        template.setId(name.substring(0, name.length() - 5));
+                    }
+                    manager.add(template);
+                    loaded++;
+                } catch (Exception e) {
+                    BellaMod.LOGGER.warn("Failed to load ability template {}", file.getFileName(), e);
+                }
+            }
+        } catch (IOException e) {
+            BellaMod.LOGGER.error("Error loading custom ability templates", e);
+        }
+        if (loaded > 0) {
+            BellaMod.LOGGER.info("Loaded {} custom ability templates from server data", loaded);
+        }
     }
 
     public static Path saveTemplate(MinecraftServer server, AbilityTemplate template) {
@@ -120,10 +161,6 @@ public class AbilityTemplateFileManager {
         }
     }
 
-    /**
-     * Detect and handle deleted ability templates.
-     * Removes deleted abilities from all players and refunds skill points.
-     */
     public static void handleDeletedAbilities(MinecraftServer server) {
         Path serverDir = server.getServerDirectory().toPath();
         Path abilitiesDir = serverDir.resolve(SERVER_DATA_PATH);
@@ -134,52 +171,49 @@ public class AbilityTemplateFileManager {
 
         AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
         Collection<AbilityTemplate> allTemplates = manager.getAll();
-
         Set<String> fileTemplateIds = getTemplateIdsFromFiles(server);
 
         List<String> deletedTemplateIds = new ArrayList<>();
         for (AbilityTemplate template : allTemplates) {
-            if (!template.isCustom() && !fileTemplateIds.contains(template.getId())) {
+            if (!fileTemplateIds.contains(template.getId())) {
                 deletedTemplateIds.add(template.getId());
             }
         }
-
-        if (deletedTemplateIds.isEmpty()) {
-            return;
-        }
-
-        BellaMod.LOGGER.info("Detected {} deleted ability templates: {}", deletedTemplateIds.size(),
-                deletedTemplateIds);
 
         CharacterDataManager dataManager = CharacterDataManager.getInstance();
         final int[] totalRefunded = { 0 };
         final int[] playersAffected = { 0 };
 
-        Path serverRootDir = server.getServerDirectory().toPath();
-        Path characterDataDir = serverRootDir.resolve("bellamod_characters");
+        Path characterDataDir = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                .resolve("bellamod_characters");
 
         if (!Files.exists(characterDataDir)) {
             BellaMod.LOGGER.warn("Character data directory not found: {}", characterDataDir);
-            return;
-        }
-
-        try {
+        } else try {
             Files.walk(characterDataDir)
                     .filter(Files::isRegularFile)
-                    .filter(p -> p.toString().endsWith(".dat"))
+                    .filter(p -> {
+                        String name = p.getFileName().toString();
+                        return name.endsWith(".json") || name.endsWith(".dat");
+                    })
                     .forEach(playerFile -> {
                         try {
                             String filename = playerFile.getFileName().toString();
-                            String uuidStr = filename.substring(0, filename.length() - 4);
+                            boolean json = filename.endsWith(".json");
+                            String uuidStr = filename.substring(0, filename.length() - (json ? 5 : 4));
                             UUID playerUUID = UUID.fromString(uuidStr);
 
                             PlayerCharacterData playerData = dataManager.getData(playerUUID);
                             if (playerData == null) {
                                 try {
-                                    CompoundTag tag = NbtIo
-                                            .readCompressed(playerFile.toFile());
-                                    playerData = new PlayerCharacterData(playerUUID);
-                                    playerData.deserializeNBT(tag);
+                                    if (json) {
+                                        playerData = PlayerCharacterData.fromJSONString(Files.readString(playerFile),
+                                                playerUUID);
+                                    } else {
+                                        CompoundTag tag = NbtIo.readCompressed(playerFile.toFile());
+                                        playerData = new PlayerCharacterData(playerUUID);
+                                        playerData.deserializeNBT(tag);
+                                    }
                                 } catch (Exception e) {
                                     BellaMod.LOGGER.warn("Failed to load player data from {}: {}", playerFile,
                                             e.getMessage());
@@ -193,7 +227,8 @@ public class AbilityTemplateFileManager {
                             List<CharacterAbility> abilitiesToRemove = new ArrayList<>();
                             for (CharacterAbility ability : playerData.getAbilities()) {
                                 String templateId = ability.getTemplateId();
-                                if (deletedTemplateIds.contains(templateId)) {
+                                if (templateId != null && !templateId.isBlank()
+                                        && !fileTemplateIds.contains(templateId)) {
                                     abilitiesToRemove.add(ability);
                                     refundedForPlayer += ability.getCost();
                                     playerAffected = true;
@@ -202,12 +237,19 @@ public class AbilityTemplateFileManager {
 
                             if (playerAffected) {
                                 for (CharacterAbility ability : abilitiesToRemove) {
-                                    playerData.getAbilities().remove(ability);
+                                    playerData.removeAbility(ability.getId());
                                 }
 
+                                playerData.setAvailableSkillPoints(
+                                        playerData.getAvailableSkillPoints() + refundedForPlayer);
                                 playerData.recalculateStats();
-
+                                dataManager.setData(playerUUID, playerData);
                                 dataManager.saveData(playerUUID);
+
+                                var online = server.getPlayerList().getPlayer(playerUUID);
+                                if (online != null) {
+                                    NetworkHandler.sendToClient(online, new SyncCharacterDataPacket(playerData));
+                                }
 
                                 totalRefunded[0] += refundedForPlayer;
                                 playersAffected[0]++;
@@ -224,14 +266,18 @@ public class AbilityTemplateFileManager {
             BellaMod.LOGGER.error("Error scanning character data directory", e);
         }
 
+        if (!deletedTemplateIds.isEmpty()) {
+            BellaMod.LOGGER.info("Detected {} deleted ability templates: {}", deletedTemplateIds.size(),
+                    deletedTemplateIds);
+        }
+
         if (playersAffected[0] > 0) {
             BellaMod.LOGGER.info("Handled deleted abilities: {} players affected, {} total skill points refunded",
                     playersAffected[0], totalRefunded[0]);
         }
 
-        AbilityTemplateManager templateManager = AbilityTemplateManager.getInstance();
         for (String deletedId : deletedTemplateIds) {
-            templateManager.remove(deletedId);
+            manager.remove(deletedId);
             BellaMod.LOGGER.info("Removed deleted template from manager: {}", deletedId);
         }
     }

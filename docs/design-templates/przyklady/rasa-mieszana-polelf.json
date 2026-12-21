@@ -1,0 +1,73 @@
+{
+  "id": "half_elf",
+  "name": "&ePółelf",
+  "description": "PRZYKŁAD RASY MIESZANEJ. Potomkowie ludzi i elfów. Żyją dłużej niż ludzie, ale rzadko są przyjmowani w pełni przez którąkolwiek ze społeczności.",
+  "base_stats": {
+    "strength": 10,
+    "agility": 10,
+    "intelligence": 12
+  },
+  "average_lifespan": 180,
+  "height_range": ["165", "195"],
+  "appearance_traits": [
+    "Lekko spiczaste uszy",
+    "Rysy pośrednie między człowiekiem a elfem",
+    "Zróżnicowana karnacja"
+  ],
+  "distinguishing_features": [
+    "Łączą ludzką adaptację z elfią wrażliwością",
+    "Dłuższe życie niż u ludzi",
+    "Częsty dystans obu społeczności"
+  ],
+  "race_type": "MIXED",
+  "parent_race_id": "",
+  "parent_race_1_id": "human",
+  "parent_race_2_id": "high_elf",
+  "player_model_template": "",
+  "specializations": [
+    {
+      "id": "half_elf_envoy",
+      "name": "&6Poseł",
+      "description": "Pośredniczy między ludźmi a elfami.",
+      "pu_cost": 10,
+      "strength_bonus": 0,
+      "agility_bonus": 5,
+      "intelligence_bonus": 10,
+      "abilities": [
+        "Łatwiejsze negocjacje między rasami",
+        "Znajomość obu obyczajów"
+      ],
+      "restrictions": [
+        "Często traktowani podejrzliwie przez obie strony"
+      ]
+    }
+  ],
+  "positive_attributes": [
+    {
+      "id": "two_worlds",
+      "name": "&aDwa światy",
+      "description": "Półelf łatwiej uczy się zarówno ludzkich, jak i elfich zwyczajów.",
+      "is_positive": true,
+      "is_genetic": false,
+      "pu_cost": 5,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 5,
+      "prerequisites": []
+    }
+  ],
+  "negative_attributes": [
+    {
+      "id": "outsider",
+      "name": "&cObcy wszędzie",
+      "description": "Ani ludzie, ani elfy nie traktują półelfa jak swojego.",
+      "is_positive": false,
+      "is_genetic": false,
+      "pu_cost": 0,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 0,
+      "prerequisites": []
+    }
+  ]
+}

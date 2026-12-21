@@ -1,0 +1,163 @@
+{
+    "id": "drow",
+    "name": "§5Drow",
+    "description": "Dalecy krewniacy elfów zamieszkujący krainy zwane podmrokiem. Charakteryzują się ciemnym, obsydianowym kolorem skóry wynikającym ze specyficznego promieniowania ich krainy.",
+    "base_stats": {
+      "strength": 5,
+      "agility": 15,
+      "intelligence": 10
+    },
+    "average_lifespan": 300,
+    "height_range": ["160", "180"],
+    "appearance_traits": [
+      "Obsidian-dark skin",
+      "Black hair (young) turning silver/grey (old)",
+      "Red, gold, silver or white eyes depending on caste",
+      "Slender but sturdy build",
+      "Tattoos with symbolic meanings",
+      "No facial hair naturally"
+    ],
+    "distinguishing_features": [
+      "Underdark dwellers",
+      "Adapted to darkness",
+      "Strong cultural castes",
+      "Natural stealth abilities"
+    ],
+    "race_type": "BASE",
+    "parent_race_id": "",
+    "parent_race_1_id": "",
+    "parent_race_2_id": "",
+    "player_model_template": "",
+    "specializations": [
+      {
+        "id": "wyznawca_lolth",
+        "name": "§5Wyznawca Lolth",
+        "description": "Grupa społeczna z silnym matriarchatem. Wyjątkowo okrutni i przebiegli. Znakomici demonolodzy i magowie rytuałów.",
+        "pu_cost": 15,
+        "strength_bonus": 0,
+        "agility_bonus": 5,
+        "intelligence_bonus": 15,
+        "abilities": [
+          "Przywołanie o jednego przywołańca więcej na poziom",
+          "Przywołanie tylko istot z Pajęczego Zamku Lolth",
+          "Atrybut chowańca również +1",
+          "Mistrzowie demonologii i alchemii rytuałowej"
+        ],
+        "restrictions": [
+          "Srebrzyste/platynowe/perłowe włosy",
+          "Czerwone oczy lub pochodne",
+          "Tatuaże z pająkami, pajęczynami i ofiarami",
+          "Silny matriarchat"
+        ]
+      },
+      {
+        "id": "wyznawca_vhaerauna",
+        "name": "§8Wyznawca Vhaerauna",
+        "description": "Perfekcyjni zabójcy i złodzieje. Niesamowici akrobaci lubujący się w przebiegłych sztuczkach.",
+        "pu_cost": 10,
+        "strength_bonus": 5,
+        "agility_bonus": 15,
+        "intelligence_bonus": 0,
+        "abilities": [
+          "+20 zręczności w ciasnych zaułkach, ciemnych uliczkach, lochach i jaskiniach",
+          "Jedna umiejętność przystosowania o poziom wyższa",
+          "Okradanie na widoku",
+          "Mistrzowie akrobatyki"
+        ],
+        "restrictions": []
+      },
+      {
+        "id": "wyznawca_eilistraee",
+        "name": "§fWyznawca Eilistraee",
+        "description": "Najbardziej przyjazna kasta. Zwolennicy życia na powierzchni i mieszania kulturowo-rasowego. Miłośnicy sztuki, lecznictwa i magii przywracania.",
+        "pu_cost": 15,
+        "strength_bonus": 0,
+        "agility_bonus": 10,
+        "intelligence_bonus": 10,
+        "abilities": [
+          "Koszt energetyczny zaklęć przywracania o połowę mniejszy",
+          "Skóry z upolowanych bestii o poziom lepsze (jeśli ostatni cios)",
+          "Tancerz ostrzy: Taniec + walka = +10 zręczności (wymaga umiejętność Taniec)",
+          "Wspólny język z wyznawcami Adariel"
+        ],
+        "restrictions": []
+      }
+    ],
+    "positive_attributes": [
+      {
+        "id": "infrawizja",
+        "name": "§8Infrawizja",
+        "description": "Oczy przyzwyczajone do wiecznego mroku. W całkowitej ciemności widzą zarysy ludzi, obiektów i pomieszczeń.",
+        "is_positive": true,
+        "is_genetic": true,
+        "pu_cost": 2,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "termowizja",
+        "name": "§cTermowizja",
+        "description": "Po latach polowań oczy rozwinęły się bardziej. W ciemności przy skupieniu dojrzą ślady cieplne organizmów żywych.",
+        "is_positive": true,
+        "is_genetic": true,
+        "pu_cost": 5,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "perfekcyjny_kamuflaż",
+        "name": "§8Perfekcyjny kamuflaż",
+        "description": "Ukrywając się dłuższy czas w mroku 'wtapiają się' w teren. Niezauważeni dopóki osoba z większą zręcznością nie zauważy (+10 do /proba za każde 10 pkt zręczności przewagi).",
+        "is_positive": true,
+        "is_genetic": false,
+        "pu_cost": 10,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "sila_otchlani",
+        "name": "§5Siła otchłani",
+        "description": "Niweluje 'Słabowity'. Wymaga 45+ pkt siły. +10 siły, -5 zręczności.",
+        "is_positive": true,
+        "is_genetic": true,
+        "pu_cost": 5,
+        "strength_bonus": 10,
+        "agility_bonus": -5,
+        "intelligence_bonus": 0,
+        "prerequisites": ["45+ punktów siły"]
+      }
+    ],
+    "negative_attributes": [
+      {
+        "id": "delikatny_wzrok",
+        "name": "§cDelikatny wzrok",
+        "description": "Światło słońca, jasne rozbłyski i natężenie światła może oślepić drowa na jedną turę. Częste obrażenia mogą doprowadzić do trwałej ślepoty. (Można zniwelować eliksirami)",
+        "is_positive": false,
+        "is_genetic": true,
+        "pu_cost": 0,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "slabowity",
+        "name": "§cSłabowity",
+        "description": "Mniejsza odporność na ataki obuchowe. Krytyczna przewaga musi wynosić 30 pkt siły (zamiast 50) by zadawać obrażenia krytyczne.",
+        "is_positive": false,
+        "is_genetic": true,
+        "pu_cost": 0,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      }
+    ]
+  }
+  

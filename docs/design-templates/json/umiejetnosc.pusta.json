@@ -1,0 +1,21 @@
+{
+  "id": "id_umiejetnosci",
+  "name": "Nazwa umiejętności",
+  "description": "Krótki opis umiejętności po polsku.",
+  "type": "offensive",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 0,
+    "intelligence_per_level": 0
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  },
+  "max_level": 5,
+  "creation_max_level": 3,
+  "auto_approve_up_to": 3,
+  "access": "open",
+  "whitelist": [],
+  "whitelist_mode": true
+}

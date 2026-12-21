@@ -1,0 +1,19 @@
+{
+  "id": "racial_moon_pact",
+  "name": "Pakt księżycowy",
+  "description": "Ukryta umiejętność fabularna. Gracz jej nie widzi na liście. Nadaje ją wyłącznie MG albo administracja.",
+  "type": "racial",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 0,
+    "intelligence_per_level": 1
+  },
+  "cost": {
+    "base": 0,
+    "per_level": 0
+  },
+  "max_level": 3,
+  "creation_max_level": 0,
+  "auto_approve_up_to": 0,
+  "access": "hidden"
+}

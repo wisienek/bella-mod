@@ -1,0 +1,19 @@
+{
+  "id": "adaptation_pickpocket",
+  "name": "Kradzież kieszonkowa",
+  "description": "Umiejętność kradzieży kieszonkowej. Zwiększa zręczność. Od poziomu 2 wymaga zgody MG.",
+  "type": "adaptation",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 3,
+    "intelligence_per_level": 0
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  },
+  "max_level": 5,
+  "creation_max_level": 1,
+  "auto_approve_up_to": 1,
+  "access": "open"
+}

@@ -29,6 +29,12 @@ minecraft {
             property 'forge.enabledGameTestNamespaces', mod_id
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            if (project.hasProperty('uiTest')) {
+                property 'bellamod.uiTest', 'true'
+            }
+            if (project.hasProperty('uiTestScenario')) {
+                property 'bellamod.uiTestScenario', project.property('uiTestScenario').toString()
+            }
 
             mods {
                 "${mod_id}" {
@@ -97,9 +103,9 @@ dependencies {
 
     compileOnly "com.mojang:brigadier:1.0.18"
     compileOnly "net.luckperms:api:5.4"
-    compileOnly "top.theillusivec4.curios:curios-forge:${curios_version}:api"
+    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}:api")
 
-    runtimeOnly "top.theillusivec4.curios:curios-forge:${curios_version}"
+    runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
 }
 
 def resourceTargets = ['META-INF/mods.toml', 'pack.mcmeta']
@@ -195,4 +201,12 @@ publishing {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+tasks.register('abilityPanelTest', JavaExec) {
+    dependsOn classes
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'net.wisienek.bellamod.testing.AbilityPanelChecks'
+    workingDir = project.projectDir
+    jvmArgs '-ea'
 }

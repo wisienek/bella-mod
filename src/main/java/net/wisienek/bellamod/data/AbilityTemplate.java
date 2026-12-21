@@ -29,6 +29,10 @@ public class AbilityTemplate {
 	private boolean isCustom = false;
 	private List<UUID> whitelist = new ArrayList<>();
 	private boolean whitelistMode = true;
+	private int maxLevel = 5;
+	private int creationMaxLevel = 3;
+	private int autoApproveUpTo = 3;
+	private AbilityAccess access = AbilityAccess.OPEN;
 
 	public AbilityTemplate() {
 		this.id = "";
@@ -51,6 +55,27 @@ public class AbilityTemplate {
 		this.intelligencePerLevel = intelligencePerLevel;
 		this.baseCost = baseCost;
 		this.costPerLevel = costPerLevel;
+	}
+
+	public AbilityTemplate copy() {
+		AbilityTemplate copy = new AbilityTemplate();
+		copy.setId(id);
+		copy.setName(name);
+		copy.setDescription(description);
+		copy.setType(type);
+		copy.setStrengthPerLevel(strengthPerLevel);
+		copy.setAgilityPerLevel(agilityPerLevel);
+		copy.setIntelligencePerLevel(intelligencePerLevel);
+		copy.setBaseCost(baseCost);
+		copy.setCostPerLevel(costPerLevel);
+		copy.setCustom(isCustom);
+		copy.setWhitelist(whitelist);
+		copy.setWhitelistMode(whitelistMode);
+		copy.setMaxLevel(maxLevel);
+		copy.setCreationMaxLevel(creationMaxLevel);
+		copy.setAutoApproveUpTo(autoApproveUpTo);
+		copy.setAccess(access);
+		return copy;
 	}
 
 	public static final Codec<AbilityTemplate> CODEC = RecordCodecBuilder.create(instance -> {
@@ -80,8 +105,15 @@ public class AbilityTemplate {
 				Codec.BOOL.optionalFieldOf("custom", false).forGetter(AbilityTemplate::isCustom),
 				Codec.STRING.listOf().optionalFieldOf("whitelist", List.of())
 						.forGetter(t -> t.getWhitelist().stream().map(UUID::toString).toList()),
-				Codec.BOOL.optionalFieldOf("whitelist_mode", true).forGetter(AbilityTemplate::isWhitelistMode))
-				.apply(instance, (id, name, description, type, modifiers, cost, isCustom, whitelist, whitelistMode) -> {
+				Codec.BOOL.optionalFieldOf("whitelist_mode", true).forGetter(AbilityTemplate::isWhitelistMode),
+				Codec.INT.optionalFieldOf("max_level", 5).forGetter(AbilityTemplate::getMaxLevel),
+				Codec.INT.optionalFieldOf("creation_max_level", 3).forGetter(AbilityTemplate::getCreationMaxLevel),
+				Codec.INT.optionalFieldOf("auto_approve_up_to", 3).forGetter(AbilityTemplate::getAutoApproveUpTo),
+				Codec.STRING.optionalFieldOf("access", "open")
+						.xmap(AbilityAccess::fromJson, AbilityAccess::toJson)
+						.forGetter(AbilityTemplate::getAccess))
+				.apply(instance, (id, name, description, type, modifiers, cost, isCustom, whitelist, whitelistMode,
+						maxLevel, creationMaxLevel, autoApproveUpTo, access) -> {
 					AbilityTemplate template = new AbilityTemplate();
 					template.setId(id);
 					template.setName(name);
@@ -95,6 +127,10 @@ public class AbilityTemplate {
 					template.setCustom(isCustom);
 					template.setWhitelist(TextSanitizer.parseUuidList(whitelist));
 					template.setWhitelistMode(whitelistMode);
+					template.setMaxLevel(maxLevel);
+					template.setCreationMaxLevel(creationMaxLevel);
+					template.setAutoApproveUpTo(autoApproveUpTo);
+					template.setAccess(access);
 					return template;
 				});
 	});
@@ -199,6 +235,59 @@ public class AbilityTemplate {
 		this.whitelistMode = whitelistMode;
 	}
 
+	public int getMaxLevel() {
+		return AbilityAccessRules.clampLevel(maxLevel, 1, 5);
+	}
+
+	public void setMaxLevel(int maxLevel) {
+		this.maxLevel = AbilityAccessRules.clampLevel(maxLevel, 1, 5);
+	}
+
+	public int getCreationMaxLevel() {
+		return AbilityAccessRules.clampLevel(creationMaxLevel, 0, getMaxLevel());
+	}
+
+	public void setCreationMaxLevel(int creationMaxLevel) {
+		this.creationMaxLevel = AbilityAccessRules.clampLevel(creationMaxLevel, 0, 5);
+	}
+
+	public int getAutoApproveUpTo() {
+		return AbilityAccessRules.clampLevel(autoApproveUpTo, 0, getMaxLevel());
+	}
+
+	public void setAutoApproveUpTo(int autoApproveUpTo) {
+		this.autoApproveUpTo = AbilityAccessRules.clampLevel(autoApproveUpTo, 0, 5);
+	}
+
+	public AbilityAccess getAccess() {
+		return access != null ? access : AbilityAccess.OPEN;
+	}
+
+	public void setAccess(AbilityAccess access) {
+		this.access = access != null ? access : AbilityAccess.OPEN;
+	}
+
+	public boolean alwaysRequiresApproval() {
+		return AbilityAccessRules.alwaysRequiresApproval(getAccess(), !whitelist.isEmpty(), whitelistMode);
+	}
+
+	public boolean needsApproval(int level) {
+		return AbilityAccessRules.needsApproval(getAccess(), !whitelist.isEmpty(), whitelistMode, getAutoApproveUpTo(),
+				level);
+	}
+
+	public int effectiveAutoApproveUpTo() {
+		return alwaysRequiresApproval() ? 0 : getAutoApproveUpTo();
+	}
+
+	public boolean isVisibleToPlayers() {
+		return AbilityAccessRules.isVisibleToPlayers(getAccess());
+	}
+
+	public boolean isAvailableAtCreation() {
+		return isVisibleToPlayers() && getCreationMaxLevel() > 0;
+	}
+
 	public void addToWhitelist(UUID uuid) {
 		if (uuid != null && !whitelist.contains(uuid)) {
 			whitelist.add(uuid);
@@ -210,14 +299,8 @@ public class AbilityTemplate {
 	}
 
 	public boolean isWhitelisted(UUID uuid) {
-		if (whitelist.isEmpty()) {
-			return true;
-		}
-		if (uuid == null) {
-			return !whitelistMode;
-		}
-		boolean contains = whitelist.contains(uuid);
-		return whitelistMode ? contains : !contains;
+		return AbilityAccessRules.isAllowed(getAccess(), whitelist.isEmpty(), whitelistMode,
+				uuid != null && whitelist.contains(uuid), uuid != null);
 	}
 
 	// =========================
@@ -246,7 +329,7 @@ public class AbilityTemplate {
 	// =========================
 
 	public CharacterAbility createAbility(int level) {
-		int l = Math.max(1, Math.min(5, level));
+		int l = AbilityAccessRules.clampLevel(level, 1, getMaxLevel());
 
 		CharacterAbility ability = new CharacterAbility(this.id);
 		ability.setCustomName(this.name);

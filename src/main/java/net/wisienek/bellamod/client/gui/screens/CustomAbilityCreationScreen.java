@@ -2,6 +2,7 @@ package net.wisienek.bellamod.client.gui.screens;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -10,6 +11,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.wisienek.bellamod.client.gui.components.IconButton;
 import net.wisienek.bellamod.client.gui.components.MultilineEditBox;
+import net.wisienek.bellamod.client.gui.AbilityUiText;
+import net.wisienek.bellamod.data.AbilityAccess;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.AbilityType;
@@ -28,6 +31,8 @@ public class CustomAbilityCreationScreen extends Screen {
         private static final int POPUP_WIDTH = 420;
         private static final int POPUP_HEIGHT = 400;
         private static final int LABEL_COLOR = 0xA0A0A0;
+        private static final int HEADER_HEIGHT = 36;
+        private static final int FOOTER_HEIGHT = 34;
 
         private final Screen parent;
         private final UUID targetPlayerUUID;
@@ -36,6 +41,12 @@ public class CustomAbilityCreationScreen extends Screen {
 
         private int leftPos;
         private int topPos;
+        private int popupHeight;
+        private int contentTop;
+        private int contentBottom;
+        private int formScroll;
+        private int maxFormScroll;
+        private boolean reclampingScroll;
 
         private EditBox idField;
         private EditBox nameField;
@@ -48,6 +59,9 @@ public class CustomAbilityCreationScreen extends Screen {
         private EditBox costPerLevelField;
         private EditBox maxLevelField;
         private EditBox abilityCostField;
+        private CycleButton<AbilityAccess> accessButton;
+        private EditBox creationMaxLevelField;
+        private EditBox autoApproveField;
         private IconButton whitelistButton;
 
         private IconButton createButton;
@@ -64,8 +78,12 @@ public class CustomAbilityCreationScreen extends Screen {
         private String cachedInt = "0";
         private String cachedBaseCost = "1";
         private String cachedCostPerLevel = "1";
-        private String cachedMaxLevel = "1";
+        private String cachedMaxLevel = "5";
         private String cachedAbilityCost = "0";
+        private AbilityAccess cachedAccess = AbilityAccess.OPEN;
+        private String cachedCreationMaxLevel = "3";
+        private String cachedAutoApprove = "3";
+        private boolean loadedFromTemplate = false;
 
         public CustomAbilityCreationScreen(Screen parent, UUID targetPlayerUUID) {
                 super(Component.translatable("bellamod.admin.ability.create_custom.title"));
@@ -89,16 +107,21 @@ public class CustomAbilityCreationScreen extends Screen {
 
         @Override
         protected void init() {
+                if (nameField != null) {
+                        cacheCurrentValues();
+                }
                 super.init();
                 fieldAreas.clear();
-                Minecraft mc = Minecraft.getInstance();
-                this.leftPos = (mc.getWindow().getGuiScaledWidth() - POPUP_WIDTH) / 2;
-                this.topPos = (mc.getWindow().getGuiScaledHeight() - POPUP_HEIGHT) / 2;
+                this.popupHeight = Math.min(POPUP_HEIGHT, Math.max(180, this.height - 12));
+                this.leftPos = Math.max(4, (this.width - POPUP_WIDTH) / 2);
+                this.topPos = Math.max(4, (this.height - this.popupHeight) / 2);
+                this.contentTop = this.topPos + HEADER_HEIGHT;
+                this.contentBottom = this.topPos + this.popupHeight - FOOTER_HEIGHT;
 
                 AbilityTemplate editTemplate = null;
                 if (isEdit && editTemplateId != null) {
                         editTemplate = AbilityTemplateManager.getInstance().get(editTemplateId);
-                        if (editTemplate != null) {
+                        if (editTemplate != null && !loadedFromTemplate) {
                                 whitelistMode = editTemplate.isWhitelistMode();
                                 selectedPlayers = editTemplate.getWhitelist();
                                 cachedName = editTemplate.getName() != null ? editTemplate.getName() : "";
@@ -111,16 +134,20 @@ public class CustomAbilityCreationScreen extends Screen {
                                 cachedInt = String.valueOf(editTemplate.getIntelligencePerLevel());
                                 cachedBaseCost = String.valueOf(editTemplate.getBaseCost());
                                 cachedCostPerLevel = String.valueOf(editTemplate.getCostPerLevel());
-                                cachedMaxLevel = "5";
+                                cachedMaxLevel = String.valueOf(editTemplate.getMaxLevel());
                                 cachedAbilityCost = "0";
+                                cachedAccess = editTemplate.getAccess();
+                                cachedCreationMaxLevel = String.valueOf(editTemplate.getCreationMaxLevel());
+                                cachedAutoApprove = String.valueOf(editTemplate.getAutoApproveUpTo());
+                                loadedFromTemplate = true;
                         }
                 }
 
                 int contentX = leftPos + 12;
-                int contentY = topPos + 44;
+                int contentY = contentTop + 14 - formScroll;
                 int contentWidth = POPUP_WIDTH - 24;
                 int fieldHeight = 18;
-                int rowSpacing = 38;
+                int rowSpacing = 34;
                 int columnGap = 12;
                 int columnWidth = (contentWidth - columnGap) / 2;
 
@@ -158,6 +185,7 @@ public class CustomAbilityCreationScreen extends Screen {
                                                                 "bellamod.ability.type." + type.name().toLowerCase()))
                                 .withValues(AbilityType.values())
                                 .withInitialValue(cachedType)
+                                .displayOnlyValue()
                                 .create(contentX, typeY, columnWidth, fieldHeight,
                                                 Component.translatable("bellamod.admin.ability.create_custom.type"),
                                                 (button, type) -> cachedType = type);
@@ -267,7 +295,52 @@ public class CustomAbilityCreationScreen extends Screen {
                                 Component.translatable("bellamod.admin.ability.create_custom.cost_per_level")));
                 contentY += rowSpacing;
 
-                int descHeight = fieldHeight * 3;
+                int accessY = contentY;
+                accessButton = CycleButton
+                                .<AbilityAccess>builder(AbilityUiText::accessLabel)
+                                .withValues(AbilityAccess.values())
+                                .withInitialValue(cachedAccess)
+                                .displayOnlyValue()
+                                .create(contentX, accessY, columnWidth, fieldHeight,
+                                                Component.translatable("bellamod.admin.ability.create_custom.access"),
+                                                (button, access) -> {
+                                                        cachedAccess = access;
+                                                        errorMessage = null;
+                                                        updateAutoApproveField();
+                                                });
+                addRenderableWidget(accessButton);
+                fieldAreas.add(new FieldArea(contentX, accessY, columnWidth, fieldHeight,
+                                Component.translatable("bellamod.admin.ability.create_custom.access.tooltip")));
+
+                int smallGap = 8;
+                int smallWidth = (rightColWidth - smallGap) / 2;
+                creationMaxLevelField = new EditBox(font, rightColX, accessY, smallWidth, fieldHeight,
+                                Component.translatable("bellamod.admin.ability.create_custom.creation_max_level"));
+                creationMaxLevelField.setMaxLength(1);
+                creationMaxLevelField.setFilter(s -> s.isEmpty() || s.matches("[0-5]"));
+                creationMaxLevelField.setValue(cachedCreationMaxLevel);
+                creationMaxLevelField.setHint(Component.literal("0-5"));
+                creationMaxLevelField.setResponder(v -> cachedCreationMaxLevel = v);
+                addRenderableWidget(creationMaxLevelField);
+                fieldAreas.add(new FieldArea(rightColX, accessY, smallWidth, fieldHeight,
+                                Component.translatable(
+                                                "bellamod.admin.ability.create_custom.creation_max_level.tooltip")));
+
+                autoApproveField = new EditBox(font, rightColX + smallWidth + smallGap, accessY, smallWidth, fieldHeight,
+                                Component.translatable("bellamod.admin.ability.create_custom.auto_approve_up_to"));
+                autoApproveField.setMaxLength(1);
+                autoApproveField.setFilter(s -> s.isEmpty() || s.matches("[0-5]"));
+                autoApproveField.setValue(cachedAutoApprove);
+                autoApproveField.setHint(Component.literal("0-5"));
+                autoApproveField.setResponder(v -> cachedAutoApprove = v);
+                addRenderableWidget(autoApproveField);
+                updateAutoApproveField();
+                fieldAreas.add(new FieldArea(rightColX + smallWidth + smallGap, accessY, smallWidth, fieldHeight,
+                                Component.translatable(
+                                                "bellamod.admin.ability.create_custom.auto_approve_up_to.tooltip")));
+                contentY += rowSpacing;
+
+                int descHeight = fieldHeight * 2;
                 descriptionField = new MultilineEditBox(font, contentX, contentY, contentWidth, descHeight,
                                 Component.translatable("bellamod.admin.ability.create_custom.description"));
                 descriptionField.setMaxLength(512);
@@ -275,26 +348,45 @@ public class CustomAbilityCreationScreen extends Screen {
                 addRenderableWidget(descriptionField);
                 fieldAreas.add(new FieldArea(contentX, contentY, contentWidth, descHeight,
                                 Component.translatable("bellamod.admin.ability.create_custom.description")));
-                contentY += descHeight + 20;
+                contentY += descHeight + 16;
+                int contentHeight = (contentY + formScroll) - (contentTop + 14);
+                int viewHeight = Math.max(40, contentBottom - contentTop);
+                maxFormScroll = Math.max(0, contentHeight - viewHeight);
+                if (formScroll > maxFormScroll && !reclampingScroll) {
+                        formScroll = maxFormScroll;
+                        reclampingScroll = true;
+                        rebuildWidgets();
+                        reclampingScroll = false;
+                        return;
+                }
 
                 int buttonSize = 20;
                 int buttonSpacing = 6;
                 int buttonsWidth = buttonSize * 2 + buttonSpacing;
                 int buttonsX = leftPos + POPUP_WIDTH - buttonsWidth - 12;
-                int buttonY = topPos + POPUP_HEIGHT - buttonSize - 10;
+                int buttonY = topPos + popupHeight - buttonSize - 8;
 
                 whitelistButton = new IconButton(leftPos + POPUP_WIDTH - buttonSize - 12, topPos + 16, buttonSize,
                                 buttonSize,
                                 Component.translatable("bellamod.admin.ability.create_custom.open_whitelist"),
                                 () -> {
                                         cacheCurrentValues();
+                                        Boolean lockedMode = null;
+                                        if (cachedAccess == AbilityAccess.WHITELIST) {
+                                                lockedMode = true;
+                                                whitelistMode = true;
+                                        } else if (cachedAccess == AbilityAccess.BLACKLIST) {
+                                                lockedMode = false;
+                                                whitelistMode = false;
+                                        }
                                         Minecraft.getInstance().setScreen(
                                                         new WhitelistSelectionScreen(this, selectedPlayers,
-                                                                        whitelistMode,
+                                                                        whitelistMode, lockedMode,
                                                                         (uuids, mode) -> {
                                                                                 this.selectedPlayers = new ArrayList<>(
                                                                                                 uuids);
                                                                                 this.whitelistMode = mode;
+                                                                                this.errorMessage = null;
                                                                         }));
                                 },
                                 new ItemStack(Items.WRITABLE_BOOK));
@@ -313,6 +405,36 @@ public class CustomAbilityCreationScreen extends Screen {
                 addRenderableWidget(createButton);
 
                 updateSlugFromName();
+                clipFormWidgets();
+        }
+
+        private void clipFormWidgets() {
+                clipWidget(nameField);
+                clipWidget(idField);
+                clipWidget(typeButton);
+                clipWidget(maxLevelField);
+                clipWidget(abilityCostField);
+                clipWidget(strengthPerLevelField);
+                clipWidget(agilityPerLevelField);
+                clipWidget(intelligencePerLevelField);
+                clipWidget(baseCostField);
+                clipWidget(costPerLevelField);
+                clipWidget(accessButton);
+                clipWidget(creationMaxLevelField);
+                clipWidget(autoApproveField);
+                clipWidget(descriptionField);
+        }
+
+        private void clipWidget(AbstractWidget widget) {
+                if (widget == null) {
+                        return;
+                }
+                boolean visible = widget.getY() >= contentTop + 12
+                                && widget.getY() + widget.getHeight() <= contentBottom;
+                widget.visible = visible;
+                if (!visible) {
+                        widget.active = false;
+                }
         }
 
         private void cacheCurrentValues() {
@@ -345,6 +467,15 @@ public class CustomAbilityCreationScreen extends Screen {
                 }
                 if (abilityCostField != null) {
                         cachedAbilityCost = abilityCostField.getValue();
+                }
+                if (accessButton != null) {
+                        cachedAccess = accessButton.getValue();
+                }
+                if (creationMaxLevelField != null) {
+                        cachedCreationMaxLevel = creationMaxLevelField.getValue();
+                }
+                if (autoApproveField != null) {
+                        cachedAutoApprove = autoApproveField.getValue();
                 }
         }
 
@@ -419,6 +550,34 @@ public class CustomAbilityCreationScreen extends Screen {
                         return;
                 }
 
+                AbilityAccess access = accessButton.getValue();
+                int creationMaxLevel = parseInt(creationMaxLevelField.getValue(), -1);
+                if (creationMaxLevel < 0 || creationMaxLevel > maxLevel) {
+                        errorMessage = Component
+                                        .translatable("bellamod.admin.ability.create_custom.error.invalid_creation_level")
+                                        .getString();
+                        return;
+                }
+                int autoApproveUpTo = parseInt(autoApproveField.getValue(), -1);
+                if (autoApproveUpTo < 0 || autoApproveUpTo > maxLevel) {
+                        errorMessage = Component
+                                        .translatable("bellamod.admin.ability.create_custom.error.invalid_auto_approve")
+                                        .getString();
+                        return;
+                }
+                if ((access == AbilityAccess.WHITELIST || access == AbilityAccess.BLACKLIST)
+                                && selectedPlayers.isEmpty()) {
+                        errorMessage = Component
+                                        .translatable("bellamod.admin.ability.create_custom.error.list_required")
+                                        .getString();
+                        return;
+                }
+                if (access == AbilityAccess.WHITELIST) {
+                        whitelistMode = true;
+                } else if (access == AbilityAccess.BLACKLIST) {
+                        whitelistMode = false;
+                }
+
                 List<String> whitelist = selectedPlayers.stream().map(UUID::toString).toList();
 
                 if (isEdit) {
@@ -431,13 +590,15 @@ public class CustomAbilityCreationScreen extends Screen {
                         UpdateCustomAbilityPacket packet = new UpdateCustomAbilityPacket(editTemplateId, coloredName,
                                         description, type, strengthPerLevel, agilityPerLevel, intelligencePerLevel,
                                         baseCost,
-                                        costPerLevel, maxLevel, abilityCost, whitelist, whitelistMode);
+                                        costPerLevel, maxLevel, abilityCost, whitelist, whitelistMode,
+                                        creationMaxLevel, autoApproveUpTo, access.toJson());
                         NetworkHandler.sendToServer(packet);
                 } else {
                         CreateCustomAbilityPacket packet = new CreateCustomAbilityPacket(
                                         targetPlayerUUID, generatedSlug, coloredName, description, type,
                                         strengthPerLevel, agilityPerLevel, intelligencePerLevel,
-                                        baseCost, costPerLevel, maxLevel, abilityCost, whitelist, whitelistMode);
+                                        baseCost, costPerLevel, maxLevel, abilityCost, whitelist, whitelistMode,
+                                        creationMaxLevel, autoApproveUpTo, access.toJson());
                         NetworkHandler.sendToServer(packet);
                 }
 
@@ -469,45 +630,98 @@ public class CustomAbilityCreationScreen extends Screen {
 
                 int bgColor = 0xFF2B2B2B;
                 int borderColor = 0xFF000000;
-                g.fill(leftPos, topPos, leftPos + POPUP_WIDTH, topPos + POPUP_HEIGHT, borderColor);
-                g.fill(leftPos + 1, topPos + 1, leftPos + POPUP_WIDTH - 1, topPos + POPUP_HEIGHT - 1, bgColor);
+                g.fill(leftPos, topPos, leftPos + POPUP_WIDTH, topPos + popupHeight, borderColor);
+                g.fill(leftPos + 1, topPos + 1, leftPos + POPUP_WIDTH - 1, topPos + popupHeight - 1, bgColor);
 
                 g.drawString(font, title, leftPos + 10, topPos + 10, 0xFFFFFF, false);
 
-                drawLabel(g, Component.translatable("bellamod.admin.ability.create_custom.name"),
-                                nameField.getX(), nameField.getY() - 10);
-                drawLabel(g, Component.translatable("bellamod.admin.ability.create_custom.id"), idField.getX(),
-                                idField.getY() - 10);
-                drawLabel(g, Component.translatable("bellamod.admin.ability.create_custom.type"),
-                                typeButton.getX(), typeButton.getY() - 10);
-                drawLabel(g, Component.translatable("bellamod.admin.ability.create_custom.max_level"),
-                                maxLevelField.getX(), maxLevelField.getY() - 10);
-                drawLabel(g, Component.translatable("bellamod.admin.ability.create_custom.ability_cost"),
-                                abilityCostField.getX(), abilityCostField.getY() - 10);
-                drawLabel(g, Component.translatable("bellamod.admin.ability.create_custom.modifiers_per_level"),
-                                strengthPerLevelField.getX(), strengthPerLevelField.getY() - 12);
-                drawLabel(g, Component.translatable("bellamod.admin.ability.create_custom.cost"),
-                                baseCostField.getX(), baseCostField.getY() - 12);
-                drawLabel(g, Component.translatable("bellamod.admin.ability.create_custom.description"),
-                                descriptionField.getX(), descriptionField.getY() - 12);
+                g.enableScissor(leftPos + 2, contentTop, leftPos + POPUP_WIDTH - 2, contentBottom);
+                drawVisibleLabel(g, nameField, Component.translatable("bellamod.admin.ability.create_custom.name"), 10);
+                drawVisibleLabel(g, idField, Component.translatable("bellamod.admin.ability.create_custom.id"), 10);
+                drawVisibleLabel(g, typeButton, Component.translatable("bellamod.admin.ability.create_custom.type"), 10);
+                drawVisibleLabel(g, maxLevelField,
+                                Component.translatable("bellamod.admin.ability.create_custom.max_level"), 10);
+                drawVisibleLabel(g, abilityCostField,
+                                Component.translatable("bellamod.admin.ability.create_custom.ability_cost"), 10);
+                drawVisibleLabel(g, strengthPerLevelField,
+                                Component.translatable("bellamod.admin.ability.create_custom.modifiers_per_level"), 12);
+                drawVisibleLabel(g, baseCostField, Component.translatable("bellamod.admin.ability.create_custom.cost"),
+                                12);
+                drawVisibleLabel(g, accessButton, Component.translatable("bellamod.admin.ability.create_custom.access"),
+                                10);
+                drawVisibleLabel(g, creationMaxLevelField,
+                                Component.translatable("bellamod.admin.ability.create_custom.creation_max_level"), 10);
+                drawVisibleLabel(g, autoApproveField,
+                                Component.translatable("bellamod.admin.ability.create_custom.auto_approve_up_to"), 10);
+                drawVisibleLabel(g, descriptionField,
+                                Component.translatable("bellamod.admin.ability.create_custom.description"), 12);
+                g.disableScissor();
+
+                g.drawString(font, listHint(), leftPos + 12, topPos + popupHeight - 22, 0xFFAAAAAA, false);
+
+                if (maxFormScroll > 0) {
+                        int barH = Math.max(12, (contentBottom - contentTop)
+                                        * (contentBottom - contentTop) / ((contentBottom - contentTop) + maxFormScroll));
+                        int barY = contentTop + (int) ((contentBottom - contentTop - barH)
+                                        * (formScroll / (double) maxFormScroll));
+                        g.fill(leftPos + POPUP_WIDTH - 5, contentTop, leftPos + POPUP_WIDTH - 3, contentBottom,
+                                        0xFF2A2A2A);
+                        g.fill(leftPos + POPUP_WIDTH - 5, barY, leftPos + POPUP_WIDTH - 3, barY + barH, 0xFFB0B0B0);
+                }
 
                 if (errorMessage != null) {
-                        int errorY = topPos + POPUP_HEIGHT - 50;
-                        int errorWidth = font.width(errorMessage);
+                        String shown = errorMessage;
+                        int maxErrorWidth = POPUP_WIDTH - 24;
+                        if (font.width(shown) > maxErrorWidth) {
+                                shown = font.plainSubstrByWidth(shown, maxErrorWidth - 8) + "...";
+                        }
+                        int errorY = topPos + popupHeight - FOOTER_HEIGHT - 12;
+                        int errorWidth = font.width(shown);
                         int errorX = leftPos + (POPUP_WIDTH - errorWidth) / 2;
                         g.fill(errorX - 2, errorY - 1, errorX + errorWidth + 2, errorY + 9, 0xCC000000);
-                        g.drawString(font, errorMessage, errorX, errorY, 0xFFFF5555, false);
+                        g.drawString(font, shown, errorX, errorY, 0xFFFF5555, false);
                 }
 
                 super.render(g, mouseX, mouseY, partialTick);
 
                 for (FieldArea area : fieldAreas) {
+                        if (area.y + area.h < contentTop || area.y > contentBottom) {
+                                continue;
+                        }
                         if (mouseX >= area.x && mouseX <= area.x + area.w && mouseY >= area.y
-                                        && mouseY <= area.y + area.h) {
+                                        && mouseY <= area.y + area.h && mouseY >= contentTop
+                                        && mouseY <= contentBottom) {
                                 g.renderTooltip(font, area.tooltip, mouseX, mouseY);
                                 break;
                         }
                 }
+        }
+
+        private void drawVisibleLabel(GuiGraphics g, AbstractWidget widget, Component text, int offset) {
+                if (widget == null || !widget.visible) {
+                        return;
+                }
+                String shown = text.getString();
+                int maxWidth = Math.max(widget.getWidth(), leftPos + POPUP_WIDTH - 12 - widget.getX());
+                if (font.width(shown) > maxWidth) {
+                        shown = font.plainSubstrByWidth(shown, Math.max(12, maxWidth - 8)) + "...";
+                }
+                g.drawString(font, shown, widget.getX(), widget.getY() - offset, LABEL_COLOR, false);
+        }
+
+        @Override
+        public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+                if (maxFormScroll > 0 && mouseX >= leftPos && mouseX <= leftPos + POPUP_WIDTH
+                                && mouseY >= contentTop && mouseY <= contentBottom) {
+                        int next = (int) Math.max(0, Math.min(maxFormScroll, formScroll - delta * 16));
+                        if (next != formScroll) {
+                                cacheCurrentValues();
+                                formScroll = next;
+                                rebuildWidgets();
+                        }
+                        return true;
+                }
+                return super.mouseScrolled(mouseX, mouseY, delta);
         }
 
         @Override
@@ -520,8 +734,31 @@ public class CustomAbilityCreationScreen extends Screen {
                 return false;
         }
 
-        private void drawLabel(GuiGraphics g, Component text, int x, int y) {
-                g.drawString(font, text, x, y, LABEL_COLOR, false);
+        private void updateAutoApproveField() {
+                if (autoApproveField == null) {
+                        return;
+                }
+                AbilityAccess access = accessButton != null ? accessButton.getValue() : cachedAccess;
+                boolean always = net.wisienek.bellamod.data.AbilityAccessRules.alwaysRequiresApproval(access,
+                                !selectedPlayers.isEmpty(), whitelistMode);
+                autoApproveField.setEditable(!always);
+                autoApproveField.setHint(Component.translatable(always
+                                ? "bellamod.admin.ability.create_custom.auto_approve_locked"
+                                : "bellamod.admin.ability.create_custom.auto_approve_up_to"));
+        }
+
+        private String listHint() {
+                AbilityAccess access = accessButton != null ? accessButton.getValue() : cachedAccess;
+                boolean needsList = access == AbilityAccess.WHITELIST || access == AbilityAccess.BLACKLIST;
+                if (selectedPlayers.isEmpty()) {
+                        return Component.translatable(needsList
+                                        ? "bellamod.admin.ability.create_custom.list_none"
+                                        : "bellamod.admin.ability.create_custom.list_empty").getString();
+                }
+                String key = whitelistMode
+                                ? "bellamod.admin.ability.create_custom.list_whitelist"
+                                : "bellamod.admin.ability.create_custom.list_blacklist";
+                return Component.translatable(key, selectedPlayers.size()).getString();
         }
 
         private static class FieldArea {

@@ -50,6 +50,7 @@ import net.wisienek.bellamod.network.packets.OpenNpcAdminPanelPacket;
 import net.wisienek.bellamod.network.packets.SyncAbilityTemplatesPacket;
 import net.wisienek.bellamod.network.packets.SyncCharacterDataPacket;
 import net.wisienek.bellamod.network.packets.SyncRaceTemplatesPacket;
+import net.wisienek.bellamod.network.packets.SyncServerConfigPacket;
 import net.wisienek.bellamod.config.ServerConfig;
 import net.wisienek.bellamod.trader.TraderOfferManager;
 import net.wisienek.bellamod.util.AbilityTemplateFileManager;
@@ -149,9 +150,10 @@ public class BellaMod {
 
 		CharacterDataManager.getInstance().initialize(event.getServer());
 		AbilityTemplateFileManager.copyDefaultTemplates(event.getServer());
-		AbilityTemplateFileManager.handleDeletedAbilities(event.getServer());
 		AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
 		manager.populateFromRegistry(event.getServer());
+		AbilityTemplateFileManager.loadCustomTemplates(event.getServer());
+		AbilityTemplateFileManager.handleDeletedAbilities(event.getServer());
 
 		LOGGER.info("Ability templates loaded on server: {}", manager.size());
 		if (manager.size() == 0) {
@@ -241,11 +243,10 @@ public class BellaMod {
 				CharacterDataManager.getInstance().getOrCreateData(player.getUUID());
 				LOGGER.info("Loaded character data for player: {}", player.getName().getString());
 
-				AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
-				List<AbilityTemplate> templates = new ArrayList<>(manager.getAll());
-				NetworkHandler.sendToClient(player, new SyncAbilityTemplatesPacket(templates));
-				LOGGER.info("Sent {} ability templates to player: {}", templates.size(),
-						player.getName().getString());
+				SyncAbilityTemplatesPacket.sendTo(player);
+				LOGGER.info("Sent ability templates to player: {}", player.getName().getString());
+				NetworkHandler.sendToClient(player, new SyncServerConfigPacket(
+						ServerConfig.getInitialSkillPoints(), ServerConfig.getMaxPendingAbilities()));
 
 				RaceTemplateManager raceManager = RaceTemplateManager.getInstance();
 				List<RaceTemplate> raceTemplates = new ArrayList<>(raceManager.getAll());

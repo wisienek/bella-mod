@@ -1,0 +1,75 @@
+{
+  "id": "moon_elf",
+  "name": "&bElf Księżycowy",
+  "description": "PRZYKŁAD PODRASY. Odłam elfów wysokich związany z nocnymi rytuałami i strażą graniczną Księżycowego Miasta. Zachowują długowieczność, ale są mniej zamknięci niż dworscy kuzyni.",
+  "base_stats": {
+    "strength": 5,
+    "agility": 12,
+    "intelligence": 13
+  },
+  "average_lifespan": -1,
+  "height_range": ["190", "220"],
+  "appearance_traits": [
+    "Wysocy i smukli",
+    "Srebrne albo popielate włosy",
+    "Oczy w chłodnych barwach",
+    "Małe spiczaste uszy"
+  ],
+  "distinguishing_features": [
+    "Nocny tryb życia",
+    "Słabsza psionika niż u elfów wysokich",
+    "Strażnicy granic Księżycowego Miasta"
+  ],
+  "race_type": "SUB_RACE",
+  "parent_race_id": "high_elf",
+  "parent_race_1_id": "",
+  "parent_race_2_id": "",
+  "player_model_template": "",
+  "specializations": [
+    {
+      "id": "moon_warden",
+      "name": "&9Strażnik nocy",
+      "description": "Pilnuje granic i tropi intruzów po zmroku.",
+      "pu_cost": 10,
+      "strength_bonus": 0,
+      "agility_bonus": 10,
+      "intelligence_bonus": 5,
+      "abilities": [
+        "Lepsze widzenie w półmroku",
+        "Cicha służba wartownicza"
+      ],
+      "restrictions": [
+        "Służba nocna",
+        "Ograniczony wstęp na dwór za dnia"
+      ]
+    }
+  ],
+  "positive_attributes": [
+    {
+      "id": "moon_sight",
+      "name": "&bKsiężycowy wzrok",
+      "description": "W świetle księżyca widzą jak za dnia.",
+      "is_positive": true,
+      "is_genetic": true,
+      "pu_cost": 5,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 0,
+      "prerequisites": []
+    }
+  ],
+  "negative_attributes": [
+    {
+      "id": "sun_fatigue",
+      "name": "&cZnużenie słońcem",
+      "description": "Długie działanie w pełnym słońcu obniża koncentrację.",
+      "is_positive": false,
+      "is_genetic": true,
+      "pu_cost": 0,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": -5,
+      "prerequisites": []
+    }
+  ]
+}

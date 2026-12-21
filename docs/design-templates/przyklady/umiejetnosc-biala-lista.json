@@ -1,0 +1,23 @@
+{
+  "id": "custom_house_blade",
+  "name": "Ostrze domu",
+  "description": "Technika rodowa. Widzą ją tylko gracze z białej listy. Każdy poziom wymaga zgody MG.",
+  "type": "offensive",
+  "modifiers": {
+    "strength_per_level": 2,
+    "agility_per_level": 1,
+    "intelligence_per_level": 0
+  },
+  "cost": {
+    "base": 2,
+    "per_level": 1
+  },
+  "max_level": 4,
+  "creation_max_level": 1,
+  "auto_approve_up_to": 0,
+  "access": "whitelist",
+  "whitelist": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "whitelist_mode": true
+}

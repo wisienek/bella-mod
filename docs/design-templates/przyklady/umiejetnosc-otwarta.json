@@ -1,0 +1,19 @@
+{
+  "id": "offensive_bow",
+  "name": "Łucznictwo",
+  "description": "Umiejętność strzelania z łuku. Zwiększa zręczność i inteligencję.",
+  "type": "offensive",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 2,
+    "intelligence_per_level": 1
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  },
+  "max_level": 5,
+  "creation_max_level": 3,
+  "auto_approve_up_to": 3,
+  "access": "open"
+}

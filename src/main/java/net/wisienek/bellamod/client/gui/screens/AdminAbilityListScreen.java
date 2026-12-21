@@ -7,6 +7,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.wisienek.bellamod.client.gui.AbilityUiText;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.util.TextSanitizer;
@@ -211,9 +212,9 @@ public class AdminAbilityListScreen extends Screen {
         }
         tooltip.add(Component.literal(" "));
         tooltip.add(Component.translatable("bellamod.ability.type." + template.getType().name().toLowerCase()));
-        tooltip.add(Component.literal("Base Cost: " + template.getBaseCost()));
-        tooltip.add(Component.literal("Cost/Level: " + template.getCostPerLevel()));
-        tooltip.add(Component.literal("Max Level: 5"));
+        tooltip.add(Component.translatable("bellamod.ability.rules.base_cost", template.getBaseCost()));
+        tooltip.add(Component.translatable("bellamod.ability.rules.cost_per_level", template.getCostPerLevel()));
+        tooltip.addAll(AbilityUiText.ruleLines(template));
         g.renderTooltip(font, tooltip, java.util.Optional.empty(), mouseX, mouseY);
     }
 
@@ -226,12 +227,15 @@ public class AdminAbilityListScreen extends Screen {
             g.fill(x - 2, y, x + nameMaxWidth, y + ITEM_HEIGHT, 0x33FFFFFF);
         }
 
+        String accessTag = AbilityUiText.accessLabel(template.getAccess()).getString();
+        int tagWidth = font.width(accessTag);
+        int usableNameWidth = Math.max(20, nameMaxWidth - tagWidth - 8);
         String displayName = name;
-        int nameWidth = font.width(name);
-        if (nameWidth > nameMaxWidth) {
-            displayName = font.plainSubstrByWidth(name, nameMaxWidth - 10) + "...";
+        if (font.width(name) > usableNameWidth) {
+            displayName = font.plainSubstrByWidth(name, usableNameWidth - 10) + "...";
         }
         g.drawString(font, displayName, x, y + 4, 0xFFFFFF, false);
+        g.drawString(font, accessTag, x + usableNameWidth + 4, y + 4, 0xFFAAAAAA, false);
 
         return hovered;
     }
