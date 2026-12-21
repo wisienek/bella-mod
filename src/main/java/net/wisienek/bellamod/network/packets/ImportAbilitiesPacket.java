@@ -17,8 +17,6 @@ import net.wisienek.bellamod.util.PermissionHandler;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.function.Supplier;
 
 public class ImportAbilitiesPacket {
@@ -114,10 +112,7 @@ public class ImportAbilitiesPacket {
 
                 AbilityTemplateFileManager.handleDeletedAbilities(server);
 
-                Collection<AbilityTemplate> allTemplates = AbilityTemplateManager.getInstance().getAll();
-                net.wisienek.bellamod.network.NetworkHandler.broadcastToAll(server,
-                        new net.wisienek.bellamod.network.packets.SyncAbilityTemplatesPacket(
-                                new ArrayList<>(allTemplates)));
+                net.wisienek.bellamod.network.packets.SyncAbilityTemplatesPacket.broadcast(server);
 
             } catch (IOException e) {
                 BellaMod.LOGGER.error("Error importing abilities", e);

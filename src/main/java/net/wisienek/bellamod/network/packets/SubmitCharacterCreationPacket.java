@@ -137,6 +137,37 @@ public class SubmitCharacterCreationPacket {
                 return;
             }
 
+            AbilityTemplateManager abilityManager = AbilityTemplateManager.getInstance();
+            int pendingLimit = ServerConfig.getMaxPendingAbilities();
+            int pendingToAdd = 0;
+            for (String abilityEntry : packet.selectedAbilityTemplateIds) {
+                String abilityId;
+                int level = 1;
+                if (abilityEntry.contains(":")) {
+                    String[] parts = abilityEntry.split(":", 2);
+                    abilityId = parts[0];
+                    try {
+                        level = Integer.parseInt(parts[1]);
+                    } catch (NumberFormatException e) {
+                        level = 1;
+                    }
+                } else {
+                    abilityId = abilityEntry;
+                }
+                AbilityTemplate ability = abilityManager.get(abilityId);
+                if (ability != null && ability.isAvailableAtCreation() && ability.isWhitelisted(player.getUUID())) {
+                    level = Math.max(1, Math.min(ability.getCreationMaxLevel(), level));
+                    if (ability.needsApproval(level)) {
+                        pendingToAdd++;
+                    }
+                }
+            }
+            if (pendingLimit >= 0 && data.getPendingAbilityCount() + pendingToAdd > pendingLimit) {
+                player.sendSystemMessage(Component.translatable(
+                        "bellamod.ability.selection.error.pending_limit_reached", pendingLimit));
+                return;
+            }
+
             // Set basic character info
             data.setName(packet.characterName);
             data.setLastname(packet.characterLastname);
@@ -176,7 +207,6 @@ public class SubmitCharacterCreationPacket {
                 }
             }
 
-            AbilityTemplateManager abilityManager = AbilityTemplateManager.getInstance();
             for (String abilityEntry : packet.selectedAbilityTemplateIds) {
                 String abilityId;
                 int level = 1;

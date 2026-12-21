@@ -19,7 +19,6 @@ import net.wisienek.bellamod.util.TextSanitizer;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -210,8 +209,7 @@ public class UpdateCustomAbilityPacket {
                 }
             }
 
-            Collection<AbilityTemplate> allTemplates = AbilityTemplateManager.getInstance().getAll();
-            NetworkHandler.broadcastToAll(server, new SyncAbilityTemplatesPacket(new ArrayList<>(allTemplates)));
+            SyncAbilityTemplatesPacket.broadcast(server);
 
             BellaMod.LOGGER.info("Admin {} edited custom ability: {} (ID: {})",
                     admin.getName().getString(), template.getName(), packet.templateId);

@@ -6,6 +6,7 @@ import net.wisienek.bellamod.data.AbilityAccess;
 import net.wisienek.bellamod.data.AbilityAccessRules;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityType;
+import net.wisienek.bellamod.network.packets.BatchApplyAbilityPacket;
 import net.wisienek.bellamod.network.packets.CreateCustomAbilityPacket;
 import net.wisienek.bellamod.network.packets.UpdateCustomAbilityPacket;
 
@@ -62,6 +63,7 @@ public final class AbilityPanelChecks {
 		checkTemplateRules();
 		checkPlayerAndAdminLists();
 		checkPacketRoundTrip();
+		checkBatchDecodeCap();
 		checkLangKeys();
 		System.out.println("AbilityPanelChecks ok");
 	}
@@ -179,6 +181,22 @@ public final class AbilityPanelChecks {
 		FriendlyByteBuf updateAgain = new FriendlyByteBuf(Unpooled.buffer());
 		UpdateCustomAbilityPacket.encode(updateDecoded, updateAgain);
 		check(sameBytes(updateBuf, updateAgain), "update packet keeps access fields");
+	}
+
+	private static void checkBatchDecodeCap() {
+		FriendlyByteBuf huge = new FriendlyByteBuf(Unpooled.buffer());
+		huge.writeInt(Integer.MAX_VALUE);
+		BatchApplyAbilityPacket decoded = BatchApplyAbilityPacket.decode(huge);
+		FriendlyByteBuf encoded = new FriendlyByteBuf(Unpooled.buffer());
+		BatchApplyAbilityPacket.encode(decoded, encoded);
+		check(encoded.readInt() == 0, "batch apply decode rejects oversized entry counts");
+
+		FriendlyByteBuf negative = new FriendlyByteBuf(Unpooled.buffer());
+		negative.writeInt(-3);
+		BatchApplyAbilityPacket negativeDecoded = BatchApplyAbilityPacket.decode(negative);
+		FriendlyByteBuf negativeEncoded = new FriendlyByteBuf(Unpooled.buffer());
+		BatchApplyAbilityPacket.encode(negativeDecoded, negativeEncoded);
+		check(negativeEncoded.readInt() == 0, "batch apply decode rejects negative entry counts");
 	}
 
 	private static void checkLangKeys() throws Exception {

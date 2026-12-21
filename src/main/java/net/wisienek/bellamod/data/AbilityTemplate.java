@@ -57,6 +57,27 @@ public class AbilityTemplate {
 		this.costPerLevel = costPerLevel;
 	}
 
+	public AbilityTemplate copy() {
+		AbilityTemplate copy = new AbilityTemplate();
+		copy.setId(id);
+		copy.setName(name);
+		copy.setDescription(description);
+		copy.setType(type);
+		copy.setStrengthPerLevel(strengthPerLevel);
+		copy.setAgilityPerLevel(agilityPerLevel);
+		copy.setIntelligencePerLevel(intelligencePerLevel);
+		copy.setBaseCost(baseCost);
+		copy.setCostPerLevel(costPerLevel);
+		copy.setCustom(isCustom);
+		copy.setWhitelist(whitelist);
+		copy.setWhitelistMode(whitelistMode);
+		copy.setMaxLevel(maxLevel);
+		copy.setCreationMaxLevel(creationMaxLevel);
+		copy.setAutoApproveUpTo(autoApproveUpTo);
+		copy.setAccess(access);
+		return copy;
+	}
+
 	public static final Codec<AbilityTemplate> CODEC = RecordCodecBuilder.create(instance -> {
 		Codec<int[]> modifiersCodec = RecordCodecBuilder.create(modifiers -> modifiers.group(
 				Codec.INT.fieldOf("strength_per_level").orElse(0).forGetter(i -> i[0]),

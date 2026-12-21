@@ -48,6 +48,9 @@ public class BatchApplyAbilityPacket {
 
     public static BatchApplyAbilityPacket decode(FriendlyByteBuf buf) {
         int count = buf.readInt();
+        if (count < 0 || count > 512) {
+            return new BatchApplyAbilityPacket(List.of());
+        }
         List<BatchEntry> entries = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             entries.add(new BatchEntry(buf.readUtf(), buf.readInt()));

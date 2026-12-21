@@ -14,7 +14,9 @@ import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.trader.OfferSlot;
 import net.wisienek.bellamod.trader.TraderOffer;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -61,7 +63,10 @@ public class TraderActionPacket {
                 NetworkHandler.sendToClient(player, new TraderActionResultPacket(false, "Not enough"));
                 return;
             }
-            applyInputCosts(player, offer);
+            if (!applyInputCosts(player, offer)) {
+                NetworkHandler.sendToClient(player, new TraderActionResultPacket(false, "Payment failed"));
+                return;
+            }
             applyOutputRewards(player, offer);
 
             NetworkHandler.sendToClient(player, new TraderActionResultPacket(true, ""));
@@ -95,18 +100,42 @@ public class TraderActionPacket {
         return true;
     }
 
-    private static void applyInputCosts(ServerPlayer player, TraderOffer offer) {
+    private static boolean applyInputCosts(ServerPlayer player, TraderOffer offer) {
+        List<OfferSlot> withdrawn = new ArrayList<>();
         for (OfferSlot slot : offer.getInputSlots()) {
-            if (slot.getType() == OfferSlot.Type.MONEY) {
-                try {
-                    BridgeRegistry.getEconomy().withdraw(player.getUUID(), slot.getCurrencyType(),
-                            (double) slot.getAmount());
-                } catch (Throwable e) {
-                    BellaMod.LOGGER.warn("Failed to withdraw " + slot.getAmount() + " " + slot.getCurrencyType()
-                            + ": " + e.getMessage());
-                }
-            } else {
+            if (slot.getType() != OfferSlot.Type.MONEY) {
+                continue;
+            }
+            boolean paid = false;
+            try {
+                paid = BridgeRegistry.getEconomy().withdraw(player.getUUID(), slot.getCurrencyType(),
+                        (double) slot.getAmount());
+            } catch (Throwable e) {
+                BellaMod.LOGGER.warn("Failed to withdraw " + slot.getAmount() + " " + slot.getCurrencyType()
+                        + ": " + e.getMessage());
+            }
+            if (!paid) {
+                refundWithdrawals(player, withdrawn);
+                return false;
+            }
+            withdrawn.add(slot);
+        }
+        for (OfferSlot slot : offer.getInputSlots()) {
+            if (slot.getType() != OfferSlot.Type.MONEY) {
                 takeBarterItems(player, slot.getItemId(), slot.getItemCount());
+            }
+        }
+        return true;
+    }
+
+    private static void refundWithdrawals(ServerPlayer player, List<OfferSlot> withdrawn) {
+        for (OfferSlot slot : withdrawn) {
+            try {
+                BridgeRegistry.getEconomy().deposit(player.getUUID(), slot.getCurrencyType(),
+                        (double) slot.getAmount());
+            } catch (Throwable e) {
+                BellaMod.LOGGER.warn("Failed to refund " + slot.getAmount() + " " + slot.getCurrencyType()
+                        + ": " + e.getMessage());
             }
         }
     }

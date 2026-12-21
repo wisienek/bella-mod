@@ -2,6 +2,7 @@ package net.wisienek.bellamod.network.packets;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 import net.wisienek.bellamod.config.ServerConfig;
@@ -57,8 +58,14 @@ public class UpdateServerConfigPacket {
             if (valid) {
                 ServerConfig.SPEC.save();
                 player.sendSystemMessage(Component.translatable("bellamod.admin.config.saved"));
-                NetworkHandler.sendToClient(player, new SyncServerConfigPacket(
-                        packet.initialSkillPoints, packet.maxPendingAbilities));
+                SyncServerConfigPacket sync = new SyncServerConfigPacket(
+                        ServerConfig.getInitialSkillPoints(), ServerConfig.getMaxPendingAbilities());
+                MinecraftServer server = player.getServer();
+                if (server != null) {
+                    for (ServerPlayer online : server.getPlayerList().getPlayers()) {
+                        NetworkHandler.sendToClient(online, sync);
+                    }
+                }
             } else {
                 player.sendSystemMessage(Component.translatable("bellamod.admin.config.invalid_value"));
             }

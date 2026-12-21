@@ -9,7 +9,6 @@ import net.wisienek.bellamod.BellaMod;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.AbilityType;
-import net.wisienek.bellamod.network.NetworkHandler;
 import net.wisienek.bellamod.util.AbilityTemplateFileManager;
 import net.wisienek.bellamod.util.PermissionHandler;
 import net.wisienek.bellamod.util.TextSanitizer;
@@ -17,7 +16,6 @@ import net.wisienek.bellamod.util.TextSanitizer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -201,9 +199,7 @@ public class CreateCustomAbilityPacket {
 
             AbilityTemplateFileManager.saveTemplate(server, template);
 
-            Collection<AbilityTemplate> allTemplates = AbilityTemplateManager.getInstance().getAll();
-            NetworkHandler.broadcastToAll(server,
-                    new SyncAbilityTemplatesPacket(new ArrayList<>(allTemplates)));
+            SyncAbilityTemplatesPacket.broadcast(server);
 
             BellaMod.LOGGER.info("Admin {} created custom ability: {} (ID: {})",
                     admin.getName().getString(), colorizedName, uniqueSlug);

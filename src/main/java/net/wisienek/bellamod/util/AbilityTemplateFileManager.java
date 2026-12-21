@@ -15,6 +15,8 @@ import net.wisienek.bellamod.data.AbilityTemplateManager;
 import net.wisienek.bellamod.data.CharacterAbility;
 import net.wisienek.bellamod.data.CharacterDataManager;
 import net.wisienek.bellamod.data.PlayerCharacterData;
+import net.wisienek.bellamod.network.NetworkHandler;
+import net.wisienek.bellamod.network.packets.SyncCharacterDataPacket;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -159,10 +161,6 @@ public class AbilityTemplateFileManager {
         }
     }
 
-    /**
-     * Detect and handle deleted ability templates.
-     * Removes deleted abilities from all players and refunds skill points.
-     */
     public static void handleDeletedAbilities(MinecraftServer server) {
         Path serverDir = server.getServerDirectory().toPath();
         Path abilitiesDir = serverDir.resolve(SERVER_DATA_PATH);
@@ -173,22 +171,14 @@ public class AbilityTemplateFileManager {
 
         AbilityTemplateManager manager = AbilityTemplateManager.getInstance();
         Collection<AbilityTemplate> allTemplates = manager.getAll();
-
         Set<String> fileTemplateIds = getTemplateIdsFromFiles(server);
 
         List<String> deletedTemplateIds = new ArrayList<>();
         for (AbilityTemplate template : allTemplates) {
-            if (!template.isCustom() && !fileTemplateIds.contains(template.getId())) {
+            if (!fileTemplateIds.contains(template.getId())) {
                 deletedTemplateIds.add(template.getId());
             }
         }
-
-        if (deletedTemplateIds.isEmpty()) {
-            return;
-        }
-
-        BellaMod.LOGGER.info("Detected {} deleted ability templates: {}", deletedTemplateIds.size(),
-                deletedTemplateIds);
 
         CharacterDataManager dataManager = CharacterDataManager.getInstance();
         final int[] totalRefunded = { 0 };
@@ -237,7 +227,8 @@ public class AbilityTemplateFileManager {
                             List<CharacterAbility> abilitiesToRemove = new ArrayList<>();
                             for (CharacterAbility ability : playerData.getAbilities()) {
                                 String templateId = ability.getTemplateId();
-                                if (deletedTemplateIds.contains(templateId)) {
+                                if (templateId != null && !templateId.isBlank()
+                                        && !fileTemplateIds.contains(templateId)) {
                                     abilitiesToRemove.add(ability);
                                     refundedForPlayer += ability.getCost();
                                     playerAffected = true;
@@ -249,9 +240,16 @@ public class AbilityTemplateFileManager {
                                     playerData.removeAbility(ability.getId());
                                 }
 
+                                playerData.setAvailableSkillPoints(
+                                        playerData.getAvailableSkillPoints() + refundedForPlayer);
                                 playerData.recalculateStats();
-
+                                dataManager.setData(playerUUID, playerData);
                                 dataManager.saveData(playerUUID);
+
+                                var online = server.getPlayerList().getPlayer(playerUUID);
+                                if (online != null) {
+                                    NetworkHandler.sendToClient(online, new SyncCharacterDataPacket(playerData));
+                                }
 
                                 totalRefunded[0] += refundedForPlayer;
                                 playersAffected[0]++;
@@ -268,14 +266,18 @@ public class AbilityTemplateFileManager {
             BellaMod.LOGGER.error("Error scanning character data directory", e);
         }
 
+        if (!deletedTemplateIds.isEmpty()) {
+            BellaMod.LOGGER.info("Detected {} deleted ability templates: {}", deletedTemplateIds.size(),
+                    deletedTemplateIds);
+        }
+
         if (playersAffected[0] > 0) {
             BellaMod.LOGGER.info("Handled deleted abilities: {} players affected, {} total skill points refunded",
                     playersAffected[0], totalRefunded[0]);
         }
 
-        AbilityTemplateManager templateManager = AbilityTemplateManager.getInstance();
         for (String deletedId : deletedTemplateIds) {
-            templateManager.remove(deletedId);
+            manager.remove(deletedId);
             BellaMod.LOGGER.info("Removed deleted template from manager: {}", deletedId);
         }
     }

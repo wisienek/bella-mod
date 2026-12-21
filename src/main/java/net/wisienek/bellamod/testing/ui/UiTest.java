@@ -185,8 +185,7 @@ public final class UiTest {
 						.resolve(IMPORT_ID + ".json"));
 			} catch (Exception ignored) {
 			}
-			NetworkHandler.broadcastToAll(server,
-					new SyncAbilityTemplatesPacket(new ArrayList<>(abilities.getAll())));
+			SyncAbilityTemplatesPacket.broadcast(server);
 			NetworkHandler.broadcastToAll(server, new SyncRaceTemplatesPacket(new ArrayList<>(races.getAll())));
 		});
 	}
