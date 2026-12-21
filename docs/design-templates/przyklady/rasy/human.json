@@ -1,0 +1,262 @@
+{
+    "id": "human",
+    "name": "§fCzłowiek",
+    "description": "Zdecydowanie najmniejsza grupa ludności, która występuje na Koris czy Wschodnich pustkowiach. Cechują się wyjątkową zdolnością adaptacyjną, która pozwala im inspirować się innymi przedstawicielami ras.",
+    "base_stats": {
+      "strength": 15,
+      "agility": 5,
+      "intelligence": 10
+    },
+    "average_lifespan": 100,
+    "height_range": ["160", "190"],
+    "appearance_traits": [
+      "Varied build and appearance",
+      "Diverse hair and eye colors",
+      "Adaptable physiology"
+    ],
+    "distinguishing_features": [
+      "Exceptional adaptability",
+      "Quick to acclimatize",
+      "Versatile learners"
+    ],
+    "race_type": "BASE",
+    "parent_race_id": "",
+    "parent_race_1_id": "",
+    "parent_race_2_id": "",
+    "player_model_template": "",
+    "specializations": [
+      {
+        "id": "nurmengardczyk",
+        "name": "§6Nurmengardczyk",
+        "description": "Wyspy należące do Nurmengardu to niezbyt urodzajne skalne połacie terenu. Nurmengardczyk jest w stanie rozpoznać fałszywe złoto i srebro nawet jeśli jest to arcymistrzowska robota fałszerza.",
+        "pu_cost": 15,
+        "strength_bonus": 10,
+        "agility_bonus": 0,
+        "intelligence_bonus": 5,
+        "abilities": [
+          "Rozpoznawanie fałszywego złota i srebra",
+          "Odporność na choroby poziomu II",
+          "Umiejętności geologiczne i górnicze",
+          "Korzystne negocjacje z gildiami kupieckimi"
+        ],
+        "restrictions": [
+          "Niski wzrost (160-165cm)",
+          "Ciemne oczy i włosy",
+          "Jasna karnacja",
+          "Dużo znamion"
+        ]
+      },
+      {
+        "id": "hironczyk",
+        "name": "§cHirończyk",
+        "description": "Hironia jest krajem, który sąsiaduje z Cesarstwem Aurońskim. Hirończycy mogą rozwinąć więcej umiejętności walki bronią bez wykupowania potrzebnych do tego atrybutów.",
+        "pu_cost": 15,
+        "strength_bonus": 10,
+        "agility_bonus": 5,
+        "intelligence_bonus": 0,
+        "abilities": [
+          "Walka wieloma brońmi bez atrybutów",
+          "Umiejętność walki łukiem i kuszą",
+          "Wszystkie bronie pomocnicze i niestandardowe",
+          "Walka dwiema brońmi jednocześnie"
+        ],
+        "restrictions": [
+          "Wysoki wzrost (170-180cm)",
+          "Jasne włosy",
+          "Niebieskie/szare oczy",
+          "Patriarchalna kultura"
+        ]
+      },
+      {
+        "id": "nihonczyk",
+        "name": "§aNichończyk",
+        "description": "Nihon to zbiór małych wysp położonych w klimacie łagodnym i umiarkowanym. Nichończycy nie posiadają limitu szkół z systemu botaniki.",
+        "pu_cost": 15,
+        "strength_bonus": 0,
+        "agility_bonus": 10,
+        "intelligence_bonus": 10,
+        "abilities": [
+          "Brak limitu szkół botaniki",
+          "Wiedza o ziołach i herbacie",
+          "Łowcy demonów i potworów",
+          "Religijni wyznawcy demonów"
+        ],
+        "restrictions": [
+          "Niski wzrost (155-165cm)",
+          "Smukła budowa",
+          "Żółtawa skóra"
+        ]
+      },
+      {
+        "id": "korisynczyk",
+        "name": "§eKorisyńczyk",
+        "description": "Rdzenni mieszkańcy wyspy Koris. Przez lata mieszkając w cieniu elfów, krasnoludów oraz demonów wykształcili wysoką odporność na wiele uroków i klątw.",
+        "pu_cost": 10,
+        "strength_bonus": 5,
+        "agility_bonus": 5,
+        "intelligence_bonus": 5,
+        "abilities": [
+          "Odporność na uroki i klątwy II poziomu",
+          "Umiejętności kowalstwa elfickiego i krasnoludziego",
+          "Zdolności botaniczne",
+          "Możliwość wykupienia 4 atrybutów innych ras (nie genetycznych)"
+        ],
+        "restrictions": [
+          "Niski wzrost (165-170cm)",
+          "Krępa budowa",
+          "Bledsza karnacja",
+          "Status klasy robotniczej"
+        ]
+      },
+      {
+        "id": "skaliczanin",
+        "name": "§4Skaliczanin",
+        "description": "Ludzie, którzy w walce o swoje podbili kilka mniejszych wysp przy archipelagu Koris. Żyjąc w cieniu wulkanu wykształcili wysoki poziom odporności i technik walki.",
+        "pu_cost": 10,
+        "strength_bonus": 15,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "abilities": [
+          "Skuteczność w walce z potworami i magami",
+          "Pancerz daje +1 punkt cech więcej za poziom",
+          "Brak potrzeby atrybutów dla broni siecznych",
+          "Wyjątkowe techniki fechtunku"
+        ],
+        "restrictions": [
+          "Różnorodna budowa ciała"
+        ]
+      },
+      {
+        "id": "shrii",
+        "name": "§6Shrii",
+        "description": "Ludność nazwana na cześć pustyni, której są mieszkańcami. Wyjątkowo pogodny i koczowniczy naród, który unika konfliktów.",
+        "pu_cost": 20,
+        "strength_bonus": 0,
+        "agility_bonus": 10,
+        "intelligence_bonus": 10,
+        "abilities": [
+          "Wyjątkowy kamuflaż",
+          "Błogosławieństwo Matki Natury dla druidów",
+          "Zaklęcia iluzji +1 poziom wtajemniczenia (natura, ziemia, powietrze)",
+          "Początkujący magowie jak adepci"
+        ],
+        "restrictions": [
+          "Ciemna karnacja (miedź do brązu)",
+          "Wysoki i smukły wzrost",
+          "Koczowniczy tryb życia"
+        ]
+      }
+    ],
+    "positive_attributes": [
+      {
+        "id": "bitewny_szal",
+        "name": "§cBitewny szał",
+        "description": "Odnosząc krytyczne obrażenia (Poziom IV i V) istnieje szansa, że człowiek otrzyma zastrzyk adrenaliny. Przez 5 tur może utrzymać się na nogach i walczyć bez odczuwania bólu.",
+        "is_positive": true,
+        "is_genetic": true,
+        "pu_cost": 5,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "majsterkowicz",
+        "name": "§aMajsterkowicz",
+        "description": "Dzięki wrodzonej pomysłowości, ludzie potrafią tworzyć skomplikowane maszyny za pomocą niekonwencjonalnych metod. Jakość narzędzi nie ma wpływu na jakość tworzonych maszyn.",
+        "is_positive": true,
+        "is_genetic": false,
+        "pu_cost": 10,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "morale",
+        "name": "§eMorale",
+        "description": "Większość ludzi to wybitni wojownicy. Ludzie mają o wiele łatwiejszą drogę w przekonywaniu najemników do pójścia do walki u swojego boku.",
+        "is_positive": true,
+        "is_genetic": false,
+        "pu_cost": 10,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 10,
+        "prerequisites": []
+      },
+      {
+        "id": "wrodzony_talent_magiczny",
+        "name": "§dWrodzony talent magiczny",
+        "description": "Niektórzy ludzie rodzą się już z talentem magicznym. Talent magiczny objawia się w zwiększonych pokładach energii (1:1 z PU na manę). Zaklęcia odrzucenia mają +10 do inteligencji.",
+        "is_positive": true,
+        "is_genetic": true,
+        "pu_cost": 15,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "twardoglowy",
+        "name": "§6Twardogłowy",
+        "description": "Niemożliwy do znokautowania. Nie da się upić piwem. Odporny na trucizny drugiego poziomu.",
+        "is_positive": true,
+        "is_genetic": true,
+        "pu_cost": 20,
+        "strength_bonus": 5,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "hartowanie",
+        "name": "§aHartowanie",
+        "description": "Nie zarażasz się już tak łatwo, przeciągi nie są Ci już straszne, a na mróz -15 stopni mówisz teraz chłodek. Usuwa negatyw 'Chorowici'.",
+        "is_positive": true,
+        "is_genetic": true,
+        "pu_cost": 10,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "czlowiek_z_blizna",
+        "name": "§cCzłowiek z blizną",
+        "description": "Rany goją się o dwa dni szybciej niż przewiduje system medycyny. Wymaga przeżycia minimum dwóch razy obrażeń IV kategorii.",
+        "is_positive": true,
+        "is_genetic": true,
+        "pu_cost": 10,
+        "strength_bonus": 5,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": ["Przeżycie 2x obrażeń IV kategorii"]
+      }
+    ],
+    "negative_attributes": [
+      {
+        "id": "chorowici",
+        "name": "§cChorowici",
+        "description": "Ludzie w niesprzyjających warunkach są niezwykle podatni na choroby. Nieleczone choroby mogą postępować do rozmiaru obrażeń V kategorii.",
+        "is_positive": false,
+        "is_genetic": false,
+        "pu_cost": 0,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "slaba_regeneracja",
+        "name": "§cSłaba regeneracja",
+        "description": "Rany goją się od trzech do pięciu dni dłużej niż przewiduje system medycyny i obrażeń.",
+        "is_positive": false,
+        "is_genetic": false,
+        "pu_cost": 0,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      }
+    ]
+  }

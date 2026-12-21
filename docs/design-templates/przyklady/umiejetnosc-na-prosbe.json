@@ -1,0 +1,19 @@
+{
+  "id": "magic_forbidden_rite",
+  "name": "Rytuał zakazany",
+  "description": "Niebezpieczna szkoła rytualna. Każdy poziom wymaga zgody MG, bo zmienia przebieg fabuły i relacje z bytami.",
+  "type": "magic",
+  "modifiers": {
+    "strength_per_level": 0,
+    "agility_per_level": 0,
+    "intelligence_per_level": 2
+  },
+  "cost": {
+    "base": 3,
+    "per_level": 2
+  },
+  "max_level": 5,
+  "creation_max_level": 1,
+  "auto_approve_up_to": 0,
+  "access": "request"
+}

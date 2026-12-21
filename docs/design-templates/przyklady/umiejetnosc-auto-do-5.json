@@ -1,0 +1,19 @@
+{
+  "id": "adaptation_swimming",
+  "name": "Pływanie",
+  "description": "Umiejętność pływania. Zwiększa siłę i zręczność. Wszystkie poziomy wchodzą bez zgody MG.",
+  "type": "adaptation",
+  "modifiers": {
+    "strength_per_level": 1,
+    "agility_per_level": 2,
+    "intelligence_per_level": 0
+  },
+  "cost": {
+    "base": 1,
+    "per_level": 1
+  },
+  "max_level": 5,
+  "creation_max_level": 3,
+  "auto_approve_up_to": 5,
+  "access": "open"
+}

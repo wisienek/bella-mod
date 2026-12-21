@@ -1,0 +1,162 @@
+{
+    "id": "high_elf",
+    "name": "§bElf Wysoki",
+    "description": "Pochodzący z nieśmiertelnych krain, wygnani na wieczną tułaczkę w świecie śmiertelników. Dzięki swoim psionicznym zdolnościom szybko owinęli sobie mieszkańców śmiertelnych krain wokół swoich palców.",
+    "base_stats": {
+      "strength": 5,
+      "agility": 10,
+      "intelligence": 15
+    },
+    "average_lifespan": -1,
+    "height_range": ["200", "230"],
+    "appearance_traits": [
+      "Very tall and slender",
+      "Long silver hair in pearl shades",
+      "Eyes like precious stones and metals",
+      "Small pointed ears",
+      "Very delicate facial features",
+      "Flawless skin without facial hair",
+      "Youthful appearance despite age"
+    ],
+    "distinguishing_features": [
+      "Psionic aura",
+      "Immortal",
+      "Rulers of the Moon City",
+      "Natural psionics"
+    ],
+    "race_type": "BASE",
+    "parent_race_id": "",
+    "parent_race_1_id": "",
+    "parent_race_2_id": "",
+    "player_model_template": "",
+    "specializations": [
+      {
+        "id": "ithil_gulnoa",
+        "name": "§dIthil Gul'noa (Księżycowy mędrzec)",
+        "description": "Kasta elfów spędzających życie na doskonaleniu umysłu w arkanach magii i psioniki. Groźni magowie umysłu zdolni zmienić postrzeganie rzeczywistości.",
+        "pu_cost": 15,
+        "strength_bonus": 0,
+        "agility_bonus": -5,
+        "intelligence_bonus": 15,
+        "abilities": [
+          "Komunikacja telepatyczna przed nauką magii",
+          "Wprawianie obiektów w drgania emocjami",
+          "Iluzjonista: Szkoła iluzji +1 poziom (nawet od poziomu 0)",
+          "Stalowy Umysł: Zamknięty umysł na ataki podstawowe (+1 poziom za poziom odrzucenia)"
+        ],
+        "restrictions": []
+      },
+      {
+        "id": "ithil_megil",
+        "name": "§fIthil'Megil (Księżycowe ostrze)",
+        "description": "Pretendenci w sztukach walk. Niezwykle szybcy i precyzyjni, celujący w krytyczne punkty. Każdy atak ma zabić cel.",
+        "pu_cost": 10,
+        "strength_bonus": 10,
+        "agility_bonus": 10,
+        "intelligence_bonus": 0,
+        "abilities": [
+          "Walka bronią białą jednoręczną, półtoraręczną i pomocniczą",
+          "Nieuczciwe techniki krótkim ostrzem",
+          "+1 atak na turę z bronią pomocniczą",
+          "Jedna dodatkowa umiejętność walki bronią białą i pomocniczą",
+          "Unikanie ataków zamiast blokowania"
+        ],
+        "restrictions": [
+          "-15 zręczności z tarczą"
+        ]
+      },
+      {
+        "id": "mirima_ithil",
+        "name": "§eMirima'Ithil (Wolny księżyc)",
+        "description": "Jednostki porzucające ideologię dobrobytu i wykorzystania śmiertelników. Wygnańcy niemile widziani w Księżycowym Mieście.",
+        "pu_cost": 10,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "abilities": [
+          "Silna odporność na demoniczne wpływy",
+          "Niemożliwość nieświadomego sprzedania duszy demonom",
+          "20 punktów do dowolnej statystyki"
+        ],
+        "restrictions": [
+          "-15 obrony przeciwko iluzjom i psionice"
+        ]
+      }
+    ],
+    "positive_attributes": [
+      {
+        "id": "lunarna_alchemia",
+        "name": "§6Lunarna alchemia",
+        "description": "Eliksiry tworzone ręką wysokiego elfa nie posiadają daty przydatności.",
+        "is_positive": true,
+        "is_genetic": false,
+        "pu_cost": 15,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "elfi_wzrok",
+        "name": "§aElfi wzrok",
+        "description": "Doskonale widzą w mroku i ciemności. W ciemnych jaskiniach widzą jak późnym letnim popołudniem w lekko pochmurny dzień.",
+        "is_positive": true,
+        "is_genetic": true,
+        "pu_cost": 5,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "psioniczny_wplyw",
+        "name": "§dPsioniczny wpływ",
+        "description": "Elf poprzez gestykulację i dobór słów potrafi przemycić podstępne, psioniczne sztuczki. Przekonanie zwykłej śmiertelnej istoty staje się prostsze. (/Dice 80, a następnie /Próba [Wynik rzutu])",
+        "is_positive": true,
+        "is_genetic": true,
+        "pu_cost": 5,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "ksiezycowa_sprawnosc",
+        "name": "§bKsięzycowa sprawność",
+        "description": "Niweluje działanie 'Niskiej tężyzny'. Wymaga 45 pkt siły i 45 pkt zręczności. +5 do siły i zręczności.",
+        "is_positive": true,
+        "is_genetic": true,
+        "pu_cost": 5,
+        "strength_bonus": 5,
+        "agility_bonus": 5,
+        "intelligence_bonus": 0,
+        "prerequisites": ["45+ punktów siły", "45+ punktów zręczności"]
+      }
+    ],
+    "negative_attributes": [
+      {
+        "id": "demoniczna_podatnosc",
+        "name": "§cDemoniczna podatność",
+        "description": "Niska tolerancja na toksyny zawarte w kłach, kolcach i szponach jadowych demonów. Niezaopatrzona rana staje się raną V kategorii po 6 turach.",
+        "is_positive": false,
+        "is_genetic": true,
+        "pu_cost": 0,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      },
+      {
+        "id": "niska_tezyzna",
+        "name": "§cNiska tężyzna",
+        "description": "Ciężki pancerz obniża zręczność o 20 punktów. Broń obuchowa i dwuręczna obniża zręczność o 10 punktów.",
+        "is_positive": false,
+        "is_genetic": true,
+        "pu_cost": 0,
+        "strength_bonus": 0,
+        "agility_bonus": 0,
+        "intelligence_bonus": 0,
+        "prerequisites": []
+      }
+    ]
+  }

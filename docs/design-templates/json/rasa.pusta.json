@@ -1,0 +1,71 @@
+{
+  "id": "id_rasy",
+  "name": "&fNazwa rasy",
+  "description": "Krótki opis rasy po polsku.",
+  "base_stats": {
+    "strength": 10,
+    "agility": 10,
+    "intelligence": 10
+  },
+  "average_lifespan": 100,
+  "height_range": ["160", "180"],
+  "appearance_traits": [
+    "Cecha wyglądu pierwsza",
+    "Cecha wyglądu druga"
+  ],
+  "distinguishing_features": [
+    "Cecha wyróżniająca pierwsza",
+    "Cecha wyróżniająca druga"
+  ],
+  "race_type": "BASE",
+  "parent_race_id": "",
+  "parent_race_1_id": "",
+  "parent_race_2_id": "",
+  "player_model_template": "",
+  "specializations": [
+    {
+      "id": "id_specjalizacji",
+      "name": "&6Nazwa specjalizacji",
+      "description": "Czym jest ta specjalizacja.",
+      "pu_cost": 10,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 0,
+      "abilities": [
+        "Zasada pierwsza",
+        "Zasada druga"
+      ],
+      "restrictions": [
+        "Ograniczenie pierwsze"
+      ]
+    }
+  ],
+  "positive_attributes": [
+    {
+      "id": "id_atrybutu_dodatniego",
+      "name": "&aNazwa atrybutu",
+      "description": "Co daje ten atrybut.",
+      "is_positive": true,
+      "is_genetic": true,
+      "pu_cost": 5,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 0,
+      "prerequisites": []
+    }
+  ],
+  "negative_attributes": [
+    {
+      "id": "id_atrybutu_ujemnego",
+      "name": "&cNazwa atrybutu",
+      "description": "Na czym polega ta wada.",
+      "is_positive": false,
+      "is_genetic": true,
+      "pu_cost": 0,
+      "strength_bonus": 0,
+      "agility_bonus": 0,
+      "intelligence_bonus": 0,
+      "prerequisites": []
+    }
+  ]
+}
