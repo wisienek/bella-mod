@@ -72,9 +72,6 @@ public class AbilitySelectionScreen extends Screen {
     private static final int LEGEND_SQUARE_SPACING = 14;
     private static final int LEGEND_MARGIN = 5;
 
-    /** First level that requires admin approval for non-whitelisted abilities. */
-    private static final int AUTO_APPROVE_THRESHOLD = 3;
-
     public AbilitySelectionScreen(Screen parent) {
         super(Component.translatable("bellamod.ability.selection.title"));
         this.parent = parent;
@@ -163,7 +160,7 @@ public class AbilitySelectionScreen extends Screen {
                     int cost = template.calculateCost(rejectedLevel);
                     availableAbilities
                             .add(new AbilityEntry(template, rejectedAbility, rejectedLevel, cost, false, true, false));
-                } else if (currentLevel < 5) {
+                } else if (currentLevel < template.getMaxLevel()) {
                     int nextLevel = currentLevel + 1;
                     int cost = template.calculateCost(nextLevel);
                     availableAbilities
@@ -203,11 +200,10 @@ public class AbilitySelectionScreen extends Screen {
             return false;
         if (entry.isRejected)
             return false;
-        boolean whitelisted = !entry.template.getWhitelist().isEmpty();
-        if (whitelisted)
+        if (entry.template.alwaysRequiresApproval())
             return false;
         int currentApproved = entry.isLevelUp && entry.existing != null ? entry.existing.getLevel() : 0;
-        return currentApproved < AUTO_APPROVE_THRESHOLD;
+        return currentApproved < entry.template.effectiveAutoApproveUpTo();
     }
 
     /** Current approved level for the entry (0 if no approved ability). */
@@ -219,12 +215,10 @@ public class AbilitySelectionScreen extends Screen {
         return 0;
     }
 
-    /**
-     * Max selectable target level for staging (AUTO_APPROVE_THRESHOLD + 1 = 4 for
-     * non-whitelisted).
-     */
     private int maxStagingLevel(AbilityEntry entry) {
-        return AUTO_APPROVE_THRESHOLD + 1;
+        int autoCap = entry.template.effectiveAutoApproveUpTo();
+        int requestStep = autoCap < entry.template.getMaxLevel() ? autoCap + 1 : autoCap;
+        return Math.min(entry.template.getMaxLevel(), requestStep);
     }
 
     /**
@@ -283,7 +277,7 @@ public class AbilitySelectionScreen extends Screen {
                 int btnSize = 14;
                 int btnY = y + 3;
                 int rightEdge = leftPos + POPUP_WIDTH - 10;
-                int costWidth = font.width(stagedDisplayCost(entry) + " AP") + 4;
+                int costWidth = font.width(costLabel(stagedDisplayCost(entry))) + 4;
 
                 int confirmX = rightEdge - costWidth - btnSize - 2;
                 int plusX = confirmX - btnSize - 2;
@@ -393,7 +387,14 @@ public class AbilitySelectionScreen extends Screen {
             return false;
 
         int pendingLimit = ClientServerConfigCache.getMaxPendingAbilities();
-        long newPendingCount = batch.stream().filter(e -> e.targetLevel() > AUTO_APPROVE_THRESHOLD).count();
+        long newPendingCount = batch.stream().filter(e -> {
+            AbilityTemplate template = availableAbilities.stream()
+                    .filter(a -> a.template.getId().equals(e.templateId()))
+                    .map(a -> a.template)
+                    .findFirst()
+                    .orElse(null);
+            return template != null && template.needsApproval(e.targetLevel());
+        }).count();
         if (pendingLimit >= 0 && data.getPendingAbilityCount() + newPendingCount > pendingLimit) {
             showErrorMessage(Component.translatable("bellamod.ability.selection.error.pending_limit_reached",
                     pendingLimit).getString());
@@ -407,6 +408,10 @@ public class AbilitySelectionScreen extends Screen {
     // -----------------------------------------------------------------------
     // Display helpers
     // -----------------------------------------------------------------------
+
+    private String costLabel(int cost) {
+        return cost + " " + Component.translatable("bellamod.character.creation.points_unit").getString();
+    }
 
     /** Total cost to display for a staged/unstaged row. */
     private int stagedDisplayCost(AbilityEntry entry) {
@@ -494,6 +499,7 @@ public class AbilitySelectionScreen extends Screen {
             String description = TextSanitizer.colorizeLegacy(hoveredEntry.template.getDescription());
             if (!description.isEmpty())
                 tooltip.addAll(wrapTooltipText(description));
+            tooltip.addAll(net.wisienek.bellamod.client.gui.AbilityUiText.ruleLines(hoveredEntry.template));
             if (hoveredEntry.isLevelUp)
                 tooltip.add(Component.translatable("bellamod.ability.selection.level_up"));
 
@@ -502,7 +508,7 @@ public class AbilitySelectionScreen extends Screen {
                 tooltip.add(Component.translatable("bellamod.ability.selection.rejected_status"));
                 if (data != null) {
                     boolean isAdmin = parent instanceof AdminPanelScreen;
-                    boolean isWhitelisted = !hoveredEntry.template.getWhitelist().isEmpty();
+                    boolean isWhitelisted = hoveredEntry.template.alwaysRequiresApproval();
                     if (isWhitelisted && !isAdmin && !data.canApplyForAbility(hoveredEntry.template.getId())) {
                         long nextAvailable = data.getNextAvailableTime(hoveredEntry.template.getId());
                         SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd HH:mm");
@@ -515,8 +521,7 @@ public class AbilitySelectionScreen extends Screen {
                 }
             } else if (data != null && !hoveredEntry.isLevelUp) {
                 boolean isAdmin = parent instanceof AdminPanelScreen;
-                boolean isWhitelisted = hoveredEntry.template.isCustom()
-                        && !hoveredEntry.template.getWhitelist().isEmpty();
+                boolean isWhitelisted = hoveredEntry.template.alwaysRequiresApproval();
                 if (isWhitelisted && !isAdmin && !data.canApplyForAbility(hoveredEntry.template.getId())) {
                     long nextAvailable = data.getNextAvailableTime(hoveredEntry.template.getId());
                     SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd HH:mm");
@@ -559,15 +564,18 @@ public class AbilitySelectionScreen extends Screen {
         boolean hovered = isVisible && mouseX >= x && mouseX < x + rowWidth && mouseY >= y && mouseY < y + ITEM_HEIGHT;
         if (hovered) {
             g.fill(x - 2, y, x + rowWidth, y + ITEM_HEIGHT, 0x33FFFFFF);
-            if (!template.getDescription().isEmpty() || onCooldown) {
-                hoveredEntry = entry;
-                hoveredX = mouseX;
-                hoveredY = mouseY;
-            }
+            hoveredEntry = entry;
+            hoveredX = mouseX;
+            hoveredY = mouseY;
         }
 
         String resetCode = "§r";
         String name = TextSanitizer.colorizeLegacy(template.getName());
+        String costTextPreview = costLabel(cost);
+        int nameMaxWidth = leftPos + POPUP_WIDTH - 10 - font.width(costTextPreview) - x - 8;
+        if (isStagingEligible(entry)) {
+            nameMaxWidth -= 52;
+        }
 
         if (staged) {
             int baseLevel = approvedLevel(entry);
@@ -591,9 +599,12 @@ public class AbilitySelectionScreen extends Screen {
         if (onCooldown) {
             name += resetCode + " " + Component.translatable("bellamod.ability.status.cooldown").getString();
         }
+        if (font.width(name) > nameMaxWidth) {
+            name = font.plainSubstrByWidth(name, Math.max(12, nameMaxWidth - 8)) + "...";
+        }
         g.drawString(font, name, x, y + 4, nameColor, false);
 
-        String costText = cost + " AP";
+        String costText = costLabel(cost);
         boolean canAffordAll = data != null && data.getAvailableSkillPoints() >= cost;
         int costColor = canAffordAll ? 0xFF55FF55 : 0xFFFF5555;
         int costX = leftPos + POPUP_WIDTH - 10 - font.width(costText);
@@ -686,7 +697,7 @@ public class AbilitySelectionScreen extends Screen {
         }
 
         boolean isAdmin = parent instanceof AdminPanelScreen;
-        boolean isWhitelisted = !entry.template.getWhitelist().isEmpty();
+        boolean isWhitelisted = entry.template.alwaysRequiresApproval();
         if (!entry.isLevelUp && isWhitelisted && !isAdmin && !data.canApplyForAbility(entry.template.getId())) {
             long nextAvailable = data.getNextAvailableTime(entry.template.getId());
             SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd HH:mm");

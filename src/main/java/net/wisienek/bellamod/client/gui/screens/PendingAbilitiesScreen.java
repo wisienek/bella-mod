@@ -282,7 +282,7 @@ public class PendingAbilitiesScreen extends Screen {
             g.fill(x - 2, y, x + nameMaxWidth, y + ITEM_HEIGHT, 0x33FFFFFF);
         }
 
-        String displayName = name + " (Level " + ability.level() + ")";
+        String displayName = name + " " + Component.translatable("bellamod.ability.level", ability.level()).getString();
         int nameWidth = font.width(displayName);
         if (nameWidth > nameMaxWidth) {
             displayName = font.plainSubstrByWidth(displayName, nameMaxWidth - 10) + "...";

@@ -8,6 +8,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.wisienek.bellamod.client.ClientCharacterDataCache;
+import net.wisienek.bellamod.client.gui.AbilityUiText;
 import net.wisienek.bellamod.data.AbilityStatus;
 import net.wisienek.bellamod.data.AbilityTemplate;
 import net.wisienek.bellamod.data.AbilityTemplateManager;
@@ -40,6 +41,9 @@ public class AdminAbilitySelectionScreen extends Screen {
     private final List<Button> abilityButtons = new ArrayList<>();
     private int scrollOffset = 0;
     private int tickCounter = 0;
+    private AbilityTemplate hoveredTemplate;
+    private int hoveredX;
+    private int hoveredY;
     private static final int ITEM_HEIGHT = 20;
     private static final int LIST_TOP = 50;
     private static final int LIST_BOTTOM = POPUP_HEIGHT - 30;
@@ -134,7 +138,7 @@ public class AdminAbilitySelectionScreen extends Screen {
                     .orElse(0);
 
             if (maxApprovedLevel > 0) {
-                if (maxApprovedLevel < 5) {
+                if (maxApprovedLevel < template.getMaxLevel()) {
                     int nextLevel = maxApprovedLevel + 1;
                     int cost = template.calculateCost(nextLevel);
                     availableAbilities.add(new AbilityEntry(template, null, nextLevel, cost, true));
@@ -278,6 +282,7 @@ public class AdminAbilitySelectionScreen extends Screen {
         int adjustedListTop = Math.max(LIST_TOP, filterBoxBottom - topPos + 5);
         g.enableScissor(leftPos + 8, topPos + adjustedListTop, leftPos + POPUP_WIDTH - 8, topPos + LIST_BOTTOM);
 
+        hoveredTemplate = null;
         int y = topPos + adjustedListTop - scrollOffset;
         if (filtered.isEmpty()) {
             String message = availableAbilities.isEmpty()
@@ -296,6 +301,17 @@ public class AdminAbilitySelectionScreen extends Screen {
         g.disableScissor();
 
         super.render(g, mouseX, mouseY, partialTick);
+
+        if (hoveredTemplate != null) {
+            List<Component> tooltip = new ArrayList<>();
+            tooltip.add(Component.literal(TextSanitizer.colorizeLegacy(hoveredTemplate.getName())));
+            if (hoveredTemplate.getDescription() != null && !hoveredTemplate.getDescription().isEmpty()) {
+                tooltip.add(Component.literal(" "));
+                tooltip.add(Component.literal(TextSanitizer.colorizeLegacy(hoveredTemplate.getDescription())));
+            }
+            tooltip.addAll(AbilityUiText.ruleLines(hoveredTemplate));
+            g.renderTooltip(font, tooltip, java.util.Optional.empty(), hoveredX, hoveredY);
+        }
     }
 
     private void renderAbilityEntry(GuiGraphics g, AbilityEntry entry, int x, int y, int mouseX, int mouseY) {
@@ -311,7 +327,8 @@ public class AdminAbilitySelectionScreen extends Screen {
         int buttonX2 = leftPos + POPUP_WIDTH - 10 - buttonWidth;
         int buttonX1 = buttonX2 - buttonWidth - buttonSpacing;
 
-        String costText = entry.cost + " AP";
+        String costText = entry.cost + " "
+                + Component.translatable("bellamod.character.creation.points_unit").getString();
         int costTextWidth = font.width(costText);
         int costX = buttonX1 - costTextWidth - 10;
 
@@ -320,6 +337,9 @@ public class AdminAbilitySelectionScreen extends Screen {
         boolean hovered = mouseX >= x && mouseX < costX && mouseY >= y && mouseY < y + ITEM_HEIGHT;
         if (hovered) {
             g.fill(x - 2, y, costX, y + ITEM_HEIGHT, 0x33FFFFFF);
+            hoveredTemplate = template;
+            hoveredX = mouseX;
+            hoveredY = mouseY;
         }
 
         String displayName = name;

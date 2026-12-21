@@ -328,7 +328,10 @@ public class AdminStatsTabContent {
                                         .tooltip(Tooltip.create(Component.translatable("bellamod.admin.stats.level_up_ability")))
                                         .build();
                                 levelUpBtn.setFGColor(0xFF55FF55);
-                                levelUpBtn.active = ability.getLevel() < 5;
+                                AbilityTemplate levelTemplate = AbilityTemplateManager.getInstance()
+                                        .get(ability.getTemplateId());
+                                int maxLevel = levelTemplate != null ? levelTemplate.getMaxLevel() : 5;
+                                levelUpBtn.active = ability.getLevel() < maxLevel;
                                 screen.addPublicWidget(levelUpBtn);
                                 abilityButtons.add(new AbilityActionButton(levelUpBtn));
 
@@ -601,6 +604,9 @@ public class AdminStatsTabContent {
                 for (String line : template.getDescription().split("\n")) {
                     tooltip.add(Component.literal(TextSanitizer.colorizeLegacy(line)));
                 }
+            }
+            if (template != null) {
+                tooltip.addAll(net.wisienek.bellamod.client.gui.AbilityUiText.ruleLines(template));
             }
         }
 

@@ -38,11 +38,14 @@ public class CreateCustomAbilityPacket {
     private final int abilityCost;
     private final List<String> whitelist;
     private final boolean whitelistMode;
+    private final int creationMaxLevel;
+    private final int autoApproveUpTo;
+    private final String access;
 
     public CreateCustomAbilityPacket(UUID targetPlayerUUID, String id, String name, String description,
             AbilityType type, int strengthPerLevel, int agilityPerLevel, int intelligencePerLevel,
             int baseCost, int costPerLevel, int maxLevel, int abilityCost, List<String> whitelist,
-            boolean whitelistMode) {
+            boolean whitelistMode, int creationMaxLevel, int autoApproveUpTo, String access) {
         this.targetPlayerUUID = targetPlayerUUID;
         this.id = id;
         this.name = name;
@@ -57,6 +60,9 @@ public class CreateCustomAbilityPacket {
         this.abilityCost = abilityCost;
         this.whitelist = whitelist != null ? new ArrayList<>(whitelist) : new ArrayList<>();
         this.whitelistMode = whitelistMode;
+        this.creationMaxLevel = creationMaxLevel;
+        this.autoApproveUpTo = autoApproveUpTo;
+        this.access = access != null ? access : "open";
     }
 
     public static void encode(CreateCustomAbilityPacket packet, FriendlyByteBuf buf) {
@@ -77,6 +83,9 @@ public class CreateCustomAbilityPacket {
         for (String entry : packet.whitelist) {
             buf.writeUtf(entry);
         }
+        buf.writeInt(packet.creationMaxLevel);
+        buf.writeInt(packet.autoApproveUpTo);
+        buf.writeUtf(packet.access);
     }
 
     public static CreateCustomAbilityPacket decode(FriendlyByteBuf buf) {
@@ -98,9 +107,13 @@ public class CreateCustomAbilityPacket {
         for (int i = 0; i < whitelistSize; i++) {
             whitelist.add(buf.readUtf());
         }
+        int creationMaxLevel = buf.readInt();
+        int autoApproveUpTo = buf.readInt();
+        String access = buf.readUtf();
         return new CreateCustomAbilityPacket(targetUUID, id, name, description, type,
                 strengthPerLevel, agilityPerLevel, intelligencePerLevel,
-                baseCost, costPerLevel, maxLevel, abilityCost, whitelist, whitelistMode);
+                baseCost, costPerLevel, maxLevel, abilityCost, whitelist, whitelistMode,
+                creationMaxLevel, autoApproveUpTo, access);
     }
 
     public static void handle(CreateCustomAbilityPacket packet, Supplier<NetworkEvent.Context> ctx) {
@@ -145,7 +158,16 @@ public class CreateCustomAbilityPacket {
             template.setBaseCost(packet.baseCost);
             template.setCostPerLevel(packet.costPerLevel);
             template.setCustom(true);
+            template.setMaxLevel(packet.maxLevel);
+            template.setCreationMaxLevel(packet.creationMaxLevel);
+            template.setAutoApproveUpTo(packet.autoApproveUpTo);
+            template.setAccess(net.wisienek.bellamod.data.AbilityAccess.fromJson(packet.access));
             template.setWhitelistMode(packet.whitelistMode);
+            if (template.getAccess() == net.wisienek.bellamod.data.AbilityAccess.WHITELIST) {
+                template.setWhitelistMode(true);
+            } else if (template.getAccess() == net.wisienek.bellamod.data.AbilityAccess.BLACKLIST) {
+                template.setWhitelistMode(false);
+            }
 
             List<UUID> whitelistUUIDs = new ArrayList<>();
             if (!packet.whitelist.isEmpty()) {
@@ -167,6 +189,13 @@ public class CreateCustomAbilityPacket {
                 }
             }
             template.setWhitelist(whitelistUUIDs);
+            if ((template.getAccess() == net.wisienek.bellamod.data.AbilityAccess.WHITELIST
+                    || template.getAccess() == net.wisienek.bellamod.data.AbilityAccess.BLACKLIST)
+                    && whitelistUUIDs.isEmpty()) {
+                admin.sendSystemMessage(Component
+                        .translatable("bellamod.admin.ability.create_custom.error.list_required"));
+                return;
+            }
 
             manager.add(template);
 

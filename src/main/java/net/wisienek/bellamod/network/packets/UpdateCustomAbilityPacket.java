@@ -39,12 +39,15 @@ public class UpdateCustomAbilityPacket {
     private final int abilityCost;
     private final List<String> whitelist;
     private final boolean whitelistMode;
+    private final int creationMaxLevel;
+    private final int autoApproveUpTo;
+    private final String access;
 
     public UpdateCustomAbilityPacket(String templateId, String name, String description, AbilityType type,
             int strengthPerLevel, int agilityPerLevel, int intelligencePerLevel, int baseCost, int costPerLevel,
             int maxLevel,
             int abilityCost,
-            List<String> whitelist, boolean whitelistMode) {
+            List<String> whitelist, boolean whitelistMode, int creationMaxLevel, int autoApproveUpTo, String access) {
         this.templateId = templateId;
         this.name = name;
         this.description = description;
@@ -58,6 +61,9 @@ public class UpdateCustomAbilityPacket {
         this.abilityCost = abilityCost;
         this.whitelist = whitelist != null ? new ArrayList<>(whitelist) : new ArrayList<>();
         this.whitelistMode = whitelistMode;
+        this.creationMaxLevel = creationMaxLevel;
+        this.autoApproveUpTo = autoApproveUpTo;
+        this.access = access != null ? access : "open";
     }
 
     public static void encode(UpdateCustomAbilityPacket packet, FriendlyByteBuf buf) {
@@ -77,6 +83,9 @@ public class UpdateCustomAbilityPacket {
         for (String entry : packet.whitelist) {
             buf.writeUtf(entry);
         }
+        buf.writeInt(packet.creationMaxLevel);
+        buf.writeInt(packet.autoApproveUpTo);
+        buf.writeUtf(packet.access);
     }
 
     public static UpdateCustomAbilityPacket decode(FriendlyByteBuf buf) {
@@ -97,9 +106,11 @@ public class UpdateCustomAbilityPacket {
         for (int i = 0; i < size; i++) {
             whitelist.add(buf.readUtf());
         }
+        int creationMaxLevel = buf.readInt();
+        int autoApproveUpTo = buf.readInt();
+        String access = buf.readUtf();
         return new UpdateCustomAbilityPacket(templateId, name, description, type, str, agi, intl, base, perLevel,
-                maxLevel,
-                abilityCost, whitelist, whitelistMode);
+                maxLevel, abilityCost, whitelist, whitelistMode, creationMaxLevel, autoApproveUpTo, access);
     }
 
     public static void handle(UpdateCustomAbilityPacket packet, Supplier<NetworkEvent.Context> ctx) {
@@ -125,6 +136,17 @@ public class UpdateCustomAbilityPacket {
                 return;
             }
 
+            net.wisienek.bellamod.data.AbilityAccess access = net.wisienek.bellamod.data.AbilityAccess
+                    .fromJson(packet.access);
+            java.util.List<java.util.UUID> parsedWhitelist = TextSanitizer.parseUuidList(packet.whitelist);
+            if ((access == net.wisienek.bellamod.data.AbilityAccess.WHITELIST
+                    || access == net.wisienek.bellamod.data.AbilityAccess.BLACKLIST)
+                    && parsedWhitelist.isEmpty()) {
+                admin.sendSystemMessage(Component
+                        .translatable("bellamod.admin.ability.create_custom.error.list_required"));
+                return;
+            }
+
             // Preserve all formatting codes in name/description (normalize & to §)
             template.setName(TextSanitizer.colorizeLegacy(packet.name));
             template.setDescription(TextSanitizer.colorizeLegacy(packet.description));
@@ -134,8 +156,17 @@ public class UpdateCustomAbilityPacket {
             template.setIntelligencePerLevel(packet.intelligencePerLevel);
             template.setBaseCost(packet.baseCost);
             template.setCostPerLevel(packet.costPerLevel);
-            template.setWhitelist(TextSanitizer.parseUuidList(packet.whitelist));
+            template.setMaxLevel(packet.maxLevel);
+            template.setCreationMaxLevel(packet.creationMaxLevel);
+            template.setAutoApproveUpTo(packet.autoApproveUpTo);
+            template.setAccess(access);
+            template.setWhitelist(parsedWhitelist);
             template.setWhitelistMode(packet.whitelistMode);
+            if (access == net.wisienek.bellamod.data.AbilityAccess.WHITELIST) {
+                template.setWhitelistMode(true);
+            } else if (access == net.wisienek.bellamod.data.AbilityAccess.BLACKLIST) {
+                template.setWhitelistMode(false);
+            }
             manager.add(template);
             AbilityTemplateFileManager.saveTemplate(server, template);
 

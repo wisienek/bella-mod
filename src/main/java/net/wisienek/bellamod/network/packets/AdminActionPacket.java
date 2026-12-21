@@ -239,10 +239,13 @@ public class AdminActionPacket {
         @Override
         public boolean execute(ActionContext ctx) {
             CharacterAbility ability = findAbility(ctx.data(), ctx.packet().abilityId);
-            if (ability == null || ability.getLevel() >= 5)
+            if (ability == null)
                 return false;
 
             AbilityTemplate template = AbilityTemplateManager.getInstance().get(ability.getTemplateId());
+            int maxLevel = template != null ? template.getMaxLevel() : 5;
+            if (ability.getLevel() >= maxLevel)
+                return false;
             int newLevel = ability.getLevel() + 1;
             ability.setLevel(newLevel);
             ability.setCost(ability.getCost() + (template != null ? template.calculateCost(newLevel) : 0));

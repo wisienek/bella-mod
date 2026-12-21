@@ -524,6 +524,9 @@ public class StatsTabContent {
 					tooltip.add(Component.literal(TextSanitizer.colorizeLegacy(line)));
 				}
 			}
+			if (template != null) {
+				tooltip.addAll(net.wisienek.bellamod.client.gui.AbilityUiText.ruleLines(template));
+			}
 
 		}
 

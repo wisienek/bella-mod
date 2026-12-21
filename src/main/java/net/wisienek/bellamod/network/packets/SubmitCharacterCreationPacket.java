@@ -186,7 +186,6 @@ public class SubmitCharacterCreationPacket {
                     abilityId = parts[0];
                     try {
                         level = Integer.parseInt(parts[1]);
-                        level = Math.max(1, Math.min(3, level));
                     } catch (NumberFormatException e) {
                         level = 1;
                     }
@@ -195,7 +194,8 @@ public class SubmitCharacterCreationPacket {
                 }
 
                 AbilityTemplate ability = abilityManager.get(abilityId);
-                if (ability != null) {
+                if (ability != null && ability.isAvailableAtCreation() && ability.isWhitelisted(player.getUUID())) {
+                    level = Math.max(1, Math.min(ability.getCreationMaxLevel(), level));
                     int cumulativeCost = 0;
                     for (int i = 1; i <= level; i++) {
                         cumulativeCost += ability.calculateCost(i);
@@ -222,7 +222,6 @@ public class SubmitCharacterCreationPacket {
                     abilityId = parts[0];
                     try {
                         level = Integer.parseInt(parts[1]);
-                        level = Math.max(1, Math.min(3, level));
                     } catch (NumberFormatException e) {
                         level = 1;
                     }
@@ -231,7 +230,8 @@ public class SubmitCharacterCreationPacket {
                 }
 
                 AbilityTemplate ability = abilityManager.get(abilityId);
-                if (ability != null) {
+                if (ability != null && ability.isAvailableAtCreation() && ability.isWhitelisted(player.getUUID())) {
+                    level = Math.max(1, Math.min(ability.getCreationMaxLevel(), level));
                     CharacterAbility characterAbility = ability.createAbility(level);
 
                     int cumulativeCost = 0;
@@ -240,14 +240,7 @@ public class SubmitCharacterCreationPacket {
                     }
                     characterAbility.setCost(cumulativeCost);
 
-                    boolean needsApproval;
-                    if (!ability.getWhitelist().isEmpty()) {
-                        needsApproval = true;
-                    } else {
-                        needsApproval = (level >= 4);
-                    }
-
-                    AbilityStatus status = needsApproval ? AbilityStatus.PENDING : AbilityStatus.APPROVED;
+                    AbilityStatus status = ability.needsApproval(level) ? AbilityStatus.PENDING : AbilityStatus.APPROVED;
                     characterAbility.setStatus(status);
 
                     data.addAbility(characterAbility);

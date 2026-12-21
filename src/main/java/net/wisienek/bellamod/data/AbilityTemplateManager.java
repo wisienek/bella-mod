@@ -97,6 +97,7 @@ public class AbilityTemplateManager {
 		}
 
 		return templates.values().stream()
+				.filter(AbilityTemplate::isVisibleToPlayers)
 				.filter(template -> template.isWhitelisted(playerUUID))
 				.toList();
 	}
