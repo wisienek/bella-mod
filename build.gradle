@@ -29,6 +29,12 @@ minecraft {
             property 'forge.enabledGameTestNamespaces', mod_id
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            if (project.hasProperty('uiTest')) {
+                property 'bellamod.uiTest', 'true'
+            }
+            if (project.hasProperty('uiTestScenario')) {
+                property 'bellamod.uiTestScenario', project.property('uiTestScenario').toString()
+            }
 
             mods {
                 "${mod_id}" {
@@ -195,4 +201,12 @@ publishing {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+tasks.register('abilityPanelTest', JavaExec) {
+    dependsOn classes
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'net.wisienek.bellamod.testing.AbilityPanelChecks'
+    workingDir = project.projectDir
+    jvmArgs '-ea'
 }
