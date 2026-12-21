@@ -58,6 +58,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.meta.outputs.version }}
+          FORCE_RELEASE: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           TAG_EXISTS="false"
           if git ls-remote --tags origin | grep -q "refs/tags/v${VERSION}$"; then
@@ -81,6 +82,7 @@ jobs:
           repo = os.environ["GITHUB_REPOSITORY"]
           version = os.environ["VERSION"]
           tag_exists = os.environ.get("TAG_EXISTS", "false") == "true"
+          force_release = os.environ.get("FORCE_RELEASE", "false") == "true"
 
           latest_gh = ""
           url = f"https://api.github.com/repos/{repo}/releases/latest"
@@ -100,10 +102,11 @@ jobs:
 
           cv = normalize(version)
           lv = normalize(latest_gh) if latest_gh else []
-          should_release = (not tag_exists) and (not lv or cv > lv)
+          should_release = force_release or ((not tag_exists) and (not lv or cv > lv))
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write(f"latest_gh={latest_gh}\n")
+            f.write(f"tag_exists={str(tag_exists).lower()}\n")
             f.write(f"should_release={str(should_release).lower()}\n")
           PY
 
@@ -170,8 +173,8 @@ jobs:
           echo "$CHANGELOG" >> "$GITHUB_OUTPUT"
           echo "EOF" >> "$GITHUB_OUTPUT"
 
-      - name: Publish to GitHub and CurseForge
-        if: steps.check.outputs.should_release == 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+      - name: Publish to GitHub
+        if: steps.check.outputs.should_release == 'true' && steps.check.outputs.tag_exists != 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         uses: Kir-Antipov/mc-publish@v3
         with:
           github-token: ${{ github.token }}
@@ -180,6 +183,29 @@ jobs:
           github-draft: false
           github-prerelease: false
 
+          files: ${{ steps.artifacts.outputs.jar_path }}
+          name: ${{ steps.meta.outputs.mod_name }} ${{ steps.meta.outputs.version }}
+          version: ${{ steps.meta.outputs.version }}
+          version-type: release
+          changelog: |
+            ${{ steps.changelog.outputs.changelog }}
+
+            ---
+            Source: https://github.com/${{ github.repository }}
+            Issues: https://github.com/${{ github.repository }}/issues
+          loaders: |
+            forge
+          game-versions: |
+            ${{ steps.meta.outputs.minecraft_version }}
+          java: |
+            17
+          retry-attempts: 3
+          retry-delay: 5000
+
+      - name: Publish to CurseForge
+        if: steps.check.outputs.should_release == 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        uses: Kir-Antipov/mc-publish@v3
+        with:
           curseforge-id: ${{ secrets.CURSEFORGE_PROJECT_ID }}
           curseforge-token: ${{ secrets.CURSEFORGE_API_KEY }}
 
@@ -201,7 +227,6 @@ jobs:
             17
           retry-attempts: 3
           retry-delay: 5000
-          fail-mode: skip
 
       - name: PR Build Summary
         if: github.event_name == 'pull_request'
